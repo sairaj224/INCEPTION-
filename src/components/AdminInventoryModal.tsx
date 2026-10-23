@@ -12,6 +12,7 @@ import {
   AdminReview,
   CategoryData,
   ReturnRequest,
+  UserProfile,
 } from '../types';
 import {
   X,

@@ -486,4 +486,167 @@ export interface LearningPathStage {
   videos?: VideoLesson[];
 }
 
+export interface TutorialCodeSnippet {
+  id: string;
+  title: string;
+  description: string;
+  filename: string;
+  libraries: string[];
+  code: string;
+  explanationSteps: { title: string; content: string }[];
+  expectedOutput: string;
+}
+
+export interface TutorialGuide {
+  id: string;
+  title: string;
+  subtitle: string;
+  category: string;
+  difficulty: DifficultyLevel;
+  timeCommitment: string;
+  boardTarget: string;
+  sensorTarget: string;
+  heroImage: string;
+  publishedDate: string;
+  overview: string;
+  tableOfContents: { id: string; label: string }[];
+  workingPrinciple: {
+    title: string;
+    description: string;
+    scienceDetails: string[];
+    diagramNote?: string;
+  };
+  componentsNeeded: {
+    name: string;
+    quantity: number;
+    description: string;
+    storeProductId?: string;
+    approxPriceInr?: number;
+  }[];
+  pinoutTable: {
+    pinName: string;
+    sensorPin: string;
+    esp32Pin: string;
+    esp32S3Pin?: string;
+    arduinoPin?: string;
+    description: string;
+    wireColor: string;
+  }[];
+  wiringNotes: string[];
+  librarySetup: {
+    libraryName: string;
+    author: string;
+    instructions: string[];
+  };
+  codeSnippets: TutorialCodeSnippet[];
+  demonstration: {
+    title: string;
+    instructions: string[];
+    simulatedBpm: number;
+    simulatedSpo2: number;
+    simulatedTempC: number;
+  };
+  troubleshootingTips: {
+    issue: string;
+    cause: string;
+    solution: string;
+  }[];
+  nextProjectIdeas: {
+    title: string;
+    description: string;
+  }[];
+}
+
+export type ComponentCategory =
+  | 'Basic Electronic Components'
+  | 'Integrated Circuits'
+  | 'Microcontrollers & Dev Boards'
+  | 'Sensors'
+  | 'Communication Modules'
+  | 'Displays & Output Devices'
+  | 'Power Electronics'
+  | 'Prototyping & Accessories';
+
+export interface ComponentPin {
+  pinNumber: number | string;
+  pinName: string;
+  pinFunction: string;
+  pinType: 'Power' | 'Ground' | 'Input' | 'Output' | 'Bidirectional' | 'Passive' | 'Analog' | 'NC' | string;
+  description: string;
+}
+
+export interface ComponentAbsoluteMaxRatings {
+  maxVoltage: string;
+  maxCurrent: string;
+  powerDissipation: string;
+  operatingTemp: string;
+  storageTemp?: string;
+}
+
+export interface ComponentSourceCitation {
+  label: string;
+  url: string;
+  sourceType: 'Manufacturer Datasheet' | 'Technical Reference Manual' | 'Official Board Documentation' | 'DigiKey' | 'LCSC' | 'Datasheets.com';
+}
+
+export interface VerifiedComponent {
+  id: string;
+  name: string;
+  partNumber: string;
+  manufacturer: string;
+  category: ComponentCategory;
+  subcategory: string;
+  shortDescription: string;
+  operatingPrinciple: string;
+  pinConfiguration: ComponentPin[];
+  operatingVoltage: string;
+  supplyVoltage: string;
+  operatingCurrent: string;
+  absoluteMaxRatings: ComponentAbsoluteMaxRatings;
+  inputOutputCharacteristics: string;
+  communicationInterfaces: string;
+  electricalCharacteristics: Record<string, string>;
+  typicalApplications: string[];
+  compatibleBoards: string[];
+  wiringInstructions: string[];
+  exampleCircuit: string;
+  sampleCode?: {
+    language: string;
+    title: string;
+    code: string;
+    libraries?: string[];
+  };
+  beginnerExplanation: string;
+  commonMistakes: { mistake: string; cause?: string; fix: string }[];
+  safetyPrecautions: string[];
+  datasheetUrl: string;
+  manufacturerUrl: string;
+  sourceUrls: ComponentSourceCitation[];
+  lastVerified: string;
+  verifiedStatus: 'VERIFIED_MANUFACTURER_DATASHEET' | 'VERIFIED_OFFICIAL_DOCS' | 'COMMUNITY_VERIFIED';
+  learningLevel: 'Beginner' | 'Intermediate' | 'Advanced';
+  packageTypes: string[];
+  advantages: string[];
+  limitations: string[];
+  relatedComponentIds: string[];
+  approxPriceInr?: number;
+  image?: string;
+  storeProductId?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface ComponentAIQueryResponse {
+  answer: string;
+  referencedComponents?: string[];
+  verifiedSpecs?: Record<string, string>;
+  sourceCitations: { label: string; url: string; note?: string }[];
+  operatingConditionsVsAbsoluteMax?: {
+    recommended: string;
+    absoluteMax: string;
+  };
+  safetyWarning?: string;
+}
+
+
 

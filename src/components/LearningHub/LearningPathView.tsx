@@ -49,34 +49,34 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
   const progressPercent = Math.round((completedCount / LEARNING_PATH_STAGES.length) * 100);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       
       {/* Top Hero Banner */}
-      <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/40 border border-slate-800 p-6 sm:p-8 text-white space-y-4">
-        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-md bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-bold">
-          <Award className="w-3.5 h-3.5 text-indigo-300" />
+      <div className="rounded-md bg-[#121212] border border-neutral-800 p-6 sm:p-8 text-neutral-100 space-y-4 tactile-surface">
+        <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-sm bg-amber-400/10 border border-amber-400/20 text-amber-400 font-mono text-xs uppercase tracking-wider font-bold">
+          <Award className="w-3.5 h-3.5 text-amber-400" />
           <span>Curated 7-Stage Engineering Learning Path</span>
         </div>
         
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-100">
           Basics ➔ Components ➔ Sensors ➔ Microcontrollers ➔ Protocols ➔ IoT ➔ Projects
         </h2>
         
-        <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+        <p className="text-xs sm:text-sm text-neutral-400 max-w-3xl leading-relaxed font-sans">
           Follow a structured curriculum designed by university robotics faculty and embedded engineers. Complete concepts, pass interactive knowledge check quizzes, and earn hardware engineering master badges.
         </p>
 
         {/* Progress Bar */}
-        <div className="bg-slate-950/80 p-4 rounded-xl border border-slate-800 space-y-2">
-          <div className="flex items-center justify-between text-xs">
-            <span className="font-bold text-slate-200">
+        <div className="bg-[#0a0a0a] p-4 rounded-sm border border-neutral-800 space-y-2">
+          <div className="flex items-center justify-between text-xs font-mono">
+            <span className="font-bold text-neutral-300">
               Curriculum Progress: {completedCount} of {LEARNING_PATH_STAGES.length} Stages Mastered
             </span>
-            <span className="font-mono font-bold text-indigo-400">{progressPercent}%</span>
+            <span className="font-bold text-amber-400">{progressPercent}%</span>
           </div>
-          <div className="w-full h-2.5 bg-slate-800 rounded-full overflow-hidden">
+          <div className="w-full h-2 bg-neutral-900 rounded-xs overflow-hidden border border-neutral-800">
             <div
-              className="h-full bg-gradient-to-r from-blue-500 to-indigo-500 rounded-full transition-all duration-500"
+              className="h-full bg-amber-400 transition-all duration-500"
               style={{ width: `${progressPercent}%` }}
             ></div>
           </div>
@@ -94,27 +94,29 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
             <button
               key={stage.id}
               onClick={() => setActiveStageId(stage.id)}
-              className={`p-3 rounded-xl border text-left transition-all flex flex-col justify-between space-y-2 ${
+              className={`p-3 rounded-md border text-left transition-all flex flex-col justify-between space-y-2 cursor-pointer ${
                 isSelected
-                  ? 'bg-indigo-600/30 border-indigo-500 ring-2 ring-indigo-400 text-white shadow-lg'
+                  ? 'bg-neutral-800 border-amber-400 text-neutral-100 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]'
                   : isDone
-                  ? 'bg-slate-900 border-emerald-500/50 text-slate-200'
-                  : 'bg-slate-900/60 border-slate-800 text-slate-400 hover:bg-slate-900'
+                  ? 'bg-[#121212] border-emerald-500/40 text-neutral-200 hover:border-neutral-700'
+                  : 'bg-[#121212] border-neutral-800 text-neutral-400 hover:bg-neutral-900 hover:border-neutral-700'
               }`}
             >
               <div className="flex items-center justify-between">
-                <span className="w-6 h-6 rounded-lg bg-slate-800 flex items-center justify-center text-xs font-mono font-bold text-indigo-300">
+                <span className={`w-6 h-6 rounded-sm flex items-center justify-center text-xs font-mono font-bold ${
+                  isSelected ? 'bg-amber-400 text-neutral-950' : 'bg-neutral-900 text-amber-400 border border-neutral-800'
+                }`}>
                   {stage.stageNumber}
                 </span>
                 {isDone ? (
                   <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                 ) : (
-                  <span className="text-[10px] text-slate-500 font-mono">{stage.estimatedMinutes}m</span>
+                  <span className="text-[10px] text-neutral-500 font-mono">{stage.estimatedMinutes}m</span>
                 )}
               </div>
               <div className="truncate">
-                <h4 className="text-xs font-bold text-slate-200 truncate">{stage.badgeName}</h4>
-                <span className="text-[10px] text-slate-400 truncate block">{stage.title.split('. ')[1]}</span>
+                <h4 className="text-xs font-bold text-neutral-200 truncate font-mono uppercase tracking-wider">{stage.badgeName}</h4>
+                <span className="text-[10px] text-neutral-400 truncate block font-sans">{stage.title.split('. ')[1]}</span>
               </div>
             </button>
           );
@@ -122,42 +124,42 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
       </div>
 
       {/* Active Stage Detailed Master Content */}
-      <div className="rounded-2xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-6 text-slate-200 shadow-xl">
+      <div className="rounded-md bg-[#121212] border border-neutral-800 p-6 sm:p-8 space-y-6 text-neutral-200 tactile-surface">
         
         {/* Stage Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-neutral-800">
           <div className="space-y-1">
-            <div className="flex items-center space-x-2">
-              <span className="px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300 text-[11px] font-mono font-bold">
+            <div className="flex items-center space-x-2 font-mono">
+              <span className="px-2 py-0.5 rounded-sm bg-neutral-900 text-amber-400 border border-neutral-800 text-[11px] font-bold uppercase tracking-wider">
                 STAGE {activeStage.stageNumber} OF 7
               </span>
-              <span className="text-xs text-slate-400">⏱ Est. Time: {activeStage.estimatedMinutes} mins</span>
+              <span className="text-xs text-neutral-400">⏱ Est. Time: {activeStage.estimatedMinutes} mins</span>
             </div>
-            <h3 className="text-xl sm:text-2xl font-extrabold text-white">
+            <h3 className="text-xl sm:text-2xl font-extrabold text-neutral-100 tracking-tight">
               {activeStage.title}
             </h3>
-            <p className="text-xs sm:text-sm text-slate-300">
+            <p className="text-xs sm:text-sm text-neutral-400 font-sans">
               {activeStage.shortSummary}
             </p>
           </div>
 
-          <div className="flex items-center space-x-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
+          <div className="flex items-center space-x-2 bg-[#0a0a0a] p-3 rounded-sm border border-neutral-800">
             <Award className="w-6 h-6 text-amber-400 shrink-0" />
-            <div className="text-left">
-              <span className="text-[10px] uppercase text-slate-400 font-bold block">Stage Reward:</span>
-              <span className="text-xs font-bold text-amber-300">{activeStage.badgeName} Badge</span>
+            <div className="text-left font-mono">
+              <span className="text-[10px] uppercase text-neutral-400 font-bold block">Stage Reward:</span>
+              <span className="text-xs font-bold text-amber-400">{activeStage.badgeName} Badge</span>
             </div>
           </div>
         </div>
 
         {/* Learning Objectives */}
         <div className="space-y-2">
-          <h4 className="font-bold text-white text-xs uppercase tracking-wider">
+          <h4 className="font-mono font-bold text-neutral-200 text-xs uppercase tracking-wider">
             Key Learning Outcomes
           </h4>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
             {activeStage.learningObjectives.map((obj, i) => (
-              <div key={i} className="flex items-center space-x-2 p-2.5 rounded-lg bg-slate-950/60 border border-slate-800/80 text-slate-300">
+              <div key={i} className="flex items-center space-x-2 p-2.5 rounded-sm bg-[#0a0a0a] border border-neutral-800 text-neutral-300 font-sans">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                 <span>{obj}</span>
               </div>
@@ -167,22 +169,22 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
 
         {/* Core Concepts Breakdown */}
         <div className="space-y-4 pt-2">
-          <h4 className="font-bold text-white text-xs uppercase tracking-wider">
+          <h4 className="font-mono font-bold text-neutral-200 text-xs uppercase tracking-wider">
             In-Depth Engineering Concepts
           </h4>
 
           <div className="space-y-4">
             {activeStage.keyConcepts.map((concept, i) => (
-              <div key={i} className="p-4 sm:p-5 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-                <h5 className="font-bold text-white text-sm text-indigo-300">
+              <div key={i} className="p-4 sm:p-5 rounded-md bg-[#0a0a0a] border border-neutral-800 space-y-3">
+                <h5 className="font-mono font-bold text-amber-400 text-sm">
                   {i + 1}. {concept.heading}
                 </h5>
-                <p className="text-xs text-slate-300 leading-relaxed whitespace-pre-line">
+                <p className="text-xs text-neutral-300 leading-relaxed whitespace-pre-line font-sans">
                   {concept.explanation}
                 </p>
-                <div className="p-3 rounded-lg bg-indigo-950/20 border border-indigo-500/20 text-indigo-200 text-xs flex items-start space-x-2">
-                  <Sparkles className="w-4 h-4 text-indigo-400 shrink-0 mt-0.5" />
-                  <span><strong>Practical Rule:</strong> {concept.practicalTakeaway}</span>
+                <div className="p-3 rounded-sm bg-neutral-900 border border-neutral-800 text-neutral-300 text-xs flex items-start space-x-2">
+                  <Sparkles className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                  <span className="font-sans"><strong className="text-neutral-100 font-mono">Practical Rule:</strong> {concept.practicalTakeaway}</span>
                 </div>
               </div>
             ))}
@@ -192,8 +194,8 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
         {/* Video Tutorial for this stage */}
         {activeStage.videos && activeStage.videos.length > 0 && (
           <div className="space-y-3 pt-2">
-            <h4 className="font-bold text-white text-xs uppercase tracking-wider flex items-center space-x-2">
-              <Play className="w-4 h-4 text-rose-400 fill-rose-400" />
+            <h4 className="font-mono font-bold text-neutral-200 text-xs uppercase tracking-wider flex items-center space-x-2">
+              <Play className="w-4 h-4 text-amber-400 fill-amber-400" />
               <span>Recommended Video Lesson for Stage {activeStage.stageNumber}</span>
             </h4>
 
@@ -201,31 +203,31 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
               {activeStage.videos.map((vid) => (
                 <div
                   key={vid.id}
-                  className="p-4 sm:p-5 rounded-xl bg-slate-950 border border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                  className="p-4 sm:p-5 rounded-md bg-[#0a0a0a] border border-neutral-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                 >
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center space-x-2">
-                      <span className="px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 text-[10px] font-mono font-bold">
+                      <span className="px-2 py-0.5 rounded-sm bg-neutral-900 text-amber-400 border border-neutral-800 text-[10px] font-mono font-bold uppercase tracking-wider">
                         {vid.category}
                       </span>
-                      <span className="text-[10px] text-slate-400 font-mono flex items-center space-x-1">
-                        <Clock className="w-3 h-3 text-slate-500" />
+                      <span className="text-[10px] text-neutral-400 font-mono flex items-center space-x-1">
+                        <Clock className="w-3 h-3 text-neutral-500" />
                         <span>{vid.duration}</span>
                       </span>
                     </div>
-                    <h5 className="font-bold text-white text-xs sm:text-sm">{vid.title}</h5>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">{vid.summary}</p>
-                    <div className="text-[10px] text-indigo-400 font-mono">
-                      Channel: {vid.channel}
+                    <h5 className="font-bold text-neutral-100 text-xs sm:text-sm">{vid.title}</h5>
+                    <p className="text-[11px] text-neutral-400 leading-relaxed font-sans">{vid.summary}</p>
+                    <div className="text-[10px] text-neutral-400 font-mono">
+                      Channel: <span className="text-neutral-200">{vid.channel}</span>
                     </div>
                   </div>
 
                   <button
                     onClick={() => onOpenVideoModal && onOpenVideoModal(vid)}
-                    className="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center space-x-2 shrink-0 shadow-lg shadow-rose-600/20 transition-all cursor-pointer"
+                    className="px-4 py-2 rounded-sm bg-amber-400 hover:bg-amber-300 text-neutral-950 font-mono text-xs uppercase tracking-wider font-bold flex items-center space-x-2 shrink-0 transition-all cursor-pointer shadow-xs active:scale-98"
                   >
-                    <Play className="w-4 h-4 fill-white" />
-                    <span>Watch Video Lesson</span>
+                    <Play className="w-4 h-4 fill-neutral-950" />
+                    <span>Watch Lesson</span>
                   </button>
                 </div>
               ))}
@@ -234,15 +236,15 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
         )}
 
         {/* Interactive Knowledge Check Quiz */}
-        <div className="rounded-xl bg-gradient-to-br from-slate-950 to-slate-900 border border-slate-800 p-5 space-y-4">
+        <div className="rounded-md bg-[#0a0a0a] border border-neutral-800 p-5 space-y-4">
           <div className="flex items-center space-x-2">
-            <HelpCircle className="w-4 h-4 text-indigo-400" />
-            <h4 className="font-bold text-white text-xs uppercase tracking-wider">
+            <HelpCircle className="w-4 h-4 text-amber-400" />
+            <h4 className="font-mono font-bold text-neutral-200 text-xs uppercase tracking-wider">
               Stage Knowledge Check Quiz
             </h4>
           </div>
 
-          <p className="text-xs sm:text-sm font-semibold text-slate-200">
+          <p className="text-xs sm:text-sm font-semibold text-neutral-200 font-sans">
             {activeStage.quiz.question}
           </p>
 
@@ -253,15 +255,15 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
               const isSubmitted = quizSubmitted[activeStage.id];
               const isCorrect = optIdx === activeStage.quiz.correctIndex;
 
-              let btnStyle = 'bg-slate-900 hover:bg-slate-800 border-slate-800 text-slate-300';
+              let btnStyle = 'bg-[#121212] hover:bg-neutral-800 border-neutral-800 text-neutral-300';
               if (isSubmitted) {
                 if (isCorrect) {
-                  btnStyle = 'bg-emerald-950/40 border-emerald-500 text-emerald-200 font-bold';
+                  btnStyle = 'bg-emerald-950/40 border-emerald-500 text-emerald-300 font-bold';
                 } else if (isSelected) {
-                  btnStyle = 'bg-rose-950/40 border-rose-500 text-rose-200';
+                  btnStyle = 'bg-rose-950/40 border-rose-500 text-rose-300';
                 }
               } else if (isSelected) {
-                btnStyle = 'bg-indigo-600/30 border-indigo-400 text-white font-bold ring-2 ring-indigo-500';
+                btnStyle = 'bg-neutral-800 border-amber-400 text-neutral-100 font-bold';
               }
 
               return (
@@ -269,7 +271,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
                   key={optIdx}
                   onClick={() => handleSelectQuizOption(activeStage.id, optIdx)}
                   disabled={isSubmitted}
-                  className={`w-full text-left p-3 rounded-lg border text-xs transition-all flex items-center justify-between ${btnStyle}`}
+                  className={`w-full text-left p-3 rounded-sm border text-xs font-sans transition-all flex items-center justify-between cursor-pointer ${btnStyle}`}
                 >
                   <span>{opt}</span>
                   {isSubmitted && isCorrect && <Check className="w-4 h-4 text-emerald-400" />}
@@ -283,14 +285,14 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
             <button
               onClick={() => handleSubmitQuiz(activeStage)}
               disabled={quizAnswers[activeStage.id] === undefined || quizAnswers[activeStage.id] === null}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold text-xs shadow-md transition-all"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-sm bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-neutral-950 font-mono text-xs uppercase tracking-wider font-bold shadow-xs transition-all cursor-pointer"
             >
               Submit Answer & Unlock Stage
             </button>
           ) : (
-            <div className="p-3 rounded-lg bg-slate-900 border border-slate-800 text-xs space-y-1">
-              <span className="font-bold text-indigo-300">Explanation:</span>
-              <p className="text-slate-300 text-[11px] leading-relaxed">
+            <div className="p-3 rounded-sm bg-[#121212] border border-neutral-800 text-xs space-y-1">
+              <span className="font-mono font-bold text-amber-400">Explanation:</span>
+              <p className="text-neutral-300 text-[11px] leading-relaxed font-sans">
                 {activeStage.quiz.explanation}
               </p>
             </div>

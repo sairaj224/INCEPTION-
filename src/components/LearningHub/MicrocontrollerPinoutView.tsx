@@ -23,7 +23,7 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
 
   const protocolFilterOptions: { label: string; value: ProtocolType | 'ALL'; color: string }[] = [
     { label: 'All Pins', value: 'ALL', color: 'slate' },
-    { label: 'I2C Bus (SDA/SCL)', value: 'I2C', color: 'blue' },
+    { label: 'I2C Bus (SDA/SCL)', value: 'I2C', color: 'amber' },
     { label: 'SPI Bus (MOSI/MISO/SCK)', value: 'SPI', color: 'purple' },
     { label: 'UART Serial (TX/RX)', value: 'UART', color: 'pink' },
     { label: 'ADC Analog In', value: 'ADC', color: 'emerald' },
@@ -33,20 +33,20 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       
       {/* Top Banner */}
-      <div className="rounded-2xl bg-gradient-to-br from-slate-900 via-slate-900 to-indigo-950/40 border border-slate-800 p-6 sm:p-8 text-white space-y-4">
-        <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-md bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-bold">
-          <Cpu className="w-3.5 h-3.5 text-indigo-300" />
+      <div className="rounded-md bg-[#121212] border border-neutral-800 p-6 sm:p-8 text-neutral-100 space-y-4 tactile-surface">
+        <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-sm bg-amber-400/10 border border-amber-400/20 text-amber-400 font-mono text-xs uppercase tracking-wider font-bold">
+          <Cpu className="w-3.5 h-3.5 text-amber-400" />
           <span>Interactive Microcontroller Pinout Explorer</span>
         </div>
         
-        <h2 className="text-2xl sm:text-3xl font-extrabold tracking-tight">
+        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-100">
           Visual Board Diagrams & Pin Logic Inspector
         </h2>
         
-        <p className="text-xs sm:text-sm text-slate-300 max-w-3xl leading-relaxed">
+        <p className="text-xs sm:text-sm text-neutral-400 max-w-3xl leading-relaxed font-sans">
           Select an embedded development board, filter pins by communication protocol (I2C, SPI, UART, ADC, PWM), and click any pin to learn its voltage rating, strapping states, and exactly <strong>which pin to connect and why</strong>.
         </p>
 
@@ -58,13 +58,13 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
               <button
                 key={board.id}
                 onClick={() => handleSelectBoard(board)}
-                className={`flex items-center space-x-2 px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+                className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-sm text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${
                   isSelected
-                    ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30 ring-2 ring-blue-400'
-                    : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border border-slate-700'
+                    ? 'bg-amber-400 text-neutral-950 font-bold shadow-xs'
+                    : 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-800'
                 }`}
               >
-                <Cpu className="w-3.5 h-3.5 text-blue-300" />
+                <Cpu className="w-3.5 h-3.5" />
                 <span>{board.name}</span>
               </button>
             );
@@ -73,9 +73,9 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
       </div>
 
       {/* Protocol Quick-Filter Bar */}
-      <div className="flex items-center space-x-2 overflow-x-auto pb-2 text-xs">
-        <span className="text-slate-400 font-bold flex items-center space-x-1 shrink-0 mr-2">
-          <Filter className="w-3.5 h-3.5 text-blue-400" />
+      <div className="flex items-center space-x-2 overflow-x-auto pb-2 text-xs font-mono">
+        <span className="text-neutral-400 font-bold flex items-center space-x-1 shrink-0 mr-1 uppercase tracking-wider">
+          <Filter className="w-3.5 h-3.5 text-amber-400" />
           <span>Highlight Protocol:</span>
         </span>
         {protocolFilterOptions.map((opt) => {
@@ -84,10 +84,10 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
             <button
               key={opt.value}
               onClick={() => setActiveProtocolFilter(opt.value)}
-              className={`px-3 py-1.5 rounded-lg font-medium shrink-0 transition-all text-[11px] ${
+              className={`px-3 py-1 rounded-sm uppercase tracking-wider shrink-0 transition-all text-[11px] cursor-pointer ${
                 isActive
-                  ? 'bg-blue-600 text-white font-bold shadow-sm'
-                  : 'bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-800'
+                  ? 'bg-amber-400 text-neutral-950 font-bold shadow-xs'
+                  : 'bg-[#121212] hover:bg-neutral-900 text-neutral-400 border border-neutral-800'
               }`}
             >
               {opt.label}
@@ -101,21 +101,23 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
         
         {/* Left Column: Interactive Visual SVG Diagram */}
         <div className="lg:col-span-7 space-y-4">
-          <PinoutDiagramSvg
-            board={currentBoard}
-            selectedPin={selectedPin}
-            onSelectPin={(pin) => setSelectedPin(pin)}
-            activeProtocolFilter={activeProtocolFilter}
-          />
+          <div className="p-4 rounded-md bg-[#121212] border border-neutral-800 tactile-surface overflow-hidden">
+            <PinoutDiagramSvg
+              board={currentBoard}
+              selectedPin={selectedPin}
+              onSelectPin={(pin) => setSelectedPin(pin)}
+              activeProtocolFilter={activeProtocolFilter}
+            />
+          </div>
 
           {/* Critical Board Warnings Callout */}
           {currentBoard.criticalWarnings.length > 0 && (
-            <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-4 space-y-2 text-amber-200 text-xs">
-              <div className="flex items-center space-x-2 font-bold text-amber-300">
+            <div className="rounded-md bg-[#0a0a0a] border border-neutral-800 p-4 space-y-2 text-neutral-300 text-xs">
+              <div className="flex items-center space-x-2 font-mono font-bold text-amber-400 uppercase tracking-wider">
                 <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
                 <span>Critical Hardware & Logic Safety Warnings</span>
               </div>
-              <ul className="space-y-1 pl-6 list-disc text-[11px] text-amber-200/90 leading-relaxed">
+              <ul className="space-y-1 pl-6 list-disc text-[11px] text-neutral-400 leading-relaxed font-sans">
                 {currentBoard.criticalWarnings.map((warn, i) => (
                   <li key={i}>{warn}</li>
                 ))}
@@ -127,61 +129,61 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
         {/* Right Column: Deep-Dive Pin Inspector Card */}
         <div className="lg:col-span-5 space-y-4">
           {selectedPin ? (
-            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-4 text-slate-200 shadow-xl">
+            <div className="rounded-md bg-[#121212] border border-neutral-800 p-5 space-y-4 text-neutral-200 tactile-surface">
               
               {/* Pin Header */}
-              <div className="flex items-start justify-between pb-3 border-b border-slate-800">
+              <div className="flex items-start justify-between pb-3 border-b border-neutral-800">
                 <div>
                   <div className="flex items-center space-x-2">
-                    <span className="px-2 py-0.5 rounded bg-blue-500/20 border border-blue-400/30 text-blue-300 font-mono text-[10px] font-bold">
+                    <span className="px-2 py-0.5 rounded-sm bg-neutral-900 border border-neutral-800 text-amber-400 font-mono text-[10px] font-bold uppercase tracking-wider">
                       PIN #{selectedPin.pinSequence} ({selectedPin.side.toUpperCase()})
                     </span>
                     {selectedPin.isStrappingPin && (
-                      <span className="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/30 text-amber-300 font-mono text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-sm bg-neutral-900 border border-amber-400/40 text-amber-400 font-mono text-[10px] font-bold uppercase tracking-wider">
                         STRAPPING PIN
                       </span>
                     )}
                   </div>
-                  <h3 className="text-xl font-extrabold text-white font-mono mt-1">
+                  <h3 className="text-xl font-extrabold text-neutral-100 font-mono mt-1">
                     {selectedPin.pinName}
                   </h3>
                 </div>
 
-                <span className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
-                  selectedPin.safeForBoot ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30' : 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                <span className={`px-2.5 py-1 rounded-sm text-xs font-mono font-bold uppercase tracking-wider ${
+                  selectedPin.safeForBoot ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/20' : 'bg-rose-500/10 text-rose-400 border border-rose-500/20'
                 }`}>
                   {selectedPin.safeForBoot ? '✓ Safe For Boot' : '⚠ Caution on Boot'}
                 </span>
               </div>
 
               {/* Pin Attributes Grid */}
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-                  <span className="text-slate-400 text-[10px] block">Voltage Tolerance:</span>
-                  <span className="font-mono font-bold text-amber-300">{selectedPin.voltage}</span>
+              <div className="grid grid-cols-2 gap-2 text-xs font-mono">
+                <div className="bg-[#0a0a0a] p-2.5 rounded-sm border border-neutral-800">
+                  <span className="text-neutral-500 text-[10px] block">Voltage Tolerance:</span>
+                  <span className="font-bold text-amber-400">{selectedPin.voltage}</span>
                 </div>
-                <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-                  <span className="text-slate-400 text-[10px] block">Max Pin Current:</span>
-                  <span className="font-mono font-bold text-slate-200">{selectedPin.maxCurrentMa} mA</span>
+                <div className="bg-[#0a0a0a] p-2.5 rounded-sm border border-neutral-800">
+                  <span className="text-neutral-500 text-[10px] block">Max Pin Current:</span>
+                  <span className="font-bold text-neutral-200">{selectedPin.maxCurrentMa} mA</span>
                 </div>
-                <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-                  <span className="text-slate-400 text-[10px] block">Internal Pull-up:</span>
-                  <span className="font-mono font-bold text-slate-200">{selectedPin.pullUpAvailable ? 'Yes (Software)' : 'None / External'}</span>
+                <div className="bg-[#0a0a0a] p-2.5 rounded-sm border border-neutral-800">
+                  <span className="text-neutral-500 text-[10px] block">Internal Pull-up:</span>
+                  <span className="font-bold text-neutral-200">{selectedPin.pullUpAvailable ? 'Yes (Software)' : 'None / External'}</span>
                 </div>
-                <div className="bg-slate-950/60 p-2.5 rounded-lg border border-slate-800">
-                  <span className="text-slate-400 text-[10px] block">Primary Category:</span>
-                  <span className="font-mono font-bold text-blue-400">{selectedPin.primaryType}</span>
+                <div className="bg-[#0a0a0a] p-2.5 rounded-sm border border-neutral-800">
+                  <span className="text-neutral-500 text-[10px] block">Primary Category:</span>
+                  <span className="font-bold text-amber-400">{selectedPin.primaryType}</span>
                 </div>
               </div>
 
               {/* Supported Communication Protocols */}
               <div className="space-y-1.5">
-                <span className="text-xs font-bold text-slate-300">Supported Hardware Protocols:</span>
+                <span className="text-xs font-mono font-bold text-neutral-300 uppercase tracking-wider">Supported Hardware Protocols:</span>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedPin.protocols.map((proto) => (
                     <span
                       key={proto}
-                      className="px-2 py-0.5 rounded-md bg-slate-800 border border-slate-700 text-slate-200 text-[10px] font-mono font-bold"
+                      className="px-2 py-0.5 rounded-sm bg-neutral-900 border border-neutral-800 text-neutral-200 text-[10px] font-mono font-bold uppercase"
                     >
                       {proto}
                     </span>
@@ -191,26 +193,26 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
 
               {/* Description */}
               <div className="space-y-1">
-                <span className="text-xs font-bold text-slate-300">Hardware Pin Description:</span>
-                <p className="text-xs text-slate-300 leading-relaxed bg-slate-950/50 p-3 rounded-lg border border-slate-800">
+                <span className="text-xs font-mono font-bold text-neutral-300 uppercase tracking-wider">Hardware Pin Description:</span>
+                <p className="text-xs text-neutral-300 leading-relaxed bg-[#0a0a0a] p-3 rounded-sm border border-neutral-800 font-sans">
                   {selectedPin.description}
                 </p>
               </div>
 
               {/* Recommended Connection & Why */}
               <div className="space-y-1">
-                <span className="text-xs font-bold text-emerald-400 flex items-center space-x-1">
+                <span className="text-xs font-mono font-bold text-emerald-400 flex items-center space-x-1 uppercase tracking-wider">
                   <CheckCircle2 className="w-3.5 h-3.5" />
                   <span>Recommended Uses (Why Connect Here):</span>
                 </span>
-                <p className="text-xs text-slate-200 bg-emerald-950/20 border border-emerald-500/30 p-3 rounded-lg leading-relaxed">
+                <p className="text-xs text-neutral-200 bg-[#0a0a0a] border border-neutral-800 p-3 rounded-sm leading-relaxed font-sans">
                   {selectedPin.recommendedUse}
                 </p>
               </div>
 
               {/* Caution Warning if any */}
               {selectedPin.cautionWarning && (
-                <div className="p-3 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-200 text-xs flex items-start space-x-2">
+                <div className="p-3 rounded-sm bg-[#0a0a0a] border border-rose-500/30 text-rose-300 text-xs flex items-start space-x-2 font-sans">
                   <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
                   <span>{selectedPin.cautionWarning}</span>
                 </div>
@@ -218,35 +220,35 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
 
             </div>
           ) : (
-            <div className="rounded-2xl bg-slate-900 border border-slate-800 p-8 text-center text-slate-400 space-y-2">
-              <Info className="w-8 h-8 mx-auto text-slate-500" />
+            <div className="rounded-md bg-[#121212] border border-neutral-800 p-8 text-center text-neutral-400 space-y-2 font-sans">
+              <Info className="w-8 h-8 mx-auto text-neutral-500" />
               <p className="text-xs">Click any pin on the diagram to inspect its detailed specifications.</p>
             </div>
           )}
 
           {/* Board Architecture Specs Card */}
-          <div className="rounded-2xl bg-slate-900 border border-slate-800 p-5 space-y-3 text-xs">
-            <h4 className="font-bold text-white flex items-center space-x-1.5">
-              <Layers className="w-4 h-4 text-blue-400" />
+          <div className="rounded-md bg-[#121212] border border-neutral-800 p-5 space-y-3 text-xs tactile-surface">
+            <h4 className="font-mono font-bold text-neutral-100 flex items-center space-x-1.5 uppercase tracking-wider">
+              <Layers className="w-4 h-4 text-amber-400" />
               <span>{currentBoard.shortName} Architecture Specs</span>
             </h4>
             
-            <div className="space-y-2 text-slate-300 divide-y divide-slate-800/60 text-[11px]">
+            <div className="space-y-2 text-neutral-300 divide-y divide-neutral-800 text-[11px] font-mono">
               <div className="flex justify-between py-1">
-                <span className="text-slate-400">Processor Core:</span>
-                <span className="font-mono text-slate-200 font-semibold">{currentBoard.architecture}</span>
+                <span className="text-neutral-400">Processor Core:</span>
+                <span className="text-neutral-200 font-semibold">{currentBoard.architecture}</span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="text-slate-400">Flash & SRAM:</span>
-                <span className="font-mono text-slate-200">{currentBoard.flashMemory} Flash / {currentBoard.sram}</span>
+                <span className="text-neutral-400">Flash & SRAM:</span>
+                <span className="text-neutral-200">{currentBoard.flashMemory} Flash / {currentBoard.sram}</span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="text-slate-400">Connectivity:</span>
-                <span className="font-mono text-emerald-400">{currentBoard.wirelessConnectivity}</span>
+                <span className="text-neutral-400">Connectivity:</span>
+                <span className="text-emerald-400">{currentBoard.wirelessConnectivity}</span>
               </div>
               <div className="flex justify-between py-1">
-                <span className="text-slate-400">Hardware Peripherals:</span>
-                <span className="font-mono text-blue-300">
+                <span className="text-neutral-400">Hardware Peripherals:</span>
+                <span className="text-neutral-300">
                   {currentBoard.gpioPinsCount} GPIO · {currentBoard.adcPinsCount} ADC · {currentBoard.pwmPinsCount} PWM · {currentBoard.i2cCount} I2C · {currentBoard.spiCount} SPI
                 </span>
               </div>
@@ -254,28 +256,28 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
 
             {/* Video Lesson for this board */}
             {currentBoard.videos && currentBoard.videos.length > 0 && (
-              <div className="pt-3 border-t border-slate-800 space-y-2">
-                <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">
+              <div className="pt-3 border-t border-neutral-800 space-y-2">
+                <span className="text-[10px] font-mono font-bold text-neutral-400 uppercase tracking-wider block">
                   Featured Board Tutorial & Pinout Video
                 </span>
                 {currentBoard.videos.map((vid) => (
-                  <div key={vid.id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                  <div key={vid.id} className="p-3.5 rounded-sm bg-[#0a0a0a] border border-neutral-800 space-y-2">
                     <div className="flex items-start justify-between gap-2">
                       <div>
-                        <span className="text-[10px] font-mono text-rose-400 block font-bold">
+                        <span className="text-[10px] font-mono text-amber-400 block font-bold">
                           {vid.channel} · {vid.duration}
                         </span>
-                        <h5 className="font-bold text-white text-xs mt-0.5">{vid.title}</h5>
+                        <h5 className="font-bold text-neutral-100 text-xs mt-0.5 font-sans">{vid.title}</h5>
                       </div>
                       <button
                         onClick={() => onOpenVideoModal && onOpenVideoModal(vid)}
-                        className="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs flex items-center space-x-1.5 shrink-0 shadow transition-all cursor-pointer"
+                        className="px-3 py-1.5 rounded-sm bg-amber-400 hover:bg-amber-300 text-neutral-950 font-mono text-xs uppercase tracking-wider font-bold flex items-center space-x-1.5 shrink-0 transition-all cursor-pointer shadow-xs active:scale-98"
                       >
-                        <Play className="w-3.5 h-3.5 fill-white" />
+                        <Play className="w-3.5 h-3.5 fill-neutral-950" />
                         <span>Watch</span>
                       </button>
                     </div>
-                    <p className="text-[11px] text-slate-400 leading-relaxed">{vid.summary}</p>
+                    <p className="text-[11px] text-neutral-400 leading-relaxed font-sans">{vid.summary}</p>
                   </div>
                 ))}
               </div>

@@ -31,7 +31,7 @@ import { LearningHubMain } from './components/LearningHub/LearningHubMain';
 import { CookiePreferences } from './types';
 import { AppLogger } from './lib/logger';
 import { createSlug, updateProductSchemaJsonLd } from './lib/seo';
-import { subscribeToProducts, syncAllProductsToFirestore, seedProductsToFirestoreIfEmpty, subscribeToUserOrders, subscribeToAllOrders, saveUserToFirestore, subscribeToAllUsers, checkAndCompleteEmailSignIn } from './lib/firebase';
+import { subscribeToProducts, syncAllProductsToFirestore, seedProductsToFirestoreIfEmpty, subscribeToUserOrders, subscribeToAllOrders, saveUserToFirestore, subscribeToAllUsers, checkAndCompleteEmailSignIn, saveOrderToFirestore } from './lib/firebase';
 import { isSupabaseConfigured, fetchSupabaseProducts, fetchSupabaseProjects, saveSupabaseProduct, saveSupabaseProject, createSupabaseOrder, saveSupabaseUserProfile } from './lib/supabase';
 import { Search, Sparkles, Filter, IndianRupee, Cpu, ShieldAlert, User, LogIn, UserCheck, Database } from 'lucide-react';
 
@@ -845,7 +845,7 @@ export default function App() {
   const cartTotalCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
-    <div className={`min-h-screen w-full max-w-full overflow-x-hidden font-sans antialiased flex flex-col justify-between selection:bg-blue-500 selection:text-white transition-colors duration-300 ${theme === 'dark' ? 'bg-slate-950 text-slate-100' : 'bg-slate-50 text-slate-900'}`}>
+    <div className={`min-h-screen w-full max-w-full overflow-x-hidden font-sans antialiased flex flex-col justify-between selection:bg-amber-400 selection:text-neutral-950 transition-colors duration-300 ${theme === 'dark' ? 'bg-[#0a0a0a] text-neutral-100' : 'bg-slate-50 text-slate-900'}`}>
       <div>
         {/* App Navigation Header */}
         <Header
@@ -1001,33 +1001,33 @@ export default function App() {
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
               
               {/* Hero AI Callout Banner */}
-              <div className="relative rounded-2xl bg-slate-900 border border-slate-800 p-6 sm:p-8 overflow-hidden shadow-sm text-white">
+              <div className="relative rounded-lg bg-[#121212] border border-neutral-800 p-6 sm:p-8 overflow-hidden text-neutral-100 tactile-surface">
                 <div className="relative z-10 max-w-3xl space-y-4">
-                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-md bg-blue-500/20 border border-blue-400/30 text-blue-300 text-xs font-bold">
-                    <Sparkles className="w-3.5 h-3.5 text-blue-300" />
-                    <span>AI-Powered Engineering Education Platform</span>
+                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-sm bg-amber-400/10 border border-amber-400/30 text-amber-400 font-mono text-xs uppercase tracking-wider font-bold">
+                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                    <span>01 // AI-Powered Engineering Education Platform</span>
                   </div>
 
-                  <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                  <h1 className="text-2xl sm:text-4xl font-extrabold text-neutral-100 tracking-tight leading-tight">
                     Turn Electronics Shopping into Real Learning
                   </h1>
 
-                  <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-2xl">
+                  <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed max-w-2xl font-sans">
                     Recommend projects by budget, deduct components you already own, customize BOMs with AI, and test live circuit simulations before ordering.
                   </p>
 
                   <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 pt-2">
                     <button
                       onClick={() => setIsFinderOpen(true)}
-                      className="w-full sm:w-auto flex items-center justify-center space-x-2 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-md transition-all transform active:scale-95"
+                      className="w-full sm:w-auto flex items-center justify-center space-x-2 px-4 py-2.5 rounded-sm bg-amber-400 hover:bg-amber-300 text-neutral-950 font-mono uppercase tracking-wider font-bold text-xs sm:text-sm shadow-md transition-all transform active:scale-95 cursor-pointer"
                     >
-                      <Sparkles className="w-4 h-4 text-blue-200 fill-blue-200" />
+                      <Sparkles className="w-4 h-4 text-neutral-950 fill-neutral-950" />
                       <span>"I Don't Know What to Build" AI Flow</span>
                     </button>
 
                     <button
                       onClick={() => setIsSubOpen(true)}
-                      className="w-full sm:w-auto text-center px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-semibold text-xs transition-all"
+                      className="w-full sm:w-auto text-center px-4 py-2.5 rounded-sm bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 font-mono text-xs uppercase tracking-wider transition-all cursor-pointer"
                     >
                       Verify College ID (.edu) for 10% Off
                     </button>
@@ -1036,18 +1036,18 @@ export default function App() {
               </div>
 
               {/* Filter & Search Bar */}
-              <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 space-y-4 shadow-sm text-slate-800 dark:text-slate-200">
+              <div className="p-4 rounded-lg bg-[#121212] border border-neutral-800 space-y-4 text-neutral-200 tactile-surface">
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   
                   {/* Search */}
                   <div className="relative">
-                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+                    <Search className="w-4 h-4 text-neutral-500 absolute left-3.5 top-3" />
                     <input
                       type="text"
                       placeholder="Search projects (e.g. Smoke, Radar, Plant)"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 placeholder-slate-400 dark:placeholder-slate-500 focus:outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900"
+                      className="w-full pl-10 pr-4 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-xs text-neutral-200 placeholder-neutral-500 font-mono focus:outline-none focus:border-amber-400"
                     />
                   </div>
 
@@ -1056,7 +1056,7 @@ export default function App() {
                     <select
                       value={selectedDifficulty}
                       onChange={(e) => setSelectedDifficulty(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900"
+                      className="w-full px-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-xs text-neutral-200 font-mono focus:outline-none focus:border-amber-400 cursor-pointer"
                     >
                       <option value="All">All Difficulty Levels</option>
                       <option value="Beginner">Beginner (1-2 hrs)</option>
@@ -1070,7 +1070,7 @@ export default function App() {
                     <select
                       value={selectedDomain}
                       onChange={(e) => setSelectedDomain(e.target.value)}
-                      className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-lg text-xs text-slate-800 dark:text-slate-200 focus:outline-none focus:border-blue-500 focus:bg-white dark:focus:bg-slate-900"
+                      className="w-full px-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-xs text-neutral-200 font-mono focus:outline-none focus:border-amber-400 cursor-pointer"
                     >
                       <option value="All">All Domains</option>
                       <option value="Sensors">Sensors & Safety</option>
@@ -1131,7 +1131,11 @@ export default function App() {
               </div>
             </div>
           ) : activeTab === 'learn' ? (
-            <LearningHubMain onBackToDashboard={() => setActiveTab('projects')} />
+            <LearningHubMain
+              onBackToDashboard={() => setActiveTab('projects')}
+              onAddToCart={(prod, qty) => handleAddToCart(prod, qty || 1)}
+              products={products}
+            />
           ) : (
             <MarketplaceView
               products={products}

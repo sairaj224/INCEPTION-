@@ -11,7 +11,7 @@ import {
   signOut as firebaseSignOut
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
-import { Product, UserProfile, PlacedOrder, OrderStatus } from '../types';
+import { Product, UserProfile, PlacedOrder, OrderStatus, VerifiedComponent } from '../types';
 
 let appInstance: any = null;
 let firestoreDb: any = null;
@@ -408,3 +408,99 @@ export async function seedProductsToFirestoreIfEmpty(initialProducts: Product[])
     console.warn('Error checking/seeding Firestore products:', err);
   }
 }
+
+// ==========================================
+// ELECTRONICS COMPONENT KNOWLEDGE BASE
+// ==========================================
+export const COMPONENTS_COLLECTION = 'components';
+
+/**
+ * Subscribe to real-time verified components from Firestore
+ */
+export function subscribeToComponents(callback: (components: VerifiedComponent[]) => void) {
+  try {
+    if (!db) {
+      callback([]);
+      return () => {};
+    }
+    const colRef = collection(db, COMPONENTS_COLLECTION);
+    return onSnapshot(
+      colRef,
+      (snapshot) => {
+        const list: VerifiedComponent[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push({ id: docSnap.id, ...(docSnap.data() as any) });
+        });
+        callback(list);
+      },
+      (err) => {
+        console.warn('Firestore components subscription notice:', err);
+        callback([]);
+      }
+    );
+  } catch (e) {
+    console.warn('Firestore subscribeToComponents error:', e);
+    callback([]);
+    return () => {};
+  }
+}
+
+/**
+ * Save or update a verified component in Firestore
+ */
+export async function saveComponentToFirestore(component: VerifiedComponent): Promise<boolean> {
+  try {
+    if (!db) return false;
+    const cleanId = component.id || `comp-${component.partNumber.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+    const docRef = doc(db, COMPONENTS_COLLECTION, cleanId);
+    const dataToSave = {
+      ...component,
+      id: cleanId,
+      updatedAt: new Date().toISOString(),
+      createdAt: component.createdAt || new Date().toISOString(),
+    };
+    await setDoc(docRef, dataToSave, { merge: true });
+    return true;
+  } catch (err) {
+    console.error('Error saving component to Firestore:', err);
+    return false;
+  }
+}
+
+/**
+ * Delete a component from Firestore
+ */
+export async function deleteComponentFromFirestore(componentId: string): Promise<boolean> {
+  try {
+    if (!db) return false;
+    const docRef = doc(db, COMPONENTS_COLLECTION, componentId);
+    await deleteDoc(docRef);
+    return true;
+  } catch (err) {
+    console.error('Error deleting component from Firestore:', err);
+    return false;
+  }
+}
+
+/**
+ * Seed initial verified component catalog to Firestore if empty
+ */
+export async function seedComponentsToFirestoreIfEmpty(initialComponents: VerifiedComponent[]) {
+  try {
+    if (!db) return;
+    const colRef = collection(db, COMPONENTS_COLLECTION);
+    const snapshot = await getDocs(colRef);
+    if (snapshot.empty) {
+      console.log('[Firestore] Seeding verified component library...');
+      for (const comp of initialComponents) {
+        const cleanId = comp.id || `comp-${comp.partNumber.toLowerCase().replace(/[^a-z0-9]/g, '-')}`;
+        const docRef = doc(db, COMPONENTS_COLLECTION, cleanId);
+        await setDoc(docRef, { ...comp, id: cleanId });
+      }
+      console.log(`[Firestore] Successfully seeded ${initialComponents.length} verified components.`);
+    }
+  } catch (err) {
+    console.warn('Error checking/seeding Firestore components:', err);
+  }
+}
+

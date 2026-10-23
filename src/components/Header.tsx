@@ -126,9 +126,9 @@ export const Header: React.FC<HeaderProps> = ({
   }, []);
 
   return (
-    <header className="sticky top-0 z-40 bg-slate-900 text-white border-b border-slate-800/80 shadow-md">
+    <header className="sticky top-0 z-40 bg-[#0a0a0a]/95 backdrop-blur-md text-neutral-100 border-b border-neutral-800">
       <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
-        <div className="flex items-center justify-between h-14 sm:h-16 lg:h-20 py-1.5 gap-2">
+        <div className="flex items-center justify-between h-14 sm:h-16 py-1.5 gap-2">
           
           {/* Logo & Branding */}
           <div className="cursor-pointer py-1 group shrink-0 min-w-0" onClick={() => setActiveTab('projects')}>
@@ -136,60 +136,57 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Core Navigation Tabs (Desktop) */}
-          <nav className="hidden md:flex items-center space-x-1 bg-slate-800/80 p-1 rounded-lg border border-slate-700/60 shrink-0">
+          <nav className="hidden md:flex items-center space-x-1 bg-[#121212] p-1 rounded-md border border-neutral-800 shrink-0">
             <button
               onClick={() => setActiveTab('projects')}
-              className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+              className={`flex items-center space-x-2 px-3 py-1.5 rounded-sm text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${
                 activeTab === 'projects'
-                  ? 'bg-blue-600 text-white shadow-sm font-semibold'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-700/50'
+                  ? 'bg-neutral-800 text-neutral-100 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] font-semibold'
+                  : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900'
               }`}
             >
-              <Compass className="w-4 h-4" />
-              <span>Dashboard</span>
+              <Compass className="w-3.5 h-3.5 text-amber-400" />
+              <span>Projects</span>
             </button>
 
             <button
               onClick={() => setActiveTab('marketplace')}
-              className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+              className={`flex items-center space-x-2 px-3 py-1.5 rounded-sm text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${
                 activeTab === 'marketplace'
-                  ? 'bg-blue-600 text-white shadow-sm font-semibold'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-700/50'
+                  ? 'bg-neutral-800 text-neutral-100 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] font-semibold'
+                  : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900'
               }`}
             >
-              <BookOpen className="w-4 h-4" />
-              <span>Store</span>
+              <BookOpen className="w-3.5 h-3.5 text-neutral-400" />
+              <span>Components</span>
             </button>
 
             <button
               onClick={() => setActiveTab('learn')}
-              className={`flex items-center space-x-2 px-3 py-1.5 rounded-md text-sm font-medium transition-all ${
+              className={`flex items-center space-x-2 px-3 py-1.5 rounded-sm text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${
                 activeTab === 'learn'
-                  ? 'bg-indigo-600 text-white shadow-sm font-semibold ring-1 ring-indigo-400'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-700/50'
+                  ? 'bg-neutral-800 text-neutral-100 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)] font-semibold'
+                  : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900'
               }`}
             >
-              <GraduationCap className="w-4 h-4 text-indigo-400" />
-              <span>Learning Hub</span>
-              <span className="text-[9px] font-bold px-1.5 py-0.2 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                New
-              </span>
+              <GraduationCap className="w-3.5 h-3.5 text-amber-400" />
+              <span>Lab Hub</span>
             </button>
           </nav>
 
-          {/* Top Right Actions & User Pin Hole Menu */}
-          <div className="flex items-center space-x-1.5 sm:space-x-2.5 shrink-0" ref={menuRef}>
+          {/* Top Right Actions & User Menu */}
+          <div className="flex items-center space-x-2 shrink-0" ref={menuRef}>
             
             {/* Direct Quick-Access Cart Button */}
             <button
               onClick={onOpenCart}
-              className="relative h-9 px-3 rounded-full bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 transition-all flex items-center justify-center space-x-1.5 active:scale-95 shadow-sm"
+              className="relative h-8 px-2.5 rounded-md bg-[#121212] hover:bg-neutral-800 border border-neutral-800 text-neutral-200 transition-all flex items-center justify-center space-x-1.5 active:scale-95 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.06)] cursor-pointer"
               aria-label="View Cart"
             >
-              <ShoppingBag className="w-4 h-4 text-blue-400" />
-              <span className="hidden sm:inline text-xs font-bold">Cart</span>
+              <ShoppingBag className="w-3.5 h-3.5 text-neutral-300" />
+              <span className="hidden sm:inline text-xs font-mono uppercase tracking-wider">Cart</span>
               {cartCount > 0 && (
-                <span className="bg-blue-500 text-white text-[10px] font-extrabold px-1.5 py-0.5 rounded-full shadow-md">
+                <span className="bg-amber-400 text-neutral-950 text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-xs tabular-nums">
                   {cartCount}
                 </span>
               )}
@@ -199,7 +196,7 @@ export const Header: React.FC<HeaderProps> = ({
             {isAdminAuthenticated && (
               <button
                 onClick={onOpenAdminInventory}
-                className="hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold hover:bg-amber-500/30 transition-all"
+                className="hidden sm:flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-mono uppercase tracking-wider hover:bg-amber-500/20 transition-all"
                 title="Open Admin Dashboard"
               >
                 <ShieldAlert className="w-3.5 h-3.5 text-amber-400" />
@@ -207,32 +204,32 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
 
-            {/* USER PIN HOLE PICTURE BUTTON (replaces plain menu button) */}
+            {/* USER PIN HOLE PICTURE BUTTON */}
             <div className="relative">
               <button
                 onClick={() => setIsMenuOpen(!isMenuOpen)}
-                className={`h-9 pl-1 pr-2.5 sm:pr-3 rounded-full flex items-center justify-center space-x-2 font-bold text-xs border transition-all active:scale-95 shadow-sm ${
+                className={`h-8 pl-1 pr-2.5 rounded-md flex items-center justify-center space-x-2 font-mono text-xs border transition-all active:scale-95 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)] cursor-pointer ${
                   isMenuOpen
-                    ? 'bg-slate-800 border-amber-400 ring-2 ring-amber-400/40 text-white shadow-amber-500/10'
-                    : 'bg-slate-800 hover:bg-slate-700/90 border-slate-700 text-slate-200 hover:border-slate-600'
+                    ? 'bg-neutral-800 border-neutral-600 text-white'
+                    : 'bg-[#121212] hover:bg-neutral-800 border-neutral-800 text-neutral-200 hover:border-neutral-700'
                 }`}
                 title="Open User Profile & Menu"
                 aria-label="Toggle User Profile and Actions Menu"
                 aria-expanded={isMenuOpen}
               >
-                {/* Circular User Pin Hole Avatar */}
-                <UserPinAvatar userProfile={userProfile} size="sm" />
+                {/* User Avatar */}
+                <UserPinAvatar userProfile={userProfile} size="sm" className="border border-neutral-700" />
                 
                 {/* Buyer Name & Status */}
                 <div className="flex items-center space-x-1">
-                  <span className="text-xs font-bold text-slate-100 max-w-[85px] sm:max-w-[110px] truncate">
+                  <span className="text-xs font-medium text-neutral-200 max-w-[85px] sm:max-w-[110px] truncate">
                     {isUserLoggedIn && userProfile.name ? userProfile.name.split(' ')[0] : (isUserLoggedIn && userProfile.email ? userProfile.email.split('@')[0] : 'Account')}
                   </span>
-                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isMenuOpen ? 'rotate-180 text-amber-400' : ''}`} />
+                  <ChevronDown className={`w-3 h-3 text-neutral-400 transition-transform duration-200 ${isMenuOpen ? 'rotate-180 text-amber-400' : ''}`} />
                 </div>
 
                 {(watchlistCount > 0 || isStudentVerified) && !isMenuOpen && (
-                  <span className="w-2 h-2 rounded-full bg-amber-400 ring-2 ring-slate-900 absolute -top-0.5 -right-0.5" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-amber-400 absolute top-1 right-1" />
                 )}
               </button>
 

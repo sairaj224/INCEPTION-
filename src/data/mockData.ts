@@ -259,6 +259,44 @@ export const MOCK_PRODUCTS: Product[] = [
     }
   },
   {
+    id: 'prod-max30102',
+    name: 'MAX30102 Pulse Oximeter & Heart Rate Sensor Module',
+    category: 'Sensors',
+    price: 280,
+    image: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
+    description: 'High-sensitivity optical pulse oximetry and heart rate monitor IC with dual Red/IR LEDs and 18-bit ADC over I2C.',
+    inStock: true,
+    isPopular: true,
+    specs: {
+      'Interface': 'I2C (Address 0x57)',
+      'Operating Voltage': '3.3V to 5V (Onboard LDO)',
+      'LED Wavelengths': '660nm (Red) & 880nm (Infrared)',
+      'ADC Resolution': '18-bit Low-Noise Photodetector',
+      'Operating Current': '< 50mA in dual LED mode'
+    },
+    pinout: ['VIN (3.3V/5V)', 'GND', 'SCL (I2C Clock)', 'SDA (I2C Data)', 'INT (Interrupt)'],
+    detailGuide: {
+      whyDoINeedThis: 'Essential biomedical sensor for measuring blood oxygen saturation percentage (SpO2), heart rate pulse (BPM), and fingertip temperature in wearable health projects.',
+      howDoesItWork: 'Emits alternate pulses of red and infrared light through capillary blood vessels in your fingertip and measures optical reflectance/absorption changes as blood pulses with each heartbeat.',
+      whatIfIDontUseIt: 'You will not be able to obtain accurate optical biometric or arterial blood oxygen readings without an integrated dual-wavelength sensor.',
+      realLifeApplications: ['Hospital ICU fingertip pulse oximeters', 'Wearable fitness bands and smart rings', 'Elderly remote patient monitoring IoT gateways'],
+      alternativeComponents: ['MAX30100 (Older model, ₹240)']
+    },
+    videoTutorial: {
+      title: 'MAX30102 Pulse Oximeter & Heart Rate with ESP32 Guide',
+      youtubeId: 'bA455gKxJ24',
+      duration: '9:20 mins',
+      instructor: 'Bio-Medical IoT Systems Lab',
+      description: 'Learn I2C wiring to ESP32 (SDA GPIO 21, SCL GPIO 22), SparkFun library installation, and running SpO2 and Heart Rate sketches.',
+      keyTimestamps: [
+        { time: '0:00', topic: 'Photoplethysmography (PPG) Working Principle' },
+        { time: '2:15', topic: 'ESP32 I2C Wiring & Voltage Considerations' },
+        { time: '4:40', topic: 'Heart Rate Code & Dynamic Averaging Buffer' },
+        { time: '7:10', topic: 'Maxim SpO2 Algorithm & Calibration' },
+      ],
+    }
+  },
+  {
     id: 'prod-ultrasonic',
     name: 'HC-SR04 Ultrasonic Distance Sensor',
     category: 'Sensors',

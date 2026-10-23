@@ -750,4 +750,176 @@ void loop() {
       },
     },
   },
+  {
+    id: 'max30102-pulse-oximeter',
+    name: 'MAX30102 Optical Pulse Oximeter & Heart Rate Sensor',
+    modelNumber: 'MAX30102 / GY-MAX30102',
+    category: 'Optical & Light',
+    heroImage: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=600&q=80',
+    summary: 'High-sensitivity biometric sensor measuring heart rate (BPM), blood oxygen saturation (SpO2), and internal die temperature via optical photoplethysmography (PPG).',
+    whatItMeasures: 'Cardiac pulse rate (30 to 220 BPM), arterial blood oxygen saturation percentage (70% to 100% SpO2), and on-chip die temperature (-40°C to +85°C).',
+    howItWorks: 'Illuminates capillary blood vessels with dual 660nm Red and 880nm Infrared LEDs. A photodetector measures the ratio of light absorbed by oxygenated vs deoxygenated hemoglobin during systolic and diastolic heart cycles.',
+    specs: {
+      operatingVoltage: '1.8V internal core, 3.3V to 5.0V module input (onboard LDO)',
+      currentConsumption: '600μA in active dual LED mode, 0.7μA in shutdown',
+      measurementRange: 'SpO2: 70%–100%; Heart Rate: 30–220 BPM; Temp: -40°C to +85°C',
+      accuracy: 'SpO2: ±2% (in 80-100% range); Heart Rate: ±1 BPM; Temp: ±1°C',
+      outputType: 'I2C Serial Digital Bus (Address 0x57, Up to 400kHz Fast Mode)',
+      responseSpeed: 'Programmable sample rate: 50Hz to 3200Hz',
+      interfacePinsCount: 5,
+    },
+    applications: [
+      'Wearable fitness trackers & medical smartwatches',
+      'Clinical fingertip pulse oximeter monitors',
+      'Athletic endurance and cardiac stress training systems',
+      'Elderly health alert gateways with IoT telemetry',
+    ],
+    pinoutGuide: [
+      { pinNumber: 1, pinName: 'VIN', function: 'Power Supply Input (3.3V - 5V)', voltage: '3.3V - 5V DC', recommendedConnection: 'Connect to 3.3V or VIN pin on ESP32/Arduino' },
+      { pinNumber: 2, pinName: 'GND', function: 'Ground Reference (0V)', voltage: '0V', recommendedConnection: 'Connect to microcontroller common ground' },
+      { pinNumber: 3, pinName: 'SCL', function: 'I2C Serial Clock', voltage: '3.3V Logic', recommendedConnection: 'Connect to ESP32 GPIO 22 (or ESP32-S3 GPIO 9 / Arduino A5)' },
+      { pinNumber: 4, pinName: 'SDA', function: 'I2C Serial Data', voltage: '3.3V Logic', recommendedConnection: 'Connect to ESP32 GPIO 21 (or ESP32-S3 GPIO 8 / Arduino A4)' },
+      { pinNumber: 5, pinName: 'INT', function: 'Hardware Interrupt Output', voltage: '3.3V Active-Low', recommendedConnection: 'Optional: Connect to GPIO 19 or leave disconnected' },
+    ],
+    circuitDiagram: {
+      microcontroller: 'ESP32 / Arduino Uno',
+      wiringSteps: [
+        { step: 1, fromComponentPin: 'VIN', toBoardPin: '3.3V (ESP32) or 5V (Arduino)', wireColor: 'Red', reason: 'Powers onboard low-noise regulator and optical LEDs' },
+        { step: 2, fromComponentPin: 'GND', toBoardPin: 'GND', wireColor: 'Black', reason: 'Common reference ground' },
+        { step: 3, fromComponentPin: 'SCL', toBoardPin: 'GPIO 22 (ESP32) or A5 (Arduino Uno)', wireColor: 'Yellow', reason: 'I2C clock synchronization' },
+        { step: 4, fromComponentPin: 'SDA', toBoardPin: 'GPIO 21 (ESP32) or A4 (Arduino Uno)', wireColor: 'Blue', reason: 'Bi-directional I2C optical data bus' },
+      ],
+      safetyNotes: [
+        'Do not press down forcefully with your finger—over-pressure blanches capillary blood vessels and prevents arterial pulse detection.',
+        'Use an elastic band to maintain gentle, steady pressure between finger pad and optical sensor window.',
+      ],
+    },
+    codeExamples: [
+      {
+        platform: 'Arduino C++',
+        title: 'ESP32 Heart Rate & SpO2 Monitor with SparkFun MAX3010x Library',
+        librariesRequired: ['SparkFun MAX3010x by SparkFun', 'Wire.h'],
+        code: `#include <Wire.h>
+#include "MAX30105.h"
+#include "heartRate.h"
+
+MAX30105 sensor;
+
+const byte RATE_SIZE = 4;
+byte rates[RATE_SIZE];
+byte rateSpot = 0;
+long lastBeat = 0;
+
+float beatsPerMinute;
+int beatAvg;
+
+void setup() {
+  Serial.begin(115200);
+  Wire.begin();
+
+  if (!sensor.begin(Wire, I2C_SPEED_FAST)) {
+    Serial.println("MAX30102 was not found. Check wiring!");
+    while (1);
+  }
+
+  sensor.setup();
+  sensor.setPulseAmplitudeRed(0x0A);
+  sensor.setPulseAmplitudeGreen(0);
+}
+
+void loop() {
+  long irValue = sensor.getIR();
+
+  if (checkForBeat(irValue)) {
+    long delta = millis() - lastBeat;
+    lastBeat = millis();
+
+    beatsPerMinute = 60.0 / (delta / 1000.0);
+    if (beatsPerMinute >= 45 && beatsPerMinute <= 180) {
+      rates[rateSpot++] = (byte)beatsPerMinute;
+      rateSpot %= RATE_SIZE;
+
+      beatAvg = 0;
+      for (byte x = 0; x < RATE_SIZE; x++) beatAvg += rates[x];
+      beatAvg /= RATE_SIZE;
+    }
+  }
+
+  if (irValue > 50000) {
+    Serial.print("BPM: ");
+    Serial.print(beatAvg);
+    Serial.print(" | IR: ");
+    Serial.println(irValue);
+  } else {
+    Serial.println("Waiting for finger...");
+  }
+  delay(20);
+}`,
+        explanation: 'Samples the IR LED reflection. When a systolic arterial surge is identified, calculates the pulse interval and rolling 4-sample average BPM.',
+      },
+    ],
+    commonMistakes: [
+      {
+        mistake: 'Pressing finger onto the optical lens with excessive force',
+        consequence: 'Capillaries collapse and blood flow temporarily halts, resulting in zero detected beats or flatlines.',
+        fix: 'Rest your finger lightly with minimal pressure, or hold it in place with a soft elastic band.',
+      },
+      {
+        mistake: 'Leaving ambient fluorescent lighting unshielded',
+        consequence: '100Hz/120Hz light flicker creates false optical spikes and corrupts SpO2 calculations.',
+        fix: 'Shield the sensor from direct overhead lights or cover your finger lightly during calibration.',
+      },
+    ],
+    troubleshootingGuide: [
+      {
+        symptom: 'Serial Monitor always says "Waiting for finger..." even when touching sensor',
+        probableCause: 'IR reflection amplitude is below 50,000 threshold or finger is offset.',
+        stepToFix: 'Ensure your finger pad directly covers the miniature dual LED and photodiode aperture.',
+      },
+    ],
+    miniProjects: [
+      {
+        title: 'IoT Fingertip Pulse Oximeter with OLED Display',
+        difficulty: 'Intermediate',
+        description: 'Battery-powered pulse oximeter rendering real-time animated heart pulse icons, SpO2 %, and average BPM on a 128x64 I2C OLED screen.',
+        keyComponents: ['MAX30102', 'ESP32 DevKit', 'SSD1306 OLED', 'LiPo Battery & Charger'],
+      },
+    ],
+    videos: [
+      {
+        id: 'v-max30102-1',
+        title: 'MAX30102 Pulse Oximeter & Heart Rate Sensor Working Principle & Code',
+        youtubeId: 'bA455gKxJ24',
+        channel: 'Electronics Clinic & HowToMechatronics',
+        duration: '9:40',
+        category: 'Sensors',
+        summary: 'Step-by-step breakdown of PPG photoplethysmography, 660nm Red and 880nm IR light absorption, and I2C wiring on ESP32.',
+        keyTakeaways: [
+          'Oxygenated hemoglobin absorbs more infrared; deoxygenated absorbs more red',
+          'SparkFun library handles 100-sample SpO2 algorithm',
+          'I2C address is 0x57 with standard 3.3V logic'
+        ],
+      },
+    ],
+    simulation: {
+      parameterLabel: 'Simulated Heart Pulse & Oxygen Level',
+      min: 50,
+      max: 130,
+      unit: 'BPM',
+      defaultValue: 75,
+      outputFormulaText: 'BPM = 60000 / ΔPeak_ms | SpO2 = f(AC_red/DC_red / AC_ir/DC_ir)',
+      step: 1,
+      interpretValue: (val: number) => {
+        const spo2 = Math.min(100, Math.max(92, Math.round(99 - (val > 100 ? (val - 100) * 0.15 : 0))));
+        const isNormal = val >= 60 && val <= 100 && spo2 >= 95;
+        return {
+          rawSignal: `IR ADC: 154,230 counts | Red ADC: 142,800 counts | I2C Addr: 0x57 OK`,
+          convertedValue: `${val} BPM | SpO2: ${spo2}% | Temp: 34.8°C`,
+          status: isNormal ? 'Normal Resting Biometrics' : val > 100 ? 'Elevated Cardiac Rate (Tachycardia)' : 'Bradycardia Warning',
+          statusColor: isNormal ? 'emerald' : 'amber',
+          technicalNote: `Photodetector SNR: 42dB. Systolic pulse wave period: ${(60000 / val).toFixed(0)} ms. Peak inflection verified via checkForBeat().`,
+        };
+      },
+    },
+  },
 ];
