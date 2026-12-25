@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, ShoppingBag, Compass, BookOpen, Users, ShieldCheck, CheckCircle2, Settings2, UserCheck, ShieldAlert, User, HelpCircle, Heart, LogIn, Sun, Moon, GraduationCap, Menu, X, ChevronRight, ChevronDown, ExternalLink, GitBranch, Layers, Cpu } from 'lucide-react';
+import { Sparkles, ShoppingBag, Package, Compass, BookOpen, Users, ShieldCheck, CheckCircle2, Settings2, UserCheck, ShieldAlert, User, HelpCircle, Heart, LogIn, Sun, Moon, GraduationCap, Menu, X, ChevronRight, ChevronDown, ExternalLink, GitBranch, Layers, Cpu } from 'lucide-react';
 import { UserProfile } from '../types';
 import { InceptionLogo } from './InceptionLogo';
 
@@ -50,6 +50,8 @@ interface HeaderProps {
   onOpenAdminInventory: () => void;
   userProfile: UserProfile;
   onOpenProfile: () => void;
+  onOpenOrders?: () => void;
+  activeOrdersCount?: number;
   onOpenBuyerLogin?: (msg?: string) => void;
   onBuyerLogout?: () => void;
   isAdminAuthenticated?: boolean;
@@ -75,6 +77,8 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenAdminInventory,
   userProfile,
   onOpenProfile,
+  onOpenOrders,
+  activeOrdersCount = 0,
   onOpenBuyerLogin,
   onBuyerLogout,
   isAdminAuthenticated = false,
@@ -340,6 +344,30 @@ export const Header: React.FC<HeaderProps> = ({
                   <div className="p-1.5 space-y-0.5">
                     <button
                       onClick={() => {
+                        if (onOpenOrders) {
+                          onOpenOrders();
+                        } else {
+                          onOpenProfile();
+                        }
+                        setIsMenuOpen(false);
+                      }}
+                      className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition-colors text-xs font-medium text-zinc-700 dark:text-zinc-200 cursor-pointer"
+                    >
+                      <div className="flex items-center space-x-2.5">
+                        <Package className="w-4 h-4 text-zinc-400" />
+                        <span>Orders & Tracking</span>
+                      </div>
+                      {activeOrdersCount > 0 ? (
+                        <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 text-[10px] font-mono font-semibold tabular-nums">
+                          {activeOrdersCount} active
+                        </span>
+                      ) : (
+                        <ChevronRight className="w-3.5 h-3.5 text-zinc-400" />
+                      )}
+                    </button>
+
+                    <button
+                      onClick={() => {
                         onOpenCart();
                         setIsMenuOpen(false);
                       }}
@@ -347,7 +375,7 @@ export const Header: React.FC<HeaderProps> = ({
                     >
                       <div className="flex items-center space-x-2.5">
                         <ShoppingBag className="w-4 h-4 text-zinc-400" />
-                        <span>Orders & Cart</span>
+                        <span>Shopping Cart</span>
                       </div>
                       {cartCount > 0 ? (
                         <span className="text-[11px] font-mono font-semibold text-amber-600 dark:text-amber-400 tabular-nums">

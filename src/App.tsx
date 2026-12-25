@@ -207,6 +207,7 @@ export default function App() {
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
   const [isAdminInventoryOpen, setIsAdminInventoryOpen] = useState<boolean>(false);
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
+  const [profileInitialTab, setProfileInitialTab] = useState<'profile' | 'orders' | 'auth'>('profile');
   const [isSupportOpen, setIsSupportOpen] = useState<boolean>(false);
   const [isWatchlistOpen, setIsWatchlistOpen] = useState<boolean>(false);
   const [isBuyerLoginOpen, setIsBuyerLoginOpen] = useState<boolean>(false);
@@ -958,6 +959,34 @@ export default function App() {
 
   const cartTotalCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
+  const buyerOrders = orders.filter((o) => {
+    const profileEmail = (userProfile.email || '').trim().toLowerCase();
+    const profilePhone = (userProfile.phone || '').trim();
+    const orderEmail = (o.buyer?.email || o.userEmail || '').trim().toLowerCase();
+    const orderPhone = (o.buyer?.phone || '').trim();
+    return (
+      (Boolean(profileEmail) && orderEmail === profileEmail) ||
+      (Boolean(profilePhone) && orderPhone === profilePhone)
+    );
+  });
+
+  const activeOrdersCount = buyerOrders.filter(
+    (o) => o.status !== 'Completed' && o.status !== 'Cancelled'
+  ).length;
+
+  const openAccountModal = (tab: 'profile' | 'orders' | 'auth' = 'profile') => {
+    if (!userProfile.isLoggedIn) {
+      handleOpenBuyerLogin(
+        tab === 'orders'
+          ? 'Sign in to view and track your current and past orders.'
+          : 'Sign in to view your buyer account profile and orders.'
+      );
+      return;
+    }
+    setProfileInitialTab(tab);
+    setIsProfileOpen(true);
+  };
+
   return (
     <div className={`min-h-screen w-full max-w-full overflow-x-hidden font-sans antialiased flex flex-col justify-between selection:bg-amber-400 selection:text-zinc-950 transition-colors duration-300 ${theme === 'dark' ? 'bg-[#08090c] text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
       <div>
@@ -984,13 +1013,9 @@ export default function App() {
             }
           }}
           userProfile={userProfile}
-          onOpenProfile={() => {
-            if (!userProfile.isLoggedIn) {
-              handleOpenBuyerLogin("Sign in to view your college buyer account profile and orders.");
-            } else {
-              setIsProfileOpen(true);
-            }
-          }}
+          onOpenProfile={() => openAccountModal('profile')}
+          onOpenOrders={() => openAccountModal('orders')}
+          activeOrdersCount={activeOrdersCount}
           onOpenBuyerLogin={handleOpenBuyerLogin}
           onBuyerLogout={handleBuyerLogout}
           isAdminAuthenticated={isAdminAuthenticated}
@@ -1003,11 +1028,11 @@ export default function App() {
           onToggleTheme={handleToggleTheme}
         />
 
-        {/* Active Role Banner */}
-        {isAdminAuthenticated ? (
-          <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 flex items-center justify-between text-xs text-amber-200 font-medium">
+        {/* Active Admin Role Banner */}
+        {isAdminAuthenticated && (
+          <div className="bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 flex items-center justify-between text-xs text-amber-800 dark:text-amber-200 font-medium">
             <div className="flex items-center space-x-2">
-              <ShieldAlert className="w-4 h-4 text-amber-400 shrink-0" />
+              <ShieldAlert className="w-4 h-4 text-amber-500 dark:text-amber-400 shrink-0" />
               <span>
                 <strong>STORE OWNER ADMIN PORTAL ACTIVE:</strong> You are logged in with Admin credentials. Manage prices, inventory, and confirm student orders.
               </span>
@@ -1027,42 +1052,7 @@ export default function App() {
               </button>
             </div>
           </div>
-        ) : (userProfile.isLoggedIn || userProfile.email) ? (
-          <div className="bg-blue-600/10 border-b border-blue-500/20 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs text-blue-300 font-medium">
-            <div className="flex items-center space-x-2">
-              <User className="w-4 h-4 text-blue-400 shrink-0" />
-              <span>
-                Campus Buyer Account: <strong>{userProfile.name || userProfile.email || 'Student Buyer'}</strong> ({userProfile.email || userProfile.collegeName || 'Student'})
-              </span>
-              <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                ✓ Synced to Firestore
-              </span>
-            </div>
-            <div className="flex items-center space-x-2">
-              <button
-                onClick={() => setIsProfileOpen(true)}
-                className="text-blue-400 hover:underline text-[11px] font-bold flex items-center gap-1"
-              >
-                <span>Profile & Orders</span>
-                <span>→</span>
-              </button>
-              <button
-                onClick={() => handleOpenBuyerLogin("Switch buyer account or log in with your email / OTP")}
-                className="px-2 py-0.5 rounded bg-blue-600/30 hover:bg-blue-600/50 text-blue-200 border border-blue-500/40 text-[11px] font-bold transition-all"
-                title="Log in with a different email or phone"
-              >
-                Switch Account
-              </button>
-              <button
-                onClick={handleBuyerLogout}
-                className="px-2 py-0.5 rounded bg-slate-800 hover:bg-rose-950/60 text-slate-300 hover:text-rose-300 border border-slate-700 hover:border-rose-800 text-[11px] font-bold transition-all"
-                title="Log out from this device"
-              >
-                Log Out
-              </button>
-            </div>
-          </div>
-        ) : null}
+        )}
 
         {/* Main Workspace Render */}
         <main className="pb-16">
@@ -1357,6 +1347,11 @@ export default function App() {
         onCancelOrder={handleCancelOrder}
         onOpenBuyerLogin={handleOpenBuyerLogin}
         onUpdateProfile={handleUpdateProfile}
+        onTrackOrder={() => {
+          setIsCartOpen(false);
+          setProfileInitialTab('orders');
+          setIsProfileOpen(true);
+        }}
       />
 
       {/* Dedicated Buyer Login & Registration Modal */}
@@ -1454,18 +1449,10 @@ export default function App() {
       <UserProfileModal
         isOpen={isProfileOpen}
         onClose={() => setIsProfileOpen(false)}
+        initialTab={profileInitialTab}
         userProfile={userProfile}
         onUpdateProfile={handleUpdateProfile}
-        studentOrders={orders.filter((o) => {
-          const profileEmail = (userProfile.email || '').trim().toLowerCase();
-          const profilePhone = (userProfile.phone || '').trim();
-          const orderEmail = (o.buyer?.email || o.userEmail || '').trim().toLowerCase();
-          const orderPhone = (o.buyer?.phone || '').trim();
-          return (
-            (Boolean(profileEmail) && orderEmail === profileEmail) ||
-            (Boolean(profilePhone) && orderPhone === profilePhone)
-          );
-        })}
+        studentOrders={buyerOrders}
         userRole={userRole}
         setUserRole={setUserRole}
         onOpenAdminInventory={() => {

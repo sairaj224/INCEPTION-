@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { CartItem, UserProfile, PlacedOrder } from '../types';
-import { X, Trash2, CheckCircle2, ArrowRight, Sparkles, Loader2, CreditCard, User, Phone, MapPin, Building, GraduationCap, Banknote, ShieldCheck, Plus, Minus, Tag, HelpCircle, Ban, Mail } from 'lucide-react';
+import { X, Trash2, CheckCircle2, ArrowRight, Sparkles, Loader2, CreditCard, User, Phone, MapPin, Building, GraduationCap, Banknote, ShieldCheck, Plus, Minus, Tag, HelpCircle, Ban, Mail, Package } from 'lucide-react';
 import { saveUserToFirestore } from '../lib/firebase';
 
 interface CartCheckoutModalProps {
@@ -16,6 +16,7 @@ interface CartCheckoutModalProps {
   onCancelOrder?: (orderId: string, reason?: string) => void;
   onOpenBuyerLogin?: (msg?: string) => void;
   onUpdateProfile?: (profile: UserProfile) => void;
+  onTrackOrder?: (orderId: string) => void;
 }
 
 export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
@@ -31,6 +32,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   onCancelOrder,
   onOpenBuyerLogin,
   onUpdateProfile,
+  onTrackOrder,
 }) => {
   const isGuest = !userProfile?.isLoggedIn;
   const [step, setStep] = useState<'cart' | 'contact' | 'payment' | 'confirmation'>('cart');
@@ -923,14 +925,28 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
             </div>
 
             {/* Direct Action Bar on Confirmation Screen */}
-            <div className="flex flex-col sm:flex-row items-center gap-3 pt-2">
+            <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-2">
+              {onTrackOrder && (
+                <button
+                  onClick={() => {
+                    const id = orderId;
+                    handleCloseModal();
+                    onTrackOrder(id);
+                  }}
+                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-zinc-950 font-bold text-xs flex items-center justify-center space-x-1.5 shadow-sm transition-all cursor-pointer"
+                >
+                  <Package className="w-4 h-4" />
+                  <span>Track My Order</span>
+                </button>
+              )}
+
               {onOpenSupport && (
                 <button
                   onClick={() => onOpenSupport(orderId)}
-                  className="w-full sm:w-1/2 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-1.5 border border-slate-300 transition-all"
+                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-1.5 border border-slate-300 transition-all cursor-pointer"
                 >
                   <HelpCircle className="w-4 h-4 text-blue-600" />
-                  <span>Contact Support for this Order</span>
+                  <span>Contact Support</span>
                 </button>
               )}
 
@@ -942,10 +958,10 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                       setIsCancelled(true);
                     }
                   }}
-                  className="w-full sm:w-1/2 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center space-x-1.5 border border-rose-200 transition-all"
+                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center space-x-1.5 border border-rose-200 transition-all cursor-pointer"
                 >
                   <Ban className="w-4 h-4 text-rose-600" />
-                  <span>Cancel This Order</span>
+                  <span>Cancel Order</span>
                 </button>
               )}
             </div>
