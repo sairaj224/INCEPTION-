@@ -321,19 +321,19 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#0a0a0a]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
-      <div className="w-full max-w-md bg-[#121212] border border-neutral-800 rounded-lg shadow-2xl overflow-hidden tactile-surface text-neutral-100 animate-in fade-in zoom-in-95 duration-150">
+    <div className="fixed inset-0 z-50 bg-zinc-50 dark:bg-[#090b10]/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4">
+      <div className="w-full max-w-md bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden tactile-surface text-zinc-900 dark:text-zinc-100 animate-in fade-in zoom-in-95 duration-150">
         
         {/* Top Technical Control Header */}
-        <div className="px-5 py-3.5 bg-[#0a0a0a] border-b border-neutral-800 flex items-center justify-between font-mono text-xs">
+        <div className="px-5 py-3.5 bg-zinc-50 dark:bg-[#090b10] border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between font-mono text-xs">
           <div className="flex items-center space-x-2">
             <span className="text-amber-400">01</span>
             <span className="text-neutral-600">//</span>
-            <span className="uppercase tracking-widest text-neutral-300">Campus Identity & Auth</span>
+            <span className="uppercase tracking-widest text-zinc-700 dark:text-zinc-300">Campus Identity & Auth</span>
           </div>
           <button
             onClick={onClose}
-            className="w-6 h-6 rounded-sm bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white flex items-center justify-center border border-neutral-800 transition-colors cursor-pointer"
+            className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white flex items-center justify-center border border-zinc-200 dark:border-zinc-800 transition-colors cursor-pointer"
             aria-label="Close dialog"
           >
             <X className="w-3.5 h-3.5" />
@@ -342,7 +342,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
 
         {/* Context Message Banner if triggered from Cart / Buy Now */}
         {contextualMessage && (
-          <div className="px-5 py-2 bg-neutral-900 border-b border-neutral-800 text-[11px] text-amber-300/90 font-mono flex items-center space-x-2">
+          <div className="px-5 py-2 bg-zinc-100 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 text-[11px] text-amber-300/90 font-mono flex items-center space-x-2">
             <ShieldCheck className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span>{contextualMessage}</span>
           </div>
@@ -353,7 +353,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
           
           {/* Error Message Alert */}
           {errorMsg && (
-            <div className="p-3 bg-rose-950/40 border border-rose-800/80 rounded-sm text-xs text-rose-200 flex items-start space-x-2 font-mono">
+            <div className="p-3 bg-rose-950/40 border border-rose-800/80 rounded-lg text-xs text-rose-200 flex items-start space-x-2 font-mono">
               <AlertTriangle className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
               <span>{errorMsg}</span>
             </div>
@@ -361,7 +361,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
 
           {/* Success Message Alert */}
           {successMsg && (
-            <div className="p-3 bg-emerald-950/40 border border-emerald-800/80 rounded-sm text-xs text-emerald-200 flex items-start space-x-2 font-mono">
+            <div className="p-3 bg-emerald-950/40 border border-emerald-800/80 rounded-lg text-xs text-emerald-200 flex items-start space-x-2 font-mono">
               <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
               <span>{successMsg}</span>
             </div>
@@ -373,10 +373,10 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
           {step === 'EMAIL_ENTRY' && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-lg font-bold text-neutral-100 tracking-tight">
+                <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
                   Sign in with Email OTP
                 </h2>
-                <p className="text-xs text-neutral-400 mt-1 leading-relaxed">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 leading-relaxed">
                   Enter your student or personal email address to receive an instant 6-digit verification code.
                 </p>
               </div>
@@ -386,7 +386,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                 type="button"
                 onClick={handleGoogleLogin}
                 disabled={isLoading}
-                className="w-full py-2.5 px-3 rounded-sm bg-neutral-100 hover:bg-white text-neutral-950 font-mono text-xs font-semibold flex items-center justify-center space-x-2.5 transition-all shadow-sm cursor-pointer active:scale-98"
+                className="w-full py-2.5 px-3 rounded-lg bg-neutral-100 hover:bg-white text-neutral-950 font-mono text-xs font-semibold flex items-center justify-center space-x-2.5 transition-all shadow-sm cursor-pointer active:scale-98"
               >
                 <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                   <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -398,16 +398,16 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
               </button>
 
               <div className="flex items-center my-2">
-                <div className="flex-1 border-t border-neutral-800"></div>
-                <span className="px-3 font-mono text-[10px] text-neutral-500 uppercase tracking-widest">
+                <div className="flex-1 border-t border-zinc-200 dark:border-zinc-800"></div>
+                <span className="px-3 font-mono text-[10px] text-zinc-400 dark:text-zinc-500 uppercase tracking-widest">
                   or email address
                 </span>
-                <div className="flex-1 border-t border-neutral-800"></div>
+                <div className="flex-1 border-t border-zinc-200 dark:border-zinc-800"></div>
               </div>
 
               <form onSubmit={handleSendEmailOtp} className="space-y-3.5">
                 <div>
-                  <label className="block font-mono text-xs text-neutral-300 uppercase tracking-wider mb-1.5">
+                  <label className="block font-mono text-xs text-zinc-700 dark:text-zinc-300 uppercase tracking-wider mb-1.5">
                     Email address
                   </label>
                   <div className="relative">
@@ -418,16 +418,16 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                       placeholder="Enter your Gmail address"
                       autoFocus
                       required
-                      className="w-full pl-9 pr-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm font-mono text-xs text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
+                      className="w-full pl-9 pr-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg font-mono text-xs text-zinc-900 dark:text-zinc-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
-                    <Mail className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Mail className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-neutral-950 font-mono text-xs font-semibold rounded-sm transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-sm active:scale-98 disabled:opacity-50"
+                  className="w-full py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-neutral-950 font-mono text-xs font-semibold rounded-lg transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-sm active:scale-98 disabled:opacity-50"
                 >
                   {isLoading ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -445,7 +445,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                   <button
                     type="button"
                     onClick={onContinueAsGuest}
-                    className="font-mono text-[11px] text-neutral-500 hover:text-neutral-300 transition-colors cursor-pointer"
+                    className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer"
                   >
                     Continue browsing as guest →
                   </button>
@@ -460,15 +460,15 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
           {step === 'OTP_VERIFY' && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-lg font-bold text-neutral-100 tracking-tight">
+                <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
                   Verify Email Code
                 </h2>
-                <p className="text-xs text-neutral-400 mt-1 font-mono">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1 font-mono">
                   Verification dispatched to: <span className="text-amber-400 font-semibold">{email}</span>{' '}
                   <button
                     type="button"
                     onClick={() => setStep('EMAIL_ENTRY')}
-                    className="text-neutral-400 hover:text-white underline text-[11px] ml-1 cursor-pointer"
+                    className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white underline text-[11px] ml-1 cursor-pointer"
                   >
                     (Change)
                   </button>
@@ -477,17 +477,17 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
 
               {/* Only show OTP preview if explicitly provided by dev server */}
               {otpPreview && (
-                <div className="p-3 bg-[#0a0a0a] border border-neutral-800 rounded-sm space-y-2 font-mono text-xs">
+                <div className="p-3 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg space-y-2 font-mono text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-neutral-400 uppercase text-[10px] tracking-wider">Dev Access Code:</span>
-                    <span className="font-mono font-bold text-sm tracking-widest text-amber-400 bg-neutral-900 px-2 py-0.5 rounded-xs border border-neutral-800 tabular-nums">
+                    <span className="text-zinc-500 dark:text-zinc-400 uppercase text-[10px] tracking-wider">Dev Access Code:</span>
+                    <span className="font-mono font-bold text-sm tracking-widest text-amber-400 bg-zinc-100 dark:bg-zinc-900 px-2 py-0.5 rounded-md border border-zinc-200 dark:border-zinc-800 tabular-nums">
                       {otpPreview}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => handleAutoFillCode(otpPreview)}
-                    className="w-full py-1.5 px-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium text-[11px] rounded-xs transition-colors flex items-center justify-center space-x-1 cursor-pointer"
+                    className="w-full py-1.5 px-2 bg-zinc-200 dark:bg-zinc-800 hover:bg-neutral-700 text-zinc-800 dark:text-zinc-200 font-medium text-[11px] rounded-md transition-colors flex items-center justify-center space-x-1 cursor-pointer"
                   >
                     <Sparkles className="w-3 h-3 text-amber-400" />
                     <span>Auto-Fill Code</span>
@@ -497,7 +497,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
 
               <form onSubmit={handleVerifyEmailOtp} className="space-y-4">
                 <div>
-                  <label className="block font-mono text-xs text-neutral-400 uppercase tracking-wider mb-2">
+                  <label className="block font-mono text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-2">
                     Enter 6-digit verification code
                   </label>
                   <div className="grid grid-cols-6 gap-2">
@@ -511,7 +511,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                         value={digit}
                         onChange={(e) => handleOtpDigitChange(idx, e.target.value)}
                         onKeyDown={(e) => handleOtpKeyDown(idx, e)}
-                        className="h-11 text-center font-mono text-base font-bold bg-[#0a0a0a] border border-neutral-800 rounded-sm text-neutral-100 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-colors"
+                        className="h-11 text-center font-mono text-base font-bold bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition-colors"
                       />
                     ))}
                   </div>
@@ -520,7 +520,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-neutral-950 font-mono text-xs font-semibold rounded-sm transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-sm active:scale-98 disabled:opacity-50"
+                  className="w-full py-2.5 px-4 bg-amber-400 hover:bg-amber-300 text-neutral-950 font-mono text-xs font-semibold rounded-lg transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-sm active:scale-98 disabled:opacity-50"
                 >
                   {isLoading ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />
@@ -533,7 +533,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
               {/* Resend Cooldown Counter */}
               <div className="pt-2 text-center font-mono text-xs">
                 {cooldown > 0 ? (
-                  <span className="text-neutral-500 tabular-nums">
+                  <span className="text-zinc-400 dark:text-zinc-500 tabular-nums">
                     Resend code available in {cooldown}s
                   </span>
                 ) : (
@@ -556,17 +556,17 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
           {step === 'SETUP_PROFILE' && (
             <div className="space-y-4">
               <div>
-                <h2 className="text-lg font-bold text-neutral-100 tracking-tight">
+                <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
                   Complete Campus Profile
                 </h2>
-                <p className="text-xs text-neutral-400 mt-1">
+                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                   Email verified. Please confirm your lab delivery and university details.
                 </p>
               </div>
 
               <form onSubmit={handleCompleteNewUserProfile} className="space-y-3 font-mono text-xs">
                 <div>
-                  <label className="block text-neutral-400 uppercase tracking-wider mb-1">
+                  <label className="block text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
                     Your Full Name *
                   </label>
                   <div className="relative">
@@ -576,14 +576,14 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                       onChange={(e) => setFullName(e.target.value)}
                       placeholder="Enter your full name"
                       required
-                      className="w-full pl-9 pr-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
+                      className="w-full pl-9 pr-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
-                    <User className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <User className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-neutral-400 uppercase tracking-wider mb-1">
+                  <label className="block text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
                     University / College *
                   </label>
                   <div className="relative">
@@ -593,14 +593,14 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                       onChange={(e) => setCollegeName(e.target.value)}
                       placeholder="Enter your college / university"
                       required
-                      className="w-full pl-9 pr-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
+                      className="w-full pl-9 pr-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
-                    <Building className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <Building className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-neutral-400 uppercase tracking-wider mb-1">
+                  <label className="block text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
                     Department / Engineering Branch
                   </label>
                   <div className="relative">
@@ -609,14 +609,14 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
                       placeholder="e.g. Electronics & Electrical Engg"
-                      className="w-full pl-9 pr-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
+                      className="w-full pl-9 pr-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
-                    <GraduationCap className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <GraduationCap className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-neutral-400 uppercase tracking-wider mb-1">
+                  <label className="block text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
                     Campus Hostel / Room (For direct hardware dispatch)
                   </label>
                   <div className="relative">
@@ -625,16 +625,16 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                       value={hostelRoom}
                       onChange={(e) => setHostelRoom(e.target.value)}
                       placeholder="e.g. Hostel 14, Room 204"
-                      className="w-full pl-9 pr-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
+                      className="w-full pl-9 pr-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
-                    <MapPin className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <MapPin className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
                   </div>
                 </div>
 
                 <button
                   type="submit"
                   disabled={isLoading}
-                  className="w-full py-2.5 px-4 mt-2 bg-amber-400 hover:bg-amber-300 text-neutral-950 font-semibold rounded-sm transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-sm active:scale-98 disabled:opacity-50"
+                  className="w-full py-2.5 px-4 mt-2 bg-amber-400 hover:bg-amber-300 text-neutral-950 font-semibold rounded-lg transition-all flex items-center justify-center space-x-2 cursor-pointer shadow-sm active:scale-98 disabled:opacity-50"
                 >
                   {isLoading ? (
                     <RefreshCw className="w-3.5 h-3.5 animate-spin" />

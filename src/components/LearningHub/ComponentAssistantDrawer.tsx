@@ -7,12 +7,9 @@ import {
   ExternalLink,
   ShieldCheck,
   AlertTriangle,
-  BookOpen,
-  Info,
   HelpCircle,
   Cpu,
-  Layers,
-  ArrowRight
+  ArrowRight,
 } from 'lucide-react';
 import { ComponentAIQueryResponse, VerifiedComponent } from '../../types';
 
@@ -37,14 +34,14 @@ export const ComponentAssistantDrawer: React.FC<ComponentAssistantDrawerProps> =
   const [error, setError] = useState<string | null>(null);
 
   const sampleQuestions = [
-    "How does the LM358 work?",
-    "What is the difference between ESP32 and ESP8266?",
-    "How do I connect a DHT22 to Arduino?",
-    "Which sensor is suitable for detecting soil moisture?",
-    "Explain the pinout of the L298N motor driver.",
-    "Suggest components for an IoT project under ₹1,000.",
-    "Why is my circuit overheating?",
-    "Compare LM7805 vs LM2596 switching regulator.",
+    'How does the LM358 work?',
+    'Difference between ESP32 and ESP8266?',
+    'How do I connect a DHT22 to Arduino?',
+    'Best sensor for soil moisture?',
+    'Explain L298N motor driver pinout.',
+    'IoT project parts under ₹1,000.',
+    'Why is my circuit overheating?',
+    'Compare LM7805 vs LM2596.',
   ];
 
   const handleSubmit = async (queryText?: string) => {
@@ -61,7 +58,7 @@ export const ComponentAssistantDrawer: React.FC<ComponentAssistantDrawerProps> =
         body: JSON.stringify({
           question: q,
           componentContext: activeComponentContext
-            ? `${activeComponentContext.name} (${activeComponentContext.manufacturerPartNumber})`
+            ? `${activeComponentContext.name} (${activeComponentContext.partNumber})`
             : undefined,
         }),
       });
@@ -74,7 +71,7 @@ export const ComponentAssistantDrawer: React.FC<ComponentAssistantDrawerProps> =
       setResponse(data);
     } catch (err: any) {
       console.error('Failed to query component assistant:', err);
-      setError('Unable to fetch AI technical response. Ensure your internet connection is active.');
+      setError('Unable to fetch technical response right now. Please try again.');
     } finally {
       setLoading(false);
     }
@@ -83,58 +80,65 @@ export const ComponentAssistantDrawer: React.FC<ComponentAssistantDrawerProps> =
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex justify-end animate-fadeIn">
-      <div 
-        className="w-full max-w-xl bg-[#121212] border-l border-neutral-800 h-full flex flex-col shadow-2xl text-neutral-100 overflow-hidden"
+    <div
+      className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex justify-end"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-xl bg-white dark:bg-[#0b0d12] border-l border-zinc-200 dark:border-zinc-800 h-full flex flex-col shadow-2xl text-zinc-900 dark:text-zinc-100 overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drawer Header */}
-        <div className="p-4 bg-[#0a0a0a] border-b border-neutral-800 flex items-center justify-between shrink-0">
-          <div className="flex items-center space-x-2.5">
-            <div className="w-8 h-8 rounded-sm bg-neutral-900 border border-amber-400/30 flex items-center justify-center text-amber-400">
-              <Sparkles className="w-4 h-4" />
+        <div className="px-4 py-3.5 bg-zinc-50/90 dark:bg-[#0f1219]/90 backdrop-blur border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between shrink-0">
+          <div className="flex items-center space-x-3 min-w-0">
+            <div className="w-9 h-9 rounded-lg bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-600 dark:text-amber-400 shrink-0">
+              <Sparkles className="w-4.5 h-4.5" />
             </div>
-            <div>
+            <div className="min-w-0">
               <div className="flex items-center space-x-2">
-                <h3 className="font-extrabold text-sm text-white tracking-tight">
+                <h3 className="font-bold text-sm text-zinc-900 dark:text-white truncate">
                   Component AI Engineer
                 </h3>
-                <span className="text-[10px] font-mono font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-1.5 py-0.2 rounded-sm">
+                <span className="text-[10px] font-mono font-semibold text-emerald-700 dark:text-emerald-300 bg-emerald-500/15 border border-emerald-500/30 px-1.5 py-0.5 rounded">
                   Datasheet Grounded
                 </span>
               </div>
-              <p className="text-[11px] text-neutral-400 font-sans">
-                Authoritative technical Q&A with verified specifications & source citations
+              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">
+                Verified specifications, wiring advice &amp; source citations
               </p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-sm bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-white border border-neutral-800 cursor-pointer transition-colors"
+            aria-label="Close Component AI Engineer"
+            className="p-2 rounded-md hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 transition-colors cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Active Context Banner if any */}
+        {/* Active Context Banner */}
         {activeComponentContext && (
-          <div className="px-4 py-2 bg-amber-400/10 border-b border-amber-400/20 flex items-center justify-between text-xs font-mono text-amber-300 shrink-0">
-            <div className="flex items-center space-x-1.5 truncate">
-              <Cpu className="w-3.5 h-3.5 shrink-0" />
-              <span>Inspecting: <strong className="text-white">{activeComponentContext.name}</strong> ({activeComponentContext.manufacturerPartNumber})</span>
-            </div>
+          <div className="px-4 py-2 bg-amber-500/10 border-b border-amber-500/25 flex items-center space-x-2 text-xs font-mono text-amber-800 dark:text-amber-300 shrink-0">
+            <Cpu className="w-3.5 h-3.5 shrink-0" />
+            <span className="truncate">
+              Inspecting:{' '}
+              <strong className="text-zinc-900 dark:text-white">
+                {activeComponentContext.name}
+              </strong>{' '}
+              ({activeComponentContext.partNumber})
+            </span>
           </div>
         )}
 
-        {/* Scrollable Conversation Content */}
-        <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-5 text-xs sm:text-sm font-sans">
-          
-          {/* Quick Prompts Carousel/Grid */}
+        {/* Scrollable Content */}
+        <div className="p-4 sm:p-5 overflow-y-auto flex-1 space-y-5 text-xs">
+          {/* Quick Questions */}
           <div className="space-y-2">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-neutral-400 font-bold flex items-center space-x-1.5">
-              <HelpCircle className="w-3.5 h-3.5 text-amber-400" />
-              <span>Explore Verified Technical Questions</span>
+            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 font-semibold flex items-center space-x-1.5">
+              <HelpCircle className="w-3.5 h-3.5 text-amber-500" />
+              <span>Quick Technical Questions</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
@@ -145,7 +149,7 @@ export const ComponentAssistantDrawer: React.FC<ComponentAssistantDrawerProps> =
                     setQuestion(q);
                     handleSubmit(q);
                   }}
-                  className="p-2 text-left rounded-sm bg-[#0a0a0a] hover:bg-neutral-800 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white font-mono text-[11px] leading-tight transition-colors cursor-pointer"
+                  className="p-2.5 text-left rounded-lg bg-zinc-50 dark:bg-[#131720] hover:border-amber-500/50 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white font-mono text-[11px] leading-tight transition-colors cursor-pointer"
                 >
                   {q}
                 </button>
@@ -153,123 +157,120 @@ export const ComponentAssistantDrawer: React.FC<ComponentAssistantDrawerProps> =
             </div>
           </div>
 
-          {/* Loading Indicator */}
+          {/* Loading */}
           {loading && (
-            <div className="p-6 rounded-md bg-[#0a0a0a] border border-neutral-800 flex flex-col items-center justify-center space-y-2 text-center animate-pulse">
-              <Loader2 className="w-6 h-6 text-amber-400 animate-spin" />
-              <div className="font-mono text-xs text-neutral-300">
-                Retrieving official manufacturer datasheets & cross-referencing parameters...
+            <div className="p-6 rounded-xl bg-zinc-50 dark:bg-[#131720] border border-zinc-200 dark:border-zinc-800 flex flex-col items-center justify-center space-y-2 text-center">
+              <Loader2 className="w-6 h-6 text-amber-500 animate-spin" />
+              <div className="font-mono text-xs text-zinc-700 dark:text-zinc-300">
+                Retrieving datasheet parameters…
               </div>
-              <p className="text-[11px] text-neutral-500 font-sans">
-                Validating recommended operating conditions against absolute maximum ratings
+              <p className="text-[11px] text-zinc-500">
+                Checking recommended operating conditions vs. absolute max ratings
               </p>
             </div>
           )}
 
-          {/* Error Message */}
+          {/* Error */}
           {error && (
-            <div className="p-3.5 rounded-md bg-rose-950/20 border border-rose-600/30 text-rose-300 text-xs flex items-start space-x-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-xs flex items-start space-x-2">
+              <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
-          {/* Answer Card */}
+          {/* Answer */}
           {response && !loading && (
-            <div className="space-y-4 animate-fadeIn">
-              
-              {/* Main Technical Answer */}
-              <div className="p-4 rounded-md bg-[#0a0a0a] border border-neutral-800 space-y-3">
+            <div className="space-y-4">
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#131720] border border-zinc-200 dark:border-zinc-800 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-400 font-bold flex items-center space-x-1">
-                    <ShieldCheck className="w-3.5 h-3.5 mr-1" />
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-emerald-600 dark:text-emerald-400 font-semibold flex items-center space-x-1">
+                    <ShieldCheck className="w-3.5 h-3.5" />
                     <span>Verified Technical Guidance</span>
-                  </span>
-                  <span className="text-[10px] font-mono text-neutral-500">
-                    Engineered Response
                   </span>
                 </div>
 
-                <div className="text-neutral-200 leading-relaxed font-sans whitespace-pre-line text-xs sm:text-sm">
+                <div className="text-zinc-700 dark:text-zinc-200 leading-relaxed whitespace-pre-line text-xs sm:text-[13px]">
                   {response.answer}
                 </div>
               </div>
 
-              {/* Verified Specs Table */}
               {response.verifiedSpecs && Object.keys(response.verifiedSpecs).length > 0 && (
-                <div className="p-3.5 rounded-md bg-[#0a0a0a] border border-neutral-800 space-y-2">
-                  <div className="text-[11px] font-mono uppercase tracking-wider font-bold text-amber-400 flex items-center space-x-1.5">
+                <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#131720] border border-zinc-200 dark:border-zinc-800 space-y-2">
+                  <div className="text-[11px] font-mono uppercase tracking-wider font-semibold text-amber-600 dark:text-amber-400 flex items-center space-x-1.5">
                     <Cpu className="w-3.5 h-3.5" />
                     <span>Verified Parameter Summary</span>
                   </div>
                   <div className="grid grid-cols-1 gap-1.5 font-mono text-xs">
                     {Object.entries(response.verifiedSpecs).map(([key, val], idx) => (
-                      <div key={idx} className="p-2 bg-neutral-900 rounded border border-neutral-800 flex items-center justify-between">
-                        <span className="text-neutral-400">{key}:</span>
-                        <strong className="text-white text-right ml-2">{val}</strong>
+                      <div
+                        key={idx}
+                        className="px-3 py-2 bg-white dark:bg-[#090b10] rounded-lg border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-2"
+                      >
+                        <span className="text-zinc-500 dark:text-zinc-400">{key}</span>
+                        <strong className="text-zinc-900 dark:text-white text-right">{val}</strong>
                       </div>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Operating Conditions vs Absolute Max */}
               {response.operatingConditionsVsAbsoluteMax && (
-                <div className="p-3.5 rounded-md bg-amber-950/20 border border-amber-600/30 space-y-2 text-xs">
-                  <div className="text-[11px] font-mono uppercase tracking-wider font-bold text-amber-400 flex items-center space-x-1.5">
+                <div className="p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 space-y-2 text-xs">
+                  <div className="text-[11px] font-mono uppercase tracking-wider font-semibold text-amber-700 dark:text-amber-300 flex items-center space-x-1.5">
                     <AlertTriangle className="w-3.5 h-3.5" />
-                    <span>Safe Operation vs. Absolute Maximum Ratings</span>
+                    <span>Safe Operation vs. Absolute Maximum</span>
                   </div>
-                  <div className="space-y-1.5">
-                    <p className="text-neutral-300">
-                      <strong className="text-emerald-400 font-mono">Recommended: </strong>
+                  <div className="space-y-1.5 text-zinc-700 dark:text-zinc-200">
+                    <p>
+                      <strong className="text-emerald-600 dark:text-emerald-400 font-mono">
+                        Recommended:{' '}
+                      </strong>
                       {response.operatingConditionsVsAbsoluteMax.recommended}
                     </p>
-                    <p className="text-neutral-300">
-                      <strong className="text-rose-400 font-mono">Absolute Max: </strong>
+                    <p>
+                      <strong className="text-rose-600 dark:text-rose-400 font-mono">
+                        Absolute Max:{' '}
+                      </strong>
                       {response.operatingConditionsVsAbsoluteMax.absoluteMax}
                     </p>
                   </div>
                 </div>
               )}
 
-              {/* Safety Warning */}
               {response.safetyWarning && (
-                <div className="p-3 rounded-md bg-rose-950/20 border border-rose-600/30 text-xs text-rose-300 flex items-start space-x-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />
+                <div className="p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-800 dark:text-rose-200 flex items-start space-x-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-rose-500 mt-0.5" />
                   <div>
-                    <strong className="font-mono text-[11px] uppercase block">Safety Warning:</strong>
+                    <strong className="font-mono text-[10px] uppercase block">Safety Warning</strong>
                     <span>{response.safetyWarning}</span>
                   </div>
                 </div>
               )}
 
-              {/* Mentioned Components */}
               {response.referencedComponents && response.referencedComponents.length > 0 && (
-                <div className="p-3 rounded-md bg-[#0a0a0a] border border-neutral-800 space-y-1.5">
-                  <div className="text-[11px] font-mono uppercase tracking-wider text-neutral-400">
-                    Mentioned Components in Knowledge Base
+                <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#131720] border border-zinc-200 dark:border-zinc-800 space-y-2">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-zinc-500">
+                    Referenced Components
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {response.referencedComponents.map((part, idx) => (
                       <button
                         key={idx}
                         onClick={() => onSelectComponentByName && onSelectComponentByName(part)}
-                        className="px-2 py-1 rounded-sm bg-neutral-900 hover:bg-neutral-800 border border-neutral-700 text-amber-400 font-mono text-[11px] flex items-center space-x-1 cursor-pointer transition-colors"
+                        className="px-2.5 py-1 rounded-md bg-white dark:bg-[#090b10] hover:border-amber-500/50 border border-zinc-200 dark:border-zinc-700 text-amber-700 dark:text-amber-300 font-mono text-[11px] flex items-center space-x-1 cursor-pointer transition-colors"
                       >
                         <span>{part}</span>
-                        <ArrowRight className="w-3 h-3 text-neutral-400" />
+                        <ArrowRight className="w-3 h-3 text-zinc-400" />
                       </button>
                     ))}
                   </div>
                 </div>
               )}
 
-              {/* Source Citations */}
               {response.sourceCitations && response.sourceCitations.length > 0 && (
-                <div className="p-3.5 rounded-md bg-[#0a0a0a] border border-neutral-800 space-y-2">
-                  <div className="text-[11px] font-mono uppercase tracking-wider font-bold text-neutral-300">
-                    Source Citations & Verified References
+                <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#131720] border border-zinc-200 dark:border-zinc-800 space-y-2">
+                  <div className="text-[10px] font-mono uppercase tracking-wider font-semibold text-zinc-500">
+                    Source Citations
                   </div>
                   <div className="space-y-1.5">
                     {response.sourceCitations.map((src, idx) => (
@@ -278,54 +279,43 @@ export const ComponentAssistantDrawer: React.FC<ComponentAssistantDrawerProps> =
                         href={src.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="p-2 rounded bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 flex items-center justify-between text-xs text-neutral-300 hover:text-white transition-colors cursor-pointer"
+                        className="px-3 py-2 rounded-lg bg-white dark:bg-[#090b10] hover:border-amber-500/40 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-xs text-zinc-700 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors"
                       >
-                        <span className="truncate pr-2 font-mono text-[11px]">
-                          {src.label}
-                        </span>
-                        <ExternalLink className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                        <span className="truncate pr-2 font-mono text-[11px]">{src.label}</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-amber-500 shrink-0" />
                       </a>
                     ))}
                   </div>
                 </div>
               )}
-
             </div>
           )}
-
         </div>
 
-        {/* Question Input Footer */}
-        <div className="p-3 sm:p-4 bg-[#0a0a0a] border-t border-neutral-800 shrink-0 space-y-2">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSubmit();
-            }}
-            className="flex items-center space-x-2"
+        {/* Input Footer */}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSubmit();
+          }}
+          className="p-3 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0b0d12] flex items-center space-x-2 shrink-0"
+        >
+          <input
+            type="text"
+            value={question}
+            onChange={(e) => setQuestion(e.target.value)}
+            placeholder="Ask about pins, op-amps, wiring, budgets…"
+            className="flex-1 bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 focus:border-amber-500 rounded-lg px-3 py-2.5 text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-500 focus:outline-none"
+          />
+          <button
+            type="submit"
+            disabled={loading || !question.trim()}
+            className="h-9 px-3.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 disabled:opacity-40 text-white dark:text-zinc-950 font-mono text-xs font-semibold flex items-center space-x-1.5 cursor-pointer transition-colors"
           >
-            <input
-              type="text"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Ask about pins, op-amps, wiring, budgets..."
-              className="flex-1 bg-neutral-900 border border-neutral-800 focus:border-amber-400 rounded-sm px-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none font-sans"
-            />
-            <button
-              type="submit"
-              disabled={loading || !question.trim()}
-              className="px-3 py-2 rounded-sm bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-black font-mono text-xs font-bold uppercase tracking-wider flex items-center space-x-1 cursor-pointer transition-colors"
-            >
-              <Send className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Ask</span>
-            </button>
-          </form>
-
-          <div className="flex items-center justify-between text-[10px] font-mono text-neutral-500">
-            <span>Powered by Datasheet Grounding</span>
-            <span>Recommended vs Absolute Max Enforced</span>
-          </div>
-        </div>
+            <Send className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">Ask</span>
+          </button>
+        </form>
       </div>
     </div>
   );
