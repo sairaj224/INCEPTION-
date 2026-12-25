@@ -61,42 +61,42 @@ export const SensorExplorerView: React.FC<SensorExplorerViewProps> = ({ onOpenVi
     <div className="space-y-6">
       
       {/* Top Banner */}
-      <div className="rounded-md bg-[#121212] border border-neutral-800 p-6 sm:p-8 text-neutral-100 space-y-4 tactile-surface">
-        <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-sm bg-amber-400/10 border border-amber-400/20 text-amber-400 font-mono text-xs uppercase tracking-wider font-bold">
-          <Activity className="w-3.5 h-3.5 text-amber-400" />
-          <span>Interactive Sensor Physics & Electronics Lab</span>
+      <div className="rounded-2xl bg-white dark:bg-[#10131a] border border-zinc-200 dark:border-zinc-800/90 p-6 sm:p-8 text-zinc-900 dark:text-zinc-100 space-y-4 tactile-surface">
+        <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-violet-500/10 border border-violet-500/30 text-violet-700 dark:text-violet-300 font-mono text-[11px] uppercase tracking-wider font-semibold">
+          <Activity className="w-3.5 h-3.5" />
+          <span>Interactive Sensor Physics & Lab</span>
         </div>
         
-        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-100">
-          Comprehensive Sensor Knowledge Base & Live Simulator
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
+          Sensor Knowledge Base & Live Simulator
         </h2>
         
-        <p className="text-xs sm:text-sm text-neutral-400 max-w-3xl leading-relaxed font-sans">
-          Explore sensor operating principles, signal quantization, voltage tolerances, interactive circuit breadboard diagrams, copyable production firmware, and live physical parameter simulation.
+        <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-3xl leading-relaxed">
+          Explore operating principles, signal quantization, voltage tolerances, breadboard diagrams, copyable firmware, and live physical parameter simulation.
         </p>
 
         {/* Search & Category Filter */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-2">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 pt-1">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-neutral-500 absolute left-3.5 top-3" />
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-2.5" />
             <input
               type="text"
-              placeholder="Search sensors (e.g. DHT22, Ultrasonic, Smoke MQ-2, LDR, MPU6050)..."
+              placeholder="Search sensors (DHT22, Ultrasonic, MQ-2, LDR, MPU6050)…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-10 pr-4 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-xs text-neutral-100 placeholder-neutral-500 font-sans focus:outline-none focus:border-amber-400"
+              className="w-full pl-10 pr-4 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:border-amber-500"
             />
           </div>
 
-          <div className="flex items-center space-x-1 overflow-x-auto pb-1 text-xs">
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs">
             {categories.map((cat) => (
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3 py-1.5 rounded-sm text-xs font-mono uppercase tracking-wider whitespace-nowrap transition-all cursor-pointer ${
+                className={`px-3 py-1.5 rounded-full text-[11px] font-mono whitespace-nowrap transition-all cursor-pointer border ${
                   selectedCategory === cat
-                    ? 'bg-amber-400 text-neutral-950 font-bold shadow-xs'
-                    : 'bg-neutral-900 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-200 border border-neutral-800'
+                    ? 'bg-zinc-900 dark:bg-amber-400 text-white dark:text-zinc-950 border-zinc-900 dark:border-amber-400 font-semibold shadow-sm'
+                    : 'bg-white dark:bg-[#090b10] hover:border-amber-500/50 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800'
                 }`}
               >
                 {cat}
@@ -122,10 +122,10 @@ export const SensorExplorerView: React.FC<SensorExplorerViewProps> = ({ onOpenVi
                 <button
                   key={sensor.id}
                   onClick={() => handleSelectSensor(sensor)}
-                  className={`w-full text-left p-4 rounded-md border transition-all flex flex-col space-y-1.5 cursor-pointer ${
+                  className={`w-full text-left p-4 rounded-xl border transition-all flex flex-col space-y-1.5 cursor-pointer ${
                     isSelected
-                      ? 'bg-neutral-800 border-amber-400 text-neutral-100 shadow-[inset_0_1px_0_0_rgba(255,255,255,0.08)]'
-                      : 'bg-[#121212] hover:bg-neutral-900 border-neutral-800 text-neutral-300 hover:border-neutral-700'
+                      ? 'bg-white dark:bg-[#141923] border-amber-500 dark:border-amber-400 text-zinc-900 dark:text-white shadow-md ring-1 ring-amber-500/20'
+                      : 'bg-white/80 dark:bg-[#10131a] hover:border-zinc-400 dark:hover:border-zinc-700 border-zinc-200 dark:border-zinc-800/90 text-zinc-700 dark:text-zinc-300'
                   }`}
                 >
                   <div className="flex items-center justify-between">

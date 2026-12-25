@@ -295,14 +295,6 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
                 </span>
               </div>
 
-              {/* Student Discount Perk */}
-              <div className="flex items-center space-x-2 text-xs font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/20 p-2.5 rounded-xl">
-                <Sparkles className="w-4 h-4 text-amber-400 shrink-0" />
-                <span>
-                  College ID Perk: Get it for <strong>₹{studentDiscountPrice}</strong> with verified .edu student email at checkout!
-                </span>
-              </div>
-
               <div className="text-[11px] text-slate-400 flex items-center space-x-1">
                 <Zap className="w-3.5 h-3.5 text-blue-400" />
                 <span>Purchase this item and earn <strong>{rewardPoints} Inception CashPoints</strong> for future project kits.</span>

@@ -74,10 +74,6 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
       q: 'What if a component (e.g., sensor or microcontroller) is defective?',
       a: 'We offer a 7-day campus replacement guarantee for all non-damaged components. Bring the component to your college store or contact us here with your Order ID for instant exchange.',
     },
-    {
-      q: 'How do I claim my 10% Student Discount?',
-      a: 'Your student discount is automatically applied during checkout when logged in with a verified college email or student profile ID.',
-    },
   ];
 
   return (

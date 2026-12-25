@@ -36,32 +36,32 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
     <div className="space-y-6">
       
       {/* Top Banner */}
-      <div className="rounded-md bg-[#121212] border border-neutral-800 p-6 sm:p-8 text-neutral-100 space-y-4 tactile-surface">
-        <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-sm bg-amber-400/10 border border-amber-400/20 text-amber-400 font-mono text-xs uppercase tracking-wider font-bold">
-          <Cpu className="w-3.5 h-3.5 text-amber-400" />
+      <div className="rounded-2xl bg-white dark:bg-[#10131a] border border-zinc-200 dark:border-zinc-800/90 p-6 sm:p-8 text-zinc-900 dark:text-zinc-100 space-y-4 tactile-surface">
+        <div className="inline-flex items-center space-x-2 px-2.5 py-1 rounded-full bg-orange-500/10 border border-orange-500/30 text-orange-700 dark:text-orange-300 font-mono text-[11px] uppercase tracking-wider font-semibold">
+          <Cpu className="w-3.5 h-3.5" />
           <span>Interactive Microcontroller Pinout Explorer</span>
         </div>
         
-        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-neutral-100">
+        <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-zinc-900 dark:text-white">
           Visual Board Diagrams & Pin Logic Inspector
         </h2>
         
-        <p className="text-xs sm:text-sm text-neutral-400 max-w-3xl leading-relaxed font-sans">
-          Select an embedded development board, filter pins by communication protocol (I2C, SPI, UART, ADC, PWM), and click any pin to learn its voltage rating, strapping states, and exactly <strong>which pin to connect and why</strong>.
+        <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-3xl leading-relaxed">
+          Select an embedded development board, filter pins by protocol (I2C, SPI, UART, ADC, PWM), and click any pin to inspect voltage rating, strapping states, and recommended wiring.
         </p>
 
         {/* Board Selection Tabs */}
-        <div className="flex flex-wrap gap-2 pt-2">
+        <div className="flex flex-wrap gap-2 pt-1">
           {MICROCONTROLLER_BOARDS.map((board) => {
             const isSelected = board.id === currentBoard.id;
             return (
               <button
                 key={board.id}
                 onClick={() => handleSelectBoard(board)}
-                className={`flex items-center space-x-2 px-3.5 py-1.5 rounded-sm text-xs font-mono uppercase tracking-wider transition-all cursor-pointer ${
+                className={`flex items-center space-x-2 px-3.5 py-2 rounded-lg text-xs font-mono transition-all cursor-pointer border ${
                   isSelected
-                    ? 'bg-amber-400 text-neutral-950 font-bold shadow-xs'
-                    : 'bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-800'
+                    ? 'bg-zinc-900 dark:bg-amber-400 text-white dark:text-zinc-950 border-zinc-900 dark:border-amber-400 font-semibold shadow-sm'
+                    : 'bg-zinc-50 dark:bg-[#090b10] hover:border-amber-500/50 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800'
                 }`}
               >
                 <Cpu className="w-3.5 h-3.5" />
@@ -73,10 +73,10 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
       </div>
 
       {/* Protocol Quick-Filter Bar */}
-      <div className="flex items-center space-x-2 overflow-x-auto pb-2 text-xs font-mono">
-        <span className="text-neutral-400 font-bold flex items-center space-x-1 shrink-0 mr-1 uppercase tracking-wider">
-          <Filter className="w-3.5 h-3.5 text-amber-400" />
-          <span>Highlight Protocol:</span>
+      <div className="flex items-center gap-1.5 overflow-x-auto pb-2 text-xs font-mono">
+        <span className="text-zinc-500 dark:text-zinc-400 font-semibold flex items-center space-x-1 shrink-0 mr-1 uppercase tracking-wider text-[11px]">
+          <Filter className="w-3.5 h-3.5 text-amber-500" />
+          <span>Protocol:</span>
         </span>
         {protocolFilterOptions.map((opt) => {
           const isActive = activeProtocolFilter === opt.value;
@@ -84,10 +84,10 @@ export const MicrocontrollerPinoutView: React.FC<MicrocontrollerPinoutViewProps>
             <button
               key={opt.value}
               onClick={() => setActiveProtocolFilter(opt.value)}
-              className={`px-3 py-1 rounded-sm uppercase tracking-wider shrink-0 transition-all text-[11px] cursor-pointer ${
+              className={`px-3 py-1.5 rounded-full shrink-0 transition-all text-[11px] cursor-pointer border ${
                 isActive
-                  ? 'bg-amber-400 text-neutral-950 font-bold shadow-xs'
-                  : 'bg-[#121212] hover:bg-neutral-900 text-neutral-400 border border-neutral-800'
+                  ? 'bg-amber-400 text-zinc-950 border-amber-400 font-semibold shadow-sm'
+                  : 'bg-white dark:bg-[#10131a] hover:border-amber-500/40 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-800'
               }`}
             >
               {opt.label}

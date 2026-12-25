@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { CartItem, UserProfile, PlacedOrder } from '../types';
 import { X, Trash2, CheckCircle2, ArrowRight, Sparkles, Loader2, CreditCard, User, Phone, MapPin, Building, GraduationCap, Banknote, ShieldCheck, Plus, Minus, Tag, HelpCircle, Ban, Mail } from 'lucide-react';
-import { saveOrderToFirestore, saveUserToFirestore } from '../lib/firebase';
+import { saveUserToFirestore } from '../lib/firebase';
 
 interface CartCheckoutModalProps {
   isOpen: boolean;
@@ -9,13 +9,13 @@ interface CartCheckoutModalProps {
   cartItems: CartItem[];
   onRemoveItem: (productId: string) => void;
   onClearCart: () => void;
-  isStudentVerified: boolean;
   userProfile: UserProfile;
   onPlaceOrder: (order: PlacedOrder) => void;
   onUpdateQuantity?: (productId: string, newQty: number) => void;
   onOpenSupport?: (orderId?: string) => void;
   onCancelOrder?: (orderId: string, reason?: string) => void;
   onOpenBuyerLogin?: (msg?: string) => void;
+  onUpdateProfile?: (profile: UserProfile) => void;
 }
 
 export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
@@ -24,13 +24,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   cartItems,
   onRemoveItem,
   onClearCart,
-  isStudentVerified,
   userProfile,
   onPlaceOrder,
   onUpdateQuantity,
   onOpenSupport,
   onCancelOrder,
   onOpenBuyerLogin,
+  onUpdateProfile,
 }) => {
   const isGuest = !userProfile?.isLoggedIn;
   const [step, setStep] = useState<'cart' | 'contact' | 'payment' | 'confirmation'>('cart');
@@ -39,7 +39,26 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   const [processing, setProcessing] = useState<boolean>(false);
   const [orderId, setOrderId] = useState<string>('');
   const [placedItems, setPlacedItems] = useState<CartItem[]>([]);
+  const [placedOrderSnapshot, setPlacedOrderSnapshot] = useState<PlacedOrder | null>(null);
   const [isCancelled, setIsCancelled] = useState<boolean>(false);
+
+  // Reset modal flow whenever reopened fresh with items
+  React.useEffect(() => {
+    if (isOpen && step === 'confirmation' && cartItems.length > 0) {
+      setStep('cart');
+      setIsCancelled(false);
+      setPlacedOrderSnapshot(null);
+    }
+  }, [isOpen, cartItems.length]);
+
+  const handleCloseModal = () => {
+    if (step === 'confirmation') {
+      setStep('cart');
+      setIsCancelled(false);
+      setPlacedOrderSnapshot(null);
+    }
+    onClose();
+  };
 
   // Promo Code State
   const [couponInput, setCouponInput] = useState<string>('');
@@ -83,7 +102,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   const totalCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
   const rawSubtotal = cartItems.reduce((acc, item) => acc + item.product.price * item.quantity, 0);
   const kitFee = addPrintedKit ? 99 : 0;
-  const studentDiscount = isStudentVerified ? Math.round(rawSubtotal * 0.1) : 0;
+  const studentDiscount = 0;
 
   // Compute coupon discount
   let couponDiscount = 0;
@@ -146,42 +165,52 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
       subtotal: rawSubtotal,
       kitFee,
       discount: studentDiscount + couponDiscount,
+      ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
       grandTotal,
       paymentMethod,
       status: 'Pending Confirmation',
     };
 
+    const updatedProfileSnapshot: UserProfile | null = userProfile?.isLoggedIn
+      ? {
+          ...userProfile,
+          name: buyerName.trim() || userProfile.name,
+          email: buyerEmail.trim().toLowerCase() || userProfile.email,
+          phone: buyerPhone.trim() || userProfile.phone,
+          alternatePhone: alternatePhone.trim() || userProfile.alternatePhone,
+          collegeName: collegeName.trim() || userProfile.collegeName,
+          department: department.trim() || userProfile.department,
+          yearOrRollNo: yearOrRollNo.trim() || userProfile.yearOrRollNo,
+          hostelAddress: hostelAddress.trim() || userProfile.hostelAddress,
+          city: city.trim() || userProfile.city,
+          state: stateName.trim() || userProfile.state,
+          pinCode: pinCode.trim() || userProfile.pinCode,
+          landmark: landmark.trim() || userProfile.landmark,
+        }
+      : null;
+
     setTimeout(async () => {
       try {
-        await saveOrderToFirestore(newOrder);
-        
-        if (userProfile?.isLoggedIn) {
-          await saveUserToFirestore({
-            ...userProfile,
-            name: buyerName.trim() || userProfile.name,
-            phone: buyerPhone.trim() || userProfile.phone,
-            alternatePhone: alternatePhone.trim() || userProfile.alternatePhone,
-            collegeName: collegeName.trim() || userProfile.collegeName,
-            department: department.trim() || userProfile.department,
-            yearOrRollNo: yearOrRollNo.trim() || userProfile.yearOrRollNo,
-            hostelAddress: hostelAddress.trim() || userProfile.hostelAddress,
-            city: city.trim() || userProfile.city,
-            state: stateName.trim() || userProfile.state,
-            pinCode: pinCode.trim() || userProfile.pinCode,
-            landmark: landmark.trim() || userProfile.landmark,
-          });
+        if (updatedProfileSnapshot) {
+          if (onUpdateProfile) {
+            onUpdateProfile(updatedProfileSnapshot);
+          } else {
+            await saveUserToFirestore(updatedProfileSnapshot);
+          }
         }
       } catch (err) {
-        console.warn('Order cloud save error:', err);
+        console.warn('User profile cloud save error:', err);
       }
 
       setProcessing(false);
       setOrderId(newOrderId);
+      setPlacedOrderSnapshot(newOrder);
+      setIsCancelled(false);
       onPlaceOrder(newOrder);
       setPlacedItems([...cartItems]);
       setStep('confirmation');
       onClearCart();
-    }, 1200);
+    }, 600);
   };
 
   return (
@@ -217,7 +246,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
           </div>
 
           <button
-            onClick={onClose}
+            onClick={handleCloseModal}
             className="p-1.5 sm:p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all"
           >
             <X className="w-5 h-5" />
@@ -446,16 +475,6 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                       </div>
                     )}
 
-                    {isStudentVerified && (
-                      <div className="flex justify-between text-emerald-700 font-bold">
-                        <span className="flex items-center gap-1">
-                          <Tag className="w-3.5 h-3.5 text-emerald-600" />
-                          .EDU Student Discount (10% Off)
-                        </span>
-                        <span className="font-mono">-₹{studentDiscount}</span>
-                      </div>
-                    )}
-
                     {appliedCoupon && (
                       <div className="flex justify-between text-emerald-700 font-bold">
                         <span>Coupon Savings ({appliedCoupon.code})</span>
@@ -611,14 +630,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               <div>
                 <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
                   <Phone className="w-3.5 h-3.5 text-amber-600" />
-                  <span>Alternative Phone Number / Emergency Contact *</span>
+                  <span>Alternative Phone Number (Optional)</span>
                 </label>
                 <input
                   type="tel"
-                  required
                   value={alternatePhone}
                   onChange={(e) => setAlternatePhone(e.target.value)}
-                  placeholder="e.g. +91 91234 56789 (Hostel room / friend)"
+                  placeholder="Enter alternate phone number"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-bold"
                 />
               </div>
@@ -633,7 +651,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   required
                   value={buyerEmail}
                   onChange={(e) => setBuyerEmail(e.target.value)}
-                  placeholder="e.g. buyer@college.edu"
+                  placeholder="Enter your Gmail address"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
                 />
               </div>
@@ -647,7 +665,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   type="text"
                   value={collegeName}
                   onChange={(e) => setCollegeName(e.target.value)}
-                  placeholder="e.g. IIT Bombay / University Campus"
+                  placeholder="Enter your college / university"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
                 />
               </div>
@@ -768,10 +786,10 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                 <span>Components + Layout Kit</span>
                 <span className="font-mono">₹{rawSubtotal + kitFee}</span>
               </div>
-              {studentDiscount > 0 && (
+              {appliedCoupon && couponDiscount > 0 && (
                 <div className="flex justify-between text-emerald-700 font-bold">
-                  <span>Student Verification Discount (10% Off)</span>
-                  <span className="font-mono">-₹{studentDiscount}</span>
+                  <span>Coupon Discount ({appliedCoupon.code})</span>
+                  <span className="font-mono">-₹{couponDiscount}</span>
                 </div>
               )}
               <div className="flex justify-between font-extrabold text-sm text-slate-900 border-t border-slate-200 pt-2">
@@ -862,12 +880,32 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                 )}
               </div>
 
-              {/* Amount Summary */}
+              {/* Amount Summary (uses immutable snapshot saved at placement!) */}
               <div className="border-t border-slate-200 pt-2.5 space-y-1 text-xs">
+                {placedOrderSnapshot && (
+                  <>
+                    <div className="flex justify-between text-slate-600">
+                      <span>Subtotal</span>
+                      <span className="font-mono">₹{placedOrderSnapshot.subtotal}</span>
+                    </div>
+                    {placedOrderSnapshot.kitFee > 0 && (
+                      <div className="flex justify-between text-slate-600">
+                        <span>Lab Guide & Printed Kit</span>
+                        <span className="font-mono">₹{placedOrderSnapshot.kitFee}</span>
+                      </div>
+                    )}
+                    {placedOrderSnapshot.discount > 0 && (
+                      <div className="flex justify-between text-emerald-700 font-semibold">
+                        <span>Discount{placedOrderSnapshot.couponCode ? ` (${placedOrderSnapshot.couponCode})` : ''}</span>
+                        <span className="font-mono">-₹{placedOrderSnapshot.discount}</span>
+                      </div>
+                    )}
+                  </>
+                )}
                 <div className="flex justify-between font-bold text-sm text-slate-900 pt-1">
                   <span>Total Amount Due:</span>
                   <span className="font-mono text-emerald-700">
-                    ₹{grandTotal || placedItems.reduce((acc, i) => acc + i.product.price * i.quantity, 0)}
+                    ₹{placedOrderSnapshot?.grandTotal ?? placedItems.reduce((acc, i) => acc + i.product.price * i.quantity, 0)}
                   </span>
                 </div>
               </div>
@@ -913,7 +951,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
             </div>
 
             <button
-              onClick={onClose}
+              onClick={handleCloseModal}
               className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition-all"
             >
               Back to Inception Hardware Workspace

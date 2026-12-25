@@ -254,6 +254,7 @@ export async function saveOrderToFirestore(order: PlacedOrder) {
 export function subscribeToUserOrders(email: string, onUpdate: (orders: PlacedOrder[]) => void) {
   try {
     if (!db || !email) return () => {};
+    const normalizedEmail = email.trim().toLowerCase();
     const colRef = collection(db, ORDERS_COLLECTION);
     return onSnapshot(
       colRef,
@@ -261,10 +262,14 @@ export function subscribeToUserOrders(email: string, onUpdate: (orders: PlacedOr
         const list: PlacedOrder[] = [];
         snapshot.forEach((docSnap) => {
           const data = docSnap.data() as PlacedOrder;
-          if (data.buyer?.email?.toLowerCase() === email.toLowerCase() || data.userEmail?.toLowerCase() === email.toLowerCase()) {
+          if (
+            data.buyer?.email?.trim().toLowerCase() === normalizedEmail ||
+            data.userEmail?.trim().toLowerCase() === normalizedEmail
+          ) {
             list.push({ ...data, orderId: data.orderId || docSnap.id });
           }
         });
+        list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         onUpdate(list);
       },
       (err) => {
@@ -286,8 +291,9 @@ export function subscribeToAllOrders(onUpdate: (orders: PlacedOrder[]) => void) 
       (snapshot) => {
         const list: PlacedOrder[] = [];
         snapshot.forEach((docSnap) => {
-          list.push({ ...docSnap.data(), orderId: docSnap.id } as PlacedOrder);
+          list.push({ ...(docSnap.data() as PlacedOrder), orderId: docSnap.id });
         });
+        list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         onUpdate(list);
       },
       (err) => {
@@ -326,6 +332,16 @@ export async function cancelOrderInFirestore(orderId: string, cancellationReason
     }, { merge: true });
   } catch (err) {
     console.error('Error cancelling order in Firestore:', err);
+  }
+}
+
+export async function deleteOrderFromFirestore(orderId: string) {
+  try {
+    if (!db || !orderId) return;
+    const docRef = doc(db, ORDERS_COLLECTION, orderId);
+    await deleteDoc(docRef);
+  } catch (err) {
+    console.error('Error deleting order from Firestore:', err);
   }
 }
 

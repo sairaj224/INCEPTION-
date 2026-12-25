@@ -251,45 +251,45 @@ export const ComponentLibraryView: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-fadeIn text-neutral-100">
+    <div className="space-y-6 animate-fadeIn text-zinc-900 dark:text-zinc-100">
       
       {/* Header Banner & Action Bar */}
-      <div className="p-5 rounded-lg bg-[#121212] border border-neutral-800 flex flex-col md:flex-row md:items-center justify-between gap-4 tactile-surface">
-        <div className="space-y-1">
-          <div className="flex items-center space-x-2">
-            <h2 className="text-xl sm:text-2xl font-extrabold text-neutral-100 tracking-tight">
+      <div className="p-6 rounded-2xl bg-white dark:bg-[#10131a] border border-zinc-200 dark:border-zinc-800/90 flex flex-col md:flex-row md:items-center justify-between gap-4 tactile-surface">
+        <div className="space-y-1.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">
               Electronics Component Knowledge Base
             </h2>
-            <span className="font-mono text-xs px-2 py-0.5 rounded-sm bg-amber-400/10 text-amber-400 border border-amber-400/20 font-bold uppercase tracking-wider">
+            <span className="font-mono text-[10px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 font-semibold uppercase tracking-wider tabular-nums">
               {components.length} Verified Records
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-neutral-400 font-sans">
+          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
             Authoritative semiconductor datasheets, operating bounds, pinout references, circuit wiring & live AI assistant.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             onClick={() => handleOpenAssistant()}
-            className="px-3.5 py-2 rounded-sm bg-neutral-900 hover:bg-neutral-800 text-amber-400 border border-amber-400/30 text-xs font-mono uppercase tracking-wider flex items-center space-x-2 cursor-pointer transition-colors shadow-sm"
+            className="px-4 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-zinc-950 font-mono text-xs font-semibold flex items-center space-x-2 cursor-pointer transition-colors shadow-sm"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Datasheet AI Assistant</span>
+            <span>Datasheet AI</span>
           </button>
 
           <button
             onClick={() => setIsIngestionOpen(true)}
-            className="px-3.5 py-2 rounded-sm bg-neutral-900 hover:bg-neutral-800 text-neutral-200 hover:text-white border border-neutral-700 text-xs font-mono uppercase tracking-wider flex items-center space-x-1.5 cursor-pointer transition-colors"
+            className="px-4 py-2 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 font-mono text-xs font-medium flex items-center space-x-1.5 cursor-pointer transition-colors"
           >
-            <PlusCircle className="w-3.5 h-3.5 text-emerald-400" />
-            <span>Ingest / Export Data</span>
+            <PlusCircle className="w-3.5 h-3.5 text-emerald-500" />
+            <span>Ingest / Export</span>
           </button>
         </div>
       </div>
 
       {/* 8 COMPONENT CATEGORIES BAR */}
-      <div className="p-3 bg-[#0a0a0a] rounded-lg border border-neutral-800 overflow-x-auto">
+      <div className="p-2.5 bg-zinc-100/80 dark:bg-[#090b10] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-x-auto">
         <div className="flex items-center space-x-1.5 min-w-max">
           {CATEGORIES.map((cat) => {
             const isActive = selectedCategory === cat.id;
@@ -302,16 +302,16 @@ export const ComponentLibraryView: React.FC = () => {
               <button
                 key={cat.id}
                 onClick={() => setSelectedCategory(cat.id)}
-                className={`flex items-center space-x-2 px-3 py-1.5 rounded-sm text-xs font-mono uppercase tracking-wider cursor-pointer transition-all ${
+                className={`flex items-center space-x-2 px-3 py-1.5 rounded-lg text-xs font-mono cursor-pointer transition-all ${
                   isActive
-                    ? 'bg-neutral-800 text-neutral-100 border border-neutral-700 font-bold shadow-inner'
-                    : 'text-neutral-400 hover:text-neutral-200 hover:bg-neutral-900'
+                    ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-white border border-zinc-300 dark:border-zinc-700 font-semibold shadow-sm'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 hover:bg-white/60 dark:hover:bg-zinc-900 border border-transparent'
                 }`}
               >
-                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-amber-400' : 'text-neutral-500'}`} />
+                <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-amber-500' : 'text-zinc-400'}`} />
                 <span>{cat.label}</span>
-                <span className={`text-[10px] px-1.5 py-0.2 rounded-sm font-bold ${
-                  isActive ? 'bg-amber-400/20 text-amber-400' : 'bg-neutral-900 text-neutral-500'
+                <span className={`text-[10px] px-1.5 py-0.2 rounded-full font-semibold tabular-nums ${
+                  isActive ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300' : 'bg-zinc-200/80 dark:bg-zinc-900 text-zinc-500'
                 }`}>
                   {count}
                 </span>
@@ -322,23 +322,23 @@ export const ComponentLibraryView: React.FC = () => {
       </div>
 
       {/* SEARCH AND FILTERS TOOLBAR */}
-      <div className="p-4 rounded-lg bg-[#121212] border border-neutral-800 space-y-3">
+      <div className="p-4 rounded-xl bg-white dark:bg-[#10131a] border border-zinc-200 dark:border-zinc-800/90 space-y-3 tactile-surface">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
           
           {/* Search Box */}
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search by part number (LM358P, ESP32, 1N4007), name, pins, or keyword..."
-              className="w-full bg-[#0a0a0a] border border-neutral-800 focus:border-amber-400 rounded-sm pl-9 pr-3 py-2 text-xs text-white placeholder-neutral-500 focus:outline-none font-sans"
+              placeholder="Search by part number (LM358P, ESP32, 1N4007), name, pins, or keyword…"
+              className="w-full bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 focus:border-amber-500 rounded-lg pl-9 pr-3 py-2 text-xs text-zinc-900 dark:text-white placeholder-zinc-400 focus:outline-none"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-neutral-300 text-xs font-mono"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 text-xs font-mono cursor-pointer"
               >
                 Clear
               </button>
@@ -348,10 +348,10 @@ export const ComponentLibraryView: React.FC = () => {
           {/* Bookmarks Toggle */}
           <button
             onClick={() => setShowBookmarksOnly(!showBookmarksOnly)}
-            className={`flex items-center space-x-1.5 px-3 py-2 rounded-sm text-xs font-mono uppercase tracking-wider border cursor-pointer transition-colors ${
+            className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-lg text-xs font-mono border cursor-pointer transition-colors ${
               showBookmarksOnly
-                ? 'bg-amber-400/15 border-amber-400/40 text-amber-400 font-bold'
-                : 'bg-[#0a0a0a] border-neutral-800 text-neutral-400 hover:text-white hover:bg-neutral-900'
+                ? 'bg-amber-500/15 border-amber-500/40 text-amber-700 dark:text-amber-300 font-semibold'
+                : 'bg-zinc-50 dark:bg-[#090b10] border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             {showBookmarksOnly ? <BookmarkCheck className="w-3.5 h-3.5" /> : <Bookmark className="w-3.5 h-3.5" />}
@@ -360,17 +360,17 @@ export const ComponentLibraryView: React.FC = () => {
         </div>
 
         {/* Second Row: Specific Filters & Sorting */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1 text-xs font-mono">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 pt-1 text-xs font-mono">
           
           {/* Manufacturer Filter */}
           <div>
-            <label className="block text-[10px] text-neutral-500 uppercase mb-1">
+            <label className="block text-[10px] text-zinc-500 uppercase mb-1">
               Manufacturer
             </label>
             <select
               value={selectedManufacturer}
               onChange={(e) => setSelectedManufacturer(e.target.value)}
-              className="w-full bg-[#0a0a0a] border border-neutral-800 rounded-sm p-1.5 text-neutral-300 focus:outline-none focus:border-amber-400"
+              className="w-full bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
             >
               <option value="ALL">All Manufacturers</option>
               {manufacturers.map((m) => (
@@ -383,13 +383,13 @@ export const ComponentLibraryView: React.FC = () => {
 
           {/* Voltage Filter */}
           <div>
-            <label className="block text-[10px] text-neutral-500 uppercase mb-1">
+            <label className="block text-[10px] text-zinc-500 uppercase mb-1">
               Voltage Family
             </label>
             <select
               value={selectedVoltageFilter}
               onChange={(e) => setSelectedVoltageFilter(e.target.value)}
-              className="w-full bg-[#0a0a0a] border border-neutral-800 rounded-sm p-1.5 text-neutral-300 focus:outline-none focus:border-amber-400"
+              className="w-full bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
             >
               <option value="ALL">Any Operating Voltage</option>
               <option value="3.3V">3.3V Logic Friendly</option>
@@ -400,13 +400,13 @@ export const ComponentLibraryView: React.FC = () => {
 
           {/* Learning Level */}
           <div>
-            <label className="block text-[10px] text-neutral-500 uppercase mb-1">
+            <label className="block text-[10px] text-zinc-500 uppercase mb-1">
               Learning Level
             </label>
             <select
               value={selectedLevel}
               onChange={(e) => setSelectedLevel(e.target.value)}
-              className="w-full bg-[#0a0a0a] border border-neutral-800 rounded-sm p-1.5 text-neutral-300 focus:outline-none focus:border-amber-400"
+              className="w-full bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
             >
               <option value="ALL">All Student Levels</option>
               <option value="Beginner">Beginner Friendly</option>
@@ -417,13 +417,13 @@ export const ComponentLibraryView: React.FC = () => {
 
           {/* Sort By */}
           <div>
-            <label className="block text-[10px] text-neutral-500 uppercase mb-1">
+            <label className="block text-[10px] text-zinc-500 uppercase mb-1">
               Sort Order
             </label>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="w-full bg-[#0a0a0a] border border-neutral-800 rounded-sm p-1.5 text-neutral-300 focus:outline-none focus:border-amber-400"
+              className="w-full bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-amber-500 cursor-pointer"
             >
               <option value="name">Sort by Component Name</option>
               <option value="partNumber">Sort by Part Number (MPN)</option>
@@ -437,10 +437,10 @@ export const ComponentLibraryView: React.FC = () => {
 
       {/* RECENTLY VIEWED BAR (if any) */}
       {recentlyViewedComponents.length > 0 && (
-        <div className="p-3 bg-[#0a0a0a] rounded-lg border border-neutral-800 space-y-2">
-          <div className="flex items-center space-x-1.5 text-[11px] font-mono uppercase tracking-wider text-neutral-400">
-            <Clock className="w-3.5 h-3.5 text-amber-400" />
-            <span>Recently Inspected Components</span>
+        <div className="p-3 bg-zinc-100/70 dark:bg-[#090b10] rounded-xl border border-zinc-200 dark:border-zinc-800 space-y-2">
+          <div className="flex items-center space-x-1.5 text-[11px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+            <Clock className="w-3.5 h-3.5 text-amber-500" />
+            <span>Recently Inspected</span>
           </div>
 
           <div className="flex items-center space-x-2 overflow-x-auto pb-1">
@@ -448,10 +448,10 @@ export const ComponentLibraryView: React.FC = () => {
               <button
                 key={c.id}
                 onClick={() => handleInspectComponent(c)}
-                className="px-2.5 py-1 rounded-sm bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 hover:border-neutral-700 text-neutral-200 text-xs font-mono flex items-center space-x-2 cursor-pointer transition-colors shrink-0"
+                className="px-2.5 py-1.5 rounded-lg bg-white dark:bg-zinc-900 hover:border-amber-500/50 border border-zinc-200 dark:border-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-mono flex items-center space-x-2 cursor-pointer transition-colors shrink-0"
               >
-                <span className="font-bold text-amber-400">{c.partNumber}</span>
-                <span className="text-neutral-400 truncate max-w-[120px]">{c.name}</span>
+                <span className="font-bold text-amber-600 dark:text-amber-400">{c.partNumber}</span>
+                <span className="text-zinc-500 dark:text-zinc-400 truncate max-w-[120px]">{c.name}</span>
               </button>
             ))}
           </div>
@@ -459,13 +459,13 @@ export const ComponentLibraryView: React.FC = () => {
       )}
 
       {/* RESULTS COUNT & FILTER SUMMARY */}
-      <div className="flex items-center justify-between text-xs text-neutral-400 font-mono px-1">
+      <div className="flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 font-mono px-1">
         <span>
-          Showing <strong className="text-neutral-100">{filteredComponents.length}</strong> of{' '}
-          {components.length} components
+          Showing <strong className="text-zinc-900 dark:text-white tabular-nums">{filteredComponents.length}</strong> of{' '}
+          <span className="tabular-nums">{components.length}</span> components
         </span>
         {filteredComponents.length === 0 && (
-          <span className="text-amber-400">No components match selected criteria.</span>
+          <span className="text-amber-600 dark:text-amber-400">No components match selected criteria.</span>
         )}
       </div>
 
@@ -478,23 +478,23 @@ export const ComponentLibraryView: React.FC = () => {
           return (
             <div
               key={comp.id}
-              className="p-4 rounded-lg bg-[#121212] border border-neutral-800 hover:border-neutral-700 transition-all flex flex-col justify-between space-y-4 group tactile-surface"
+              className="p-5 rounded-xl bg-white dark:bg-[#10131a] border border-zinc-200 dark:border-zinc-800/90 hover:border-amber-500/50 dark:hover:border-amber-400/40 transition-all duration-200 flex flex-col justify-between space-y-4 group tactile-surface hover:-translate-y-0.5 hover:shadow-lg"
             >
               <div className="space-y-3">
                 
                 {/* Card Header */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="space-y-1 min-w-0">
-                    <div className="flex items-center space-x-2">
-                      <span className="font-mono text-xs font-bold text-amber-400 bg-amber-400/10 border border-amber-400/20 px-2 py-0.5 rounded-sm truncate">
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono text-[11px] font-bold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 px-2 py-0.5 rounded-md truncate">
                         {comp.partNumber}
                       </span>
-                      <span className="text-[10px] font-mono text-neutral-400 truncate">
+                      <span className="text-[10px] font-mono text-zinc-500 truncate">
                         {comp.manufacturer}
                       </span>
                     </div>
 
-                    <h3 className="font-bold text-neutral-100 text-sm sm:text-base group-hover:text-white transition-colors leading-snug">
+                    <h3 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm sm:text-base group-hover:text-amber-600 dark:group-hover:text-amber-400 transition-colors leading-snug">
                       {comp.name}
                     </h3>
                   </div>
@@ -502,10 +502,10 @@ export const ComponentLibraryView: React.FC = () => {
                   <button
                     onClick={() => toggleBookmark(comp.id)}
                     title={isBookmarked ? 'Remove Bookmark' : 'Save Component'}
-                    className={`p-1.5 rounded-sm border transition-colors cursor-pointer shrink-0 ${
+                    className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
                       isBookmarked
-                        ? 'bg-amber-400/15 border-amber-400/40 text-amber-400'
-                        : 'bg-neutral-900 border-neutral-800 text-neutral-500 hover:text-neutral-300'
+                        ? 'bg-amber-400 border-amber-300 text-zinc-950'
+                        : 'bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-400 hover:text-amber-500'
                     }`}
                   >
                     {isBookmarked ? <BookmarkCheck className="w-4 h-4" /> : <Bookmark className="w-4 h-4" />}
@@ -513,35 +513,35 @@ export const ComponentLibraryView: React.FC = () => {
                 </div>
 
                 {/* Category Badge & Verification */}
-                <div className="flex flex-wrap items-center gap-1.5 text-[11px] font-mono">
-                  <span className="px-2 py-0.5 rounded-sm bg-neutral-900 border border-neutral-800 text-neutral-300 flex items-center space-x-1">
-                    <CategoryIcon className="w-3 h-3 text-neutral-400 mr-1" />
+                <div className="flex flex-wrap items-center gap-1.5 text-[10px] font-mono">
+                  <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center space-x-1">
+                    <CategoryIcon className="w-3 h-3 text-zinc-400" />
                     <span>{comp.category}</span>
                   </span>
 
-                  <span className="px-2 py-0.5 rounded-sm bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center space-x-1">
-                    <ShieldCheck className="w-3 h-3 mr-0.5" />
+                  <span className="px-2 py-0.5 rounded-md bg-emerald-500/10 border border-emerald-500/25 text-emerald-700 dark:text-emerald-300 flex items-center space-x-1 font-semibold">
+                    <ShieldCheck className="w-3 h-3" />
                     <span>Verified</span>
                   </span>
                 </div>
 
                 {/* Description Snippet */}
-                <p className="text-xs text-neutral-400 font-sans leading-relaxed line-clamp-2">
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-2">
                   {comp.shortDescription}
                 </p>
 
                 {/* Compact Spec Grid */}
-                <div className="grid grid-cols-2 gap-1.5 p-2 bg-[#0a0a0a] rounded border border-neutral-800/80 text-[11px] font-mono">
+                <div className="grid grid-cols-2 gap-2 p-2.5 bg-zinc-50 dark:bg-[#090b10] rounded-lg border border-zinc-200 dark:border-zinc-800/80 text-[11px] font-mono">
                   <div>
-                    <span className="text-neutral-500 block text-[10px] uppercase">Voltage Range:</span>
-                    <strong className="text-neutral-200 truncate block">
+                    <span className="text-zinc-500 block text-[9px] uppercase tracking-wider">Voltage</span>
+                    <strong className="text-zinc-900 dark:text-zinc-100 truncate block mt-0.5">
                       {comp.operatingVoltage || 'Standard'}
                     </strong>
                   </div>
                   <div>
-                    <span className="text-neutral-500 block text-[10px] uppercase">Pin Count:</span>
-                    <strong className="text-neutral-200 block">
-                      {comp.pinConfiguration?.length || 0} Verified Pins
+                    <span className="text-zinc-500 block text-[9px] uppercase tracking-wider">Pin Count</span>
+                    <strong className="text-zinc-900 dark:text-zinc-100 block mt-0.5 tabular-nums">
+                      {comp.pinConfiguration?.length || 0} Pins
                     </strong>
                   </div>
                 </div>
@@ -549,30 +549,30 @@ export const ComponentLibraryView: React.FC = () => {
               </div>
 
               {/* Card Footer Actions */}
-              <div className="pt-2 border-t border-neutral-800/80 flex items-center justify-between gap-2">
+              <div className="pt-3 border-t border-zinc-200 dark:border-zinc-800/80 flex items-center justify-between gap-2">
                 <a
                   href={comp.datasheetUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-2.5 py-1.5 rounded-sm bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 hover:border-neutral-700 text-neutral-300 hover:text-white font-mono text-[11px] flex items-center space-x-1 transition-colors"
+                  className="px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 font-mono text-[11px] flex items-center space-x-1 transition-colors"
                 >
-                  <FileText className="w-3 h-3 text-amber-400" />
+                  <FileText className="w-3 h-3 text-amber-500" />
                   <span>Datasheet</span>
-                  <ExternalLink className="w-2.5 h-2.5 text-neutral-500" />
+                  <ExternalLink className="w-2.5 h-2.5 text-zinc-400" />
                 </a>
 
                 <div className="flex items-center space-x-1.5">
                   <button
                     onClick={() => handleOpenAssistant(comp)}
                     title="Ask AI regarding this component"
-                    className="p-1.5 rounded-sm bg-neutral-900 hover:bg-neutral-800 text-amber-400 border border-neutral-800 hover:border-amber-400/40 cursor-pointer transition-colors"
+                    className="p-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/25 cursor-pointer transition-colors"
                   >
                     <Sparkles className="w-3.5 h-3.5" />
                   </button>
 
                   <button
                     onClick={() => handleInspectComponent(comp)}
-                    className="px-3 py-1.5 rounded-sm bg-neutral-800 hover:bg-neutral-700 text-white font-mono text-[11px] uppercase tracking-wider font-semibold flex items-center space-x-1 cursor-pointer transition-colors shadow-inner"
+                    className="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-mono text-[11px] font-semibold flex items-center space-x-1 cursor-pointer transition-colors"
                   >
                     <span>Inspect</span>
                     <ChevronRight className="w-3.5 h-3.5" />

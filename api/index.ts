@@ -2,6 +2,12 @@ import express from "express";
 import crypto from "crypto";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import {
+  probeOllama,
+  runLocalAiChat,
+  getLocalRecommendations,
+  getLocalTroubleshooting,
+} from "../src/lib/localAiEngine";
 
 dotenv.config();
 
@@ -21,13 +27,74 @@ const getGeminiClient = () => {
   });
 };
 
-app.get("/api/health", (req, res) => {
+app.get("/api/health", async (req, res) => {
+  const ollama = await probeOllama();
   res.json({
     status: "ok",
     app: "Inception AI",
     geminiConfigured: !!process.env.GEMINI_API_KEY,
+    localAiReady: true,
+    ollama,
     timestamp: new Date().toISOString()
   });
+});
+
+// Local AI Endpoints (shared universal engine — works on Vercel serverless too)
+app.get("/api/local-ai/status", async (req, res) => {
+  try {
+    const ollamaUrl = typeof req.query.ollamaUrl === "string" ? req.query.ollamaUrl : undefined;
+    const ollama = await probeOllama(ollamaUrl);
+    res.json({
+      localEngine: {
+        available: true,
+        name: "Inception Local Engine",
+        features: [
+          "Live catalog & project search",
+          "LED resistor calculator",
+          "Voltage divider calculator",
+          "Linear regulator thermal check",
+          "Ohm's law & battery runtime",
+          "3.3V / 5V safety warnings",
+        ],
+      },
+      ollama,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    res.status(500).json({ error: "Status probe failed", details: err?.message });
+  }
+});
+
+app.post("/api/local-ai/chat", async (req, res) => {
+  try {
+    const rawBody = req.body || {};
+    const message = sanitizeString(rawBody.message, 1200);
+    if (!message || message.length < 2) {
+      return res.status(400).json({
+        error: "Validation Error",
+        details: ["message is required and must be at least 2 characters"],
+      });
+    }
+
+    const result = await runLocalAiChat({
+      message,
+      products: Array.isArray(rawBody.products) ? rawBody.products.slice(0, 120) : [],
+      projects: Array.isArray(rawBody.projects) ? rawBody.projects.slice(0, 60) : [],
+      ownedProductIds: Array.isArray(rawBody.ownedProductIds) ? rawBody.ownedProductIds.slice(0, 100) : [],
+      budget: typeof rawBody.budget === "number" ? rawBody.budget : undefined,
+      enginePreference: ["auto", "local", "ollama"].includes(rawBody.enginePreference)
+        ? rawBody.enginePreference
+        : "auto",
+      ollamaUrl: typeof rawBody.ollamaUrl === "string" ? rawBody.ollamaUrl : undefined,
+      ollamaModel: typeof rawBody.ollamaModel === "string" ? rawBody.ollamaModel : undefined,
+      history: Array.isArray(rawBody.history) ? rawBody.history.slice(-8) : [],
+    });
+
+    res.json(result);
+  } catch (err: any) {
+    console.error("Local AI chat error:", err);
+    res.status(500).json({ error: "Local AI failed", details: err?.message });
+  }
 });
 
 const sanitizeString = (val: unknown, maxLen = 500): string => {
@@ -48,40 +115,7 @@ app.post("/api/ai/recommend", async (req, res) => {
     const ai = getGeminiClient();
 
     if (!ai) {
-      return res.json({
-        recommendations: [
-          {
-            title: "Light Intensity & Sun Tracker",
-            budget: Math.min(budget, 350),
-            difficulty: "Beginner",
-            timeCommitment: "1.5 hours",
-            summary: "Measure ambient light levels using an LDR and servo motor to automatically track light sources.",
-            whyRecommended: `Fits well within your target budget of ₹${budget} and introduces core analog sensor reading.`,
-            coreComponents: ["LDR Light Sensor", "SG90 Servo Motor", "Arduino Nano", "Resistors"],
-            learningOutcome: "Learn analog-to-digital conversion, PWM motor control, and thresholding."
-          },
-          {
-            title: "Smart Water Tank Indicator",
-            budget: Math.min(budget, 420),
-            difficulty: "Beginner",
-            timeCommitment: "2 hours",
-            summary: "Build a multi-level water level monitor using conductive probe sensors and LED indicators.",
-            whyRecommended: "Practical real-world engineering project with immediate home utility.",
-            coreComponents: ["Water Level Sensor", "Buzzer", "Arduino Nano", "LED Kit", "Breadboard"],
-            learningOutcome: "Master liquid sensing, GPIO inputs, and acoustic alert logic."
-          },
-          {
-            title: "IR Object & Proximity Detector",
-            budget: Math.min(budget, 480),
-            difficulty: "Beginner",
-            timeCommitment: "2.5 hours",
-            summary: "Detect obstacles without contact using infrared reflection and trigger safety alerts.",
-            whyRecommended: "Great stepping stone into robotics sensing and interrupt handling.",
-            coreComponents: ["IR Sensor Module", "Buzzer", "LCD Display 16x2", "Arduino Nano"],
-            learningOutcome: "Understand optical reflection principles and digital signal debouncing."
-          }
-        ]
-      });
+      return res.json(getLocalRecommendations({ budget, interest, skillLevel, customizedGoal }));
     }
 
     const prompt = `You are the AI Project Guide for "Inception" - an educational IoT & Electronics project assistant for engineering students in India.
@@ -143,16 +177,7 @@ app.post("/api/ai/troubleshoot", async (req, res) => {
     const ai = getGeminiClient();
 
     if (!ai) {
-      return res.json({
-        diagnosis: "Basic Hardware & Code Checkup",
-        checks: [
-          { title: "Power Supply & USB Connection", detail: "Ensure USB cable delivers full 5V logic. Micro-USB cables often lack data lines or current capacity." },
-          { title: "Baud Rate & Serial Port", detail: "Verify Arduino IDE Serial Monitor baud rate matches Serial.begin(115200) or 9600 in code." },
-          { title: "Pin Polarities (Anode/Cathode)", detail: "Double check LED legs: long leg is positive (Anode) into output pin, short leg to GND." },
-          { title: "I2C Address Verification", detail: "Run an I2C scanner code sketch to confirm display/sensor is at 0x27 or 0x3C." }
-        ],
-        codeFixSuggestion: "// Tip: Add Serial debugging inside loop()\nvoid setup() {\n  Serial.begin(115200);\n  Serial.println(\"Booting System...\");\n}"
-      });
+      return res.json(getLocalTroubleshooting({ problemStatement, projectTitle, componentList }));
     }
 
     const prompt = `You are Inception's Expert Circuit & Embedded C++ Troubleshooting Assistant for university students.
@@ -419,14 +444,17 @@ app.post("/api/auth/send-otp", (req, res) => {
       purpose
     });
 
-    console.log(`[AUTH OTP DISPATCH] -> Target: ${parsed.clean} (${parsed.type}) | Purpose: ${purpose} | Code: ${generatedOtp} | Valid for: 10 mins`);
+    const allowDevOtp = process.env.ALLOW_DEV_OTP === "true" && process.env.NODE_ENV !== "production";
+    if (allowDevOtp) {
+      console.log(`[DEV AUTH OTP DISPATCH] -> Target: ${parsed.clean} (${parsed.type}) | Purpose: ${purpose} | Code: ${generatedOtp}`);
+    }
 
     res.json({
       success: true,
       message: `A 6-digit verification code has been dispatched to your email: ${parsed.masked}.`,
       maskedIdentifier: parsed.masked,
       identifierType: parsed.type,
-      otpPreview: generatedOtp, // Transparently available for testing
+      ...(allowDevOtp ? { otpPreview: generatedOtp } : {}),
       expiresInSeconds: 600,
       resendCooldown: 60
     });
@@ -452,7 +480,10 @@ app.post("/api/auth/verify-otp", (req, res) => {
     }
 
     const record = otpStore.get(parsed.clean);
-    const isMasterCode = otp === "123456";
+    const isMasterCode =
+      process.env.ALLOW_DEV_OTP === "true" &&
+      process.env.NODE_ENV !== "production" &&
+      otp === "123456";
 
     if (!record && !isMasterCode) {
       return res.status(400).json({

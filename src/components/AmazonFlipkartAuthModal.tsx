@@ -282,7 +282,7 @@ export const AmazonFlipkartAuthModal: React.FC<AmazonFlipkartAuthModalProps> = (
     try {
       const res = await sendAuthOtp(targetEmail, 'login');
       if (res.success) {
-        setOtpPreview(res.otpPreview || '123456');
+        setOtpPreview(res.otpPreview || '');
         setResendCooldown(res.resendCooldown || 60);
         setOtpDigits(['', '', '', '', '', '']);
         setStep('OTP_VERIFY');
@@ -333,7 +333,7 @@ export const AmazonFlipkartAuthModal: React.FC<AmazonFlipkartAuthModalProps> = (
     try {
       const res = await sendAuthOtp(primaryTarget, 'register');
       if (res.success) {
-        setOtpPreview(res.otpPreview || '123456');
+        setOtpPreview(res.otpPreview || '');
         setResendCooldown(res.resendCooldown || 60);
         setOtpDigits(['', '', '', '', '', '']);
         setStep('OTP_VERIFY');
@@ -355,7 +355,7 @@ export const AmazonFlipkartAuthModal: React.FC<AmazonFlipkartAuthModalProps> = (
   // OTP Verification Handling (6-Digit Auto Jump & Paste Support)
   // -------------------------------------------------------------
   const handleAutoFillOtp = (code: string) => {
-    const cleanCode = (code || '123456').replace(/\D/g, '').slice(0, 6);
+    const cleanCode = code.replace(/\D/g, '').slice(0, 6);
     const chars = cleanCode.split('');
     const newDigits = ['', '', '', '', '', ''];
     chars.forEach((c, i) => {
@@ -559,7 +559,7 @@ export const AmazonFlipkartAuthModal: React.FC<AmazonFlipkartAuthModalProps> = (
     try {
       const res = await sendAuthOtp(identifier.trim(), 'forgot_password');
       if (res.success) {
-        setOtpPreview(res.otpPreview || '123456');
+        setOtpPreview(res.otpPreview || '');
         setResendCooldown(res.resendCooldown || 60);
         setOtpDigits(['', '', '', '', '', '']);
         setStep('OTP_VERIFY');
@@ -707,7 +707,7 @@ export const AmazonFlipkartAuthModal: React.FC<AmazonFlipkartAuthModalProps> = (
                       type="email"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="e.g. rahul@gmail.com or student@iitb.ac.in"
+                      placeholder="Enter your Gmail address"
                       autoFocus
                       required
                       className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-400 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 transition-all text-slate-900 shadow-inner"
@@ -933,7 +933,7 @@ export const AmazonFlipkartAuthModal: React.FC<AmazonFlipkartAuthModalProps> = (
                       type="email"
                       value={regEmail}
                       onChange={(e) => setRegEmail(e.target.value)}
-                      placeholder="e.g. rahul@gmail.com or student@iitb.ac.in"
+                      placeholder="Enter your Gmail address"
                       required
                       className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-400 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500 focus:border-amber-500 text-slate-900 shadow-inner"
                     />
@@ -1332,7 +1332,7 @@ export const AmazonFlipkartAuthModal: React.FC<AmazonFlipkartAuthModalProps> = (
                       type="email"
                       value={identifier}
                       onChange={(e) => setIdentifier(e.target.value)}
-                      placeholder="e.g. rahul@gmail.com or student@iitb.ac.in"
+                      placeholder="Enter your Gmail address"
                       autoFocus
                       required
                       className="w-full pl-9 pr-3 py-2 text-sm bg-white border border-slate-400 rounded-md focus:outline-none focus:ring-2 focus:ring-amber-500 text-slate-900 shadow-inner"

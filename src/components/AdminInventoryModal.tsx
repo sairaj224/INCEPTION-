@@ -2091,7 +2091,10 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                           <p className="font-bold text-slate-400 uppercase text-[10px]">Buyer Info</p>
                           <p className="font-bold text-white flex items-center"><User className="w-3.5 h-3.5 mr-1 text-blue-400" />{order.buyer.name}</p>
                           <p className="text-slate-300 flex items-center"><Phone className="w-3.5 h-3.5 mr-1 text-emerald-400" />{order.buyer.phone}</p>
-                          <p className="text-slate-300 flex items-center"><Mail className="w-3.5 h-3.5 mr-1 text-cyan-400" />{order.buyer.email}</p>
+                          {order.buyer.alternatePhone && (
+                            <p className="text-amber-300 flex items-center text-[11px]"><Phone className="w-3 h-3 mr-1 text-amber-400" />Alt: {order.buyer.alternatePhone}</p>
+                          )}
+                          <p className="text-slate-300 flex items-center break-all"><Mail className="w-3.5 h-3.5 mr-1 text-cyan-400 shrink-0" />{order.buyer.email}</p>
                         </div>
 
                         <div className="space-y-1">
@@ -2101,8 +2104,17 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                         </div>
 
                         <div className="space-y-1">
-                          <p className="font-bold text-slate-400 uppercase text-[10px]">Delivery Campus Address</p>
+                          <p className="font-bold text-slate-400 uppercase text-[10px]">Delivery Address</p>
                           <p className="text-slate-200 flex items-start"><MapPin className="w-3.5 h-3.5 mr-1 text-rose-400 shrink-0 mt-0.5" />{order.buyer.hostelAddress}</p>
+                          {(order.buyer.city || order.buyer.state || order.buyer.pinCode) && (
+                            <p className="text-slate-300 pl-4 text-[11px]">
+                              {[order.buyer.city, order.buyer.state].filter(Boolean).join(', ')}
+                              {order.buyer.pinCode ? ` - ${order.buyer.pinCode}` : ''}
+                            </p>
+                          )}
+                          {order.buyer.landmark && (
+                            <p className="text-slate-400 pl-4 text-[11px] italic">Landmark: {order.buyer.landmark}</p>
+                          )}
                         </div>
                       </div>
 
@@ -2120,8 +2132,27 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                             </div>
                           ))}
 
+                          <div className="pt-2 space-y-1 text-[11px] text-slate-300">
+                            <div className="flex justify-between">
+                              <span>Subtotal</span>
+                              <span className="font-mono">₹{order.subtotal}</span>
+                            </div>
+                            {order.kitFee > 0 && (
+                              <div className="flex justify-between">
+                                <span>Lab Guide & Layout Kit</span>
+                                <span className="font-mono">₹{order.kitFee}</span>
+                              </div>
+                            )}
+                            {order.discount > 0 && (
+                              <div className="flex justify-between text-emerald-400">
+                                <span>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</span>
+                                <span className="font-mono">-₹{order.discount}</span>
+                              </div>
+                            )}
+                          </div>
+
                           <div className="pt-2 flex items-center justify-between font-extrabold text-sm text-white">
-                            <span>Grand Total Paid:</span>
+                            <span>Grand Total ({order.paymentMethod || 'COD'}):</span>
                             <span className="text-emerald-400 text-base">₹{order.grandTotal}</span>
                           </div>
                         </div>

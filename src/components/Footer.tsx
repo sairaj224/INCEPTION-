@@ -13,7 +13,6 @@ interface FooterProps {
   isAdminAuthenticated?: boolean;
   onOpenSupabaseModal?: () => void;
   onOpenFirebaseHosting?: () => void;
-  onOpenFlowchart?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
@@ -25,10 +24,9 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenErrorLogs,
   onOpenFirebaseHosting,
   onOpenSupabaseModal,
-  onOpenFlowchart,
 }) => {
   return (
-    <footer className="mt-16 bg-[#0a0a0a] border-t border-neutral-800 text-neutral-400 font-mono text-xs py-8 px-4 sm:px-6">
+    <footer className="mt-16 bg-zinc-100/80 dark:bg-[#08090c] border-t border-zinc-200 dark:border-zinc-800/80 text-zinc-600 dark:text-zinc-400 font-mono text-xs py-10 px-4 sm:px-6 transition-colors">
       <div className="max-w-7xl mx-auto space-y-6">
         
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 pb-6 border-b border-neutral-800/80">
@@ -41,13 +39,13 @@ export const Footer: React.FC<FooterProps> = ({
             <p className="text-neutral-400 text-xs font-sans leading-relaxed">
               Campus Electronics & Microcontroller Hardware Lab Store. Verified components, modular BOMs & hostel dispatch.
             </p>
-            <div className="pt-1">
+            <div className="pt-1 flex flex-wrap gap-2">
               <button
                 onClick={onOpenCacheSettings}
-                className="inline-flex items-center space-x-1.5 px-2.5 py-1 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 rounded-sm border border-neutral-800 text-[11px] font-mono transition-all cursor-pointer"
+                className="inline-flex items-center space-x-1.5 px-2.5 py-1 bg-white dark:bg-zinc-900 hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-md border border-zinc-200 dark:border-zinc-800 text-[11px] font-mono transition-all cursor-pointer"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span>Storage Cached & Bench Ready</span>
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                <span>Offline Cache & Inception AI Ready</span>
               </button>
             </div>
           </div>
@@ -93,17 +91,6 @@ export const Footer: React.FC<FooterProps> = ({
                   >
                     <Globe className="w-3 h-3 text-neutral-500" />
                     <span>Catalog Sitemap & SEO</span>
-                  </button>
-                </li>
-              )}
-              {onOpenFlowchart && (
-                <li>
-                  <button
-                    onClick={onOpenFlowchart}
-                    className="hover:text-amber-400 transition-colors flex items-center space-x-1.5 cursor-pointer"
-                  >
-                    <GitBranch className="w-3 h-3 text-neutral-500" />
-                    <span>State Transition Flowchart</span>
                   </button>
                 </li>
               )}

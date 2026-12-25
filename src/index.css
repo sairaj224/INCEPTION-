@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @layer base {
   :root {
     --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-display: 'Space Grotesk', 'Plus Jakarta Sans', sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 
@@ -11,6 +14,11 @@
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, .font-display {
+    font-family: var(--font-display);
   }
 
   code, kbd, samp, pre, .font-mono {
@@ -23,13 +31,55 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* Precision PCB dot-grid background for hero and lab sections */
+.pcb-grid-bg {
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+html:not(.dark) .pcb-grid-bg {
+  background-image:
+    radial-gradient(rgba(15, 23, 42, 0.08) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+/* Ambient radial spotlight behind hero */
+.hero-spotlight {
+  background:
+    radial-gradient(60% 55% at 22% 18%, rgba(245, 158, 11, 0.14), transparent 65%),
+    radial-gradient(50% 45% at 82% 24%, rgba(16, 185, 129, 0.12), transparent 65%),
+    radial-gradient(45% 40% at 60% 90%, rgba(34, 211, 238, 0.08), transparent 70%);
+}
+
+html:not(.dark) .hero-spotlight {
+  background:
+    radial-gradient(60% 55% at 22% 18%, rgba(245, 158, 11, 0.16), transparent 65%),
+    radial-gradient(50% 45% at 82% 24%, rgba(16, 185, 129, 0.13), transparent 65%),
+    radial-gradient(45% 40% at 60% 90%, rgba(6, 182, 212, 0.09), transparent 70%);
+}
+
 /* Subtle tactile inner highlight for cards and buttons */
 .tactile-surface {
-  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.06);
+}
+
+html:not(.dark) .tactile-surface {
+  box-shadow: 0 1px 2px 0 rgba(15, 23, 42, 0.05), inset 0 1px 0 0 rgba(255, 255, 255, 0.9);
 }
 
 .tactile-border {
   border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Soft pulse for live local AI status dot */
+@keyframes soft-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.55; transform: scale(0.92); }
+}
+
+.animate-soft-pulse {
+  animation: soft-pulse 2.2s ease-in-out infinite;
 }
 
 /* Custom technical thin scrollbars */
@@ -38,12 +88,18 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: #0a0a0a;
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #262626;
-  border-radius: 3px;
+  background: #27272a;
+  border-radius: 999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #404040;
+  background: #3f3f46;
+}
+html:not(.dark) ::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+}
+html:not(.dark) ::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
 }

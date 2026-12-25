@@ -10,7 +10,6 @@ import { ProjectFinderModal } from './components/ProjectFinderModal';
 import { MarketplaceView } from './components/MarketplaceView';
 import { CommunityShowcase } from './components/CommunityShowcase';
 import { CartCheckoutModal } from './components/CartCheckoutModal';
-import { SubscriptionModal } from './components/SubscriptionModal';
 import { AdminInventoryModal } from './components/AdminInventoryModal';
 import { UserProfileModal } from './components/UserProfileModal';
 import { ContactSupportModal } from './components/ContactSupportModal';
@@ -25,15 +24,30 @@ import { SitemapModal } from './components/SitemapModal';
 import { ErrorLogModal } from './components/ErrorLogModal';
 import { SupabaseModal } from './components/SupabaseModal';
 import { FirebaseHostingModal } from './components/FirebaseHostingModal';
-import { FlowchartModal } from './components/FlowchartModal';
 import { Footer } from './components/Footer';
 import { LearningHubMain } from './components/LearningHub/LearningHubMain';
+import { LocalAiAssistant } from './components/LocalAiAssistant';
+import { StorefrontHero } from './components/StorefrontHero';
+import { LocalAiStatus } from './lib/localAiApi';
 import { CookiePreferences } from './types';
 import { AppLogger } from './lib/logger';
 import { createSlug, updateProductSchemaJsonLd } from './lib/seo';
-import { subscribeToProducts, syncAllProductsToFirestore, seedProductsToFirestoreIfEmpty, subscribeToUserOrders, subscribeToAllOrders, saveUserToFirestore, subscribeToAllUsers, checkAndCompleteEmailSignIn, saveOrderToFirestore } from './lib/firebase';
+import {
+  subscribeToProducts,
+  syncAllProductsToFirestore,
+  seedProductsToFirestoreIfEmpty,
+  subscribeToUserOrders,
+  subscribeToAllOrders,
+  saveUserToFirestore,
+  subscribeToAllUsers,
+  checkAndCompleteEmailSignIn,
+  saveOrderToFirestore,
+  updateOrderStatusInFirestore,
+  cancelOrderInFirestore,
+  deleteOrderFromFirestore,
+} from './lib/firebase';
 import { isSupabaseConfigured, fetchSupabaseProducts, fetchSupabaseProjects, saveSupabaseProduct, saveSupabaseProject, createSupabaseOrder, saveSupabaseUserProfile } from './lib/supabase';
-import { Search, Sparkles, Filter, IndianRupee, Cpu, ShieldAlert, User, LogIn, UserCheck, Database } from 'lucide-react';
+import { Search, Sparkles, Filter, IndianRupee, Cpu, ShieldAlert, User, LogIn, UserCheck, Database, Compass } from 'lucide-react';
 
 const PRODUCTS_STORAGE_KEY = 'inception_college_products';
 const PROJECTS_STORAGE_KEY = 'inception_college_projects';
@@ -41,6 +55,7 @@ const PROFILE_STORAGE_KEY = 'inception_user_profile';
 const ORDERS_STORAGE_KEY = 'inception_orders_list';
 const WATCHLIST_PROJECTS_KEY = 'inception_watchlist_projects';
 const WATCHLIST_PRODUCTS_KEY = 'inception_watchlist_products';
+const CART_STORAGE_KEY = 'inception_cart_items';
 const ADMIN_AUTH_STORAGE_KEY = 'inception_admin_authenticated';
 const COOKIES_STORAGE_KEY = 'inception_cookie_preferences';
 const THEME_STORAGE_KEY = 'inception_theme_preference';
@@ -156,15 +171,32 @@ export default function App() {
     items?: { product: Product; quantity: number }[];
   } | null>(null);
 
-  // Cart & Owned Components State
-  const [cartItems, setCartItems] = useState<CartItem[]>([]);
-  const [ownedProductIds, setOwnedProductIds] = useState<Set<string>>(new Set(['prod-breadboard', 'prod-jumpers'])); // Pre-owned basic breadboard
-  const [isStudentVerified, setIsStudentVerified] = useState<boolean>(true);
+  // Cart & Owned Components State (cart persisted across page reloads)
+  const [cartItems, setCartItems] = useState<CartItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(CART_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch (e) {
+      console.error('Failed to load saved cart', e);
+    }
+    return [];
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
+    } catch (e) {
+      console.error('Failed to persist cart', e);
+    }
+  }, [cartItems]);
+  const [ownedProductIds, setOwnedProductIds] = useState<Set<string>>(new Set());
 
   // Modals & Watchlist State
   const [isFinderOpen, setIsFinderOpen] = useState<boolean>(false);
   const [isCartOpen, setIsCartOpen] = useState<boolean>(false);
-  const [isSubOpen, setIsSubOpen] = useState<boolean>(false);
   const [isAdminInventoryOpen, setIsAdminInventoryOpen] = useState<boolean>(false);
   const [isProfileOpen, setIsProfileOpen] = useState<boolean>(false);
   const [isSupportOpen, setIsSupportOpen] = useState<boolean>(false);
@@ -200,7 +232,17 @@ export default function App() {
   const [isErrorLogOpen, setIsErrorLogOpen] = useState<boolean>(false);
   const [isSupabaseModalOpen, setIsSupabaseModalOpen] = useState<boolean>(false);
   const [isFirebaseHostingOpen, setIsFirebaseHostingOpen] = useState<boolean>(false);
-  const [isFlowchartOpen, setIsFlowchartOpen] = useState<boolean>(false);
+
+  // Local AI Workbench State
+  const [isLocalAiOpen, setIsLocalAiOpen] = useState<boolean>(false);
+  const [localAiInitialPrompt, setLocalAiInitialPrompt] = useState<string | null>(null);
+  const [localAiStatus, setLocalAiStatus] = useState<LocalAiStatus | null>(null);
+  const [marketplaceCategory, setMarketplaceCategory] = useState<string>('All');
+
+  const handleOpenLocalAi = (prompt?: string) => {
+    if (prompt) setLocalAiInitialPrompt(prompt);
+    setIsLocalAiOpen(true);
+  };
 
   // Theme Preference State ('dark' | 'light')
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
@@ -339,16 +381,34 @@ export default function App() {
     }
   };
 
-  // Real-time sync for orders from Firestore based on logged-in user or store owner role
+  // Real-time sync for orders from Firestore based on logged-in user email or store owner role
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
     if (userRole === 'owner') {
       unsubscribe = subscribeToAllOrders((allOrders) => {
-        if (allOrders) setOrders(allOrders);
+        if (allOrders) {
+          setOrders(allOrders);
+          try {
+            localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(allOrders));
+          } catch (e) {}
+        }
       });
-    } else if (userProfile.id && userProfile.isLoggedIn) {
-      unsubscribe = subscribeToUserOrders(userProfile.id, (userOrders) => {
-        if (userOrders) setOrders(userOrders);
+    } else if (userProfile.email && userProfile.isLoggedIn) {
+      unsubscribe = subscribeToUserOrders(userProfile.email, (userOrders) => {
+        if (userOrders) {
+          setOrders((prev) => {
+            const byId = new Map<string, PlacedOrder>();
+            prev.forEach((o) => byId.set(o.orderId, o));
+            userOrders.forEach((o) => byId.set(o.orderId, o));
+            const merged = Array.from(byId.values()).sort((a, b) =>
+              (b.createdAt || '').localeCompare(a.createdAt || '')
+            );
+            try {
+              localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(merged));
+            } catch (e) {}
+            return merged;
+          });
+        }
       });
     }
     return () => {
@@ -356,7 +416,7 @@ export default function App() {
         unsubscribe();
       }
     };
-  }, [userProfile.id, userProfile.isLoggedIn, userRole]);
+  }, [userProfile.email, userProfile.isLoggedIn, userRole]);
 
   const handleSaveCookiePreferences = (prefs: CookiePreferences) => {
     setCookiePreferences(prefs);
@@ -385,8 +445,8 @@ export default function App() {
     }
     setProducts(MOCK_PRODUCTS);
     setOrders([]);
-    setWatchlistProjectIds(new Set(['proj-iot-env']));
-    setWatchlistProductIds(new Set(['prod-esp32']));
+    setWatchlistProjectIds(new Set());
+    setWatchlistProductIds(new Set());
     handleSaveCookiePreferences({
       essential: true,
       analytics: true,
@@ -446,7 +506,7 @@ export default function App() {
     } catch (e) {
       console.error('Failed to load watchlist projects', e);
     }
-    return new Set(['proj-iot-env']); // Pre-saved default
+    return new Set();
   });
 
   const [watchlistProductIds, setWatchlistProductIds] = useState<Set<string>>(() => {
@@ -456,7 +516,7 @@ export default function App() {
     } catch (e) {
       console.error('Failed to load watchlist products', e);
     }
-    return new Set(['prod-esp32']); // Pre-saved default
+    return new Set();
   });
 
   const handleToggleWatchlistProject = (projectId: string) => {
@@ -653,17 +713,21 @@ export default function App() {
   };
 
   const handleCancelOrder = (orderId: string, reason?: string) => {
+    const finalReason = reason || 'Cancelled by request';
+    const actor: 'owner' | 'student' = userRole === 'owner' ? 'owner' : 'student';
     const updated = orders.map((o) =>
       o.orderId === orderId
         ? {
             ...o,
             status: 'Cancelled' as OrderStatus,
-            cancellationReason: reason || 'Cancelled by request',
-            cancelledBy: userRole === 'owner' ? ('owner' as const) : ('student' as const),
+            cancellationReason: finalReason,
+            cancelledBy: actor,
+            updatedAt: new Date().toISOString(),
           }
         : o
     );
     updateAndPersistOrders(updated);
+    cancelOrderInFirestore(orderId, finalReason, actor);
   };
 
   const handleUpdateCartQuantity = (productId: string, newQty: number) => {
@@ -679,15 +743,17 @@ export default function App() {
   const handleUpdateOrderStatus = (orderId: string, newStatus: OrderStatus, notes?: string) => {
     const updated = orders.map((o) =>
       o.orderId === orderId
-        ? { ...o, status: newStatus, ownerNotes: notes !== undefined ? notes : o.ownerNotes }
+        ? { ...o, status: newStatus, ownerNotes: notes !== undefined ? notes : o.ownerNotes, updatedAt: new Date().toISOString() }
         : o
     );
     updateAndPersistOrders(updated);
+    updateOrderStatusInFirestore(orderId, newStatus, notes);
   };
 
   const handleDeleteOrder = (orderId: string) => {
     const updated = orders.filter((o) => o.orderId !== orderId);
     updateAndPersistOrders(updated);
+    deleteOrderFromFirestore(orderId);
   };
 
   // Product Management Handlers for Store Owner / Admin
@@ -845,7 +911,7 @@ export default function App() {
   const cartTotalCount = cartItems.reduce((acc, item) => acc + item.quantity, 0);
 
   return (
-    <div className={`min-h-screen w-full max-w-full overflow-x-hidden font-sans antialiased flex flex-col justify-between selection:bg-amber-400 selection:text-neutral-950 transition-colors duration-300 ${theme === 'dark' ? 'bg-[#0a0a0a] text-neutral-100' : 'bg-slate-50 text-slate-900'}`}>
+    <div className={`min-h-screen w-full max-w-full overflow-x-hidden font-sans antialiased flex flex-col justify-between selection:bg-amber-400 selection:text-zinc-950 transition-colors duration-300 ${theme === 'dark' ? 'bg-[#08090c] text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
       <div>
         {/* App Navigation Header */}
         <Header
@@ -858,8 +924,8 @@ export default function App() {
           cartCount={cartTotalCount}
           onOpenCart={() => setIsCartOpen(true)}
           onOpenFinder={() => setIsFinderOpen(true)}
-          onOpenSubscription={() => setIsSubOpen(true)}
-          isStudentVerified={isStudentVerified}
+          onOpenLocalAi={() => handleOpenLocalAi()}
+          localAiOllamaOnline={Boolean(localAiStatus?.ollama.available)}
           userRole={userRole}
           setUserRole={setUserRole}
           onOpenAdminInventory={() => {
@@ -885,7 +951,6 @@ export default function App() {
           onOpenSupport={() => handleOpenSupport()}
           watchlistCount={watchlistProjectIds.size + watchlistProductIds.size}
           onOpenWatchlist={() => setIsWatchlistOpen(true)}
-          onOpenFlowchart={() => setIsFlowchartOpen(true)}
           theme={theme}
           onToggleTheme={handleToggleTheme}
         />
@@ -997,137 +1062,137 @@ export default function App() {
               allProducts={products}
             />
           ) : activeTab === 'projects' ? (
-            /* Projects Directory View */
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-              
-              {/* Hero AI Callout Banner */}
-              <div className="relative rounded-lg bg-[#121212] border border-neutral-800 p-6 sm:p-8 overflow-hidden text-neutral-100 tactile-surface">
-                <div className="relative z-10 max-w-3xl space-y-4">
-                  <div className="inline-flex items-center space-x-2 px-3 py-1 rounded-sm bg-amber-400/10 border border-amber-400/30 text-amber-400 font-mono text-xs uppercase tracking-wider font-bold">
-                    <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-                    <span>01 // AI-Powered Engineering Education Platform</span>
-                  </div>
+            /* Redesigned Flagship Storefront & Projects Directory */
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-10">
+              <StorefrontHero
+                products={products}
+                projects={projects}
+                ownedProductIds={ownedProductIds}
+                localAiStatus={localAiStatus}
+                onOpenLocalAi={handleOpenLocalAi}
+                onOpenFinder={() => setIsFinderOpen(true)}
+                onNavigateMarketplace={(category) => {
+                  setMarketplaceCategory(category || 'All');
+                  setActiveTab('marketplace');
+                  setSelectedProject(null);
+                  setSelectedProduct(null);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                onAddToCart={(prod, qty) => handleAddToCart(prod, qty || 1)}
+                onSelectProduct={(prod) => setSelectedProduct(prod)}
+                onSelectProject={(proj) => setSelectedProject(proj)}
+              />
 
-                  <h1 className="text-2xl sm:text-4xl font-extrabold text-neutral-100 tracking-tight leading-tight">
-                    Turn Electronics Shopping into Real Learning
-                  </h1>
-
-                  <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed max-w-2xl font-sans">
-                    Recommend projects by budget, deduct components you already own, customize BOMs with AI, and test live circuit simulations before ordering.
-                  </p>
-
-                  <div className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 pt-2">
-                    <button
-                      onClick={() => setIsFinderOpen(true)}
-                      className="w-full sm:w-auto flex items-center justify-center space-x-2 px-4 py-2.5 rounded-sm bg-amber-400 hover:bg-amber-300 text-neutral-950 font-mono uppercase tracking-wider font-bold text-xs sm:text-sm shadow-md transition-all transform active:scale-95 cursor-pointer"
-                    >
-                      <Sparkles className="w-4 h-4 text-neutral-950 fill-neutral-950" />
-                      <span>"I Don't Know What to Build" AI Flow</span>
-                    </button>
-
-                    <button
-                      onClick={() => setIsSubOpen(true)}
-                      className="w-full sm:w-auto text-center px-4 py-2.5 rounded-sm bg-neutral-900 hover:bg-neutral-800 text-neutral-200 border border-neutral-800 font-mono text-xs uppercase tracking-wider transition-all cursor-pointer"
-                    >
-                      Verify College ID (.edu) for 10% Off
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Filter & Search Bar */}
-              <div className="p-4 rounded-lg bg-[#121212] border border-neutral-800 space-y-4 text-neutral-200 tactile-surface">
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                  
-                  {/* Search */}
-                  <div className="relative">
-                    <Search className="w-4 h-4 text-neutral-500 absolute left-3.5 top-3" />
-                    <input
-                      type="text"
-                      placeholder="Search projects (e.g. Smoke, Radar, Plant)"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-xs text-neutral-200 placeholder-neutral-500 font-mono focus:outline-none focus:border-amber-400"
-                    />
-                  </div>
-
-                  {/* Difficulty Filter */}
+              {/* Project Blueprints Section */}
+              <div className="space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
                   <div>
-                    <select
-                      value={selectedDifficulty}
-                      onChange={(e) => setSelectedDifficulty(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-xs text-neutral-200 font-mono focus:outline-none focus:border-amber-400 cursor-pointer"
-                    >
-                      <option value="All">All Difficulty Levels</option>
-                      <option value="Beginner">Beginner (1-2 hrs)</option>
-                      <option value="Intermediate">Intermediate (2-4 hrs)</option>
-                      <option value="Advanced">Advanced (4+ hrs)</option>
-                    </select>
-                  </div>
-
-                  {/* Domain Filter */}
-                  <div>
-                    <select
-                      value={selectedDomain}
-                      onChange={(e) => setSelectedDomain(e.target.value)}
-                      className="w-full px-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-xs text-neutral-200 font-mono focus:outline-none focus:border-amber-400 cursor-pointer"
-                    >
-                      <option value="All">All Domains</option>
-                      <option value="Sensors">Sensors & Safety</option>
-                      <option value="IoT & Cloud">IoT & Cloud</option>
-                      <option value="Robotics">Robotics</option>
-                      <option value="Automation">Automation</option>
-                    </select>
-                  </div>
-
-                  {/* Max Budget Filter Slider & Input */}
-                  <div className="flex flex-col justify-center px-2">
-                    <div className="flex justify-between items-center text-xs text-slate-500 dark:text-slate-400 mb-1">
-                      <span>Max Budget:</span>
-                      <div className="flex items-center space-x-1 bg-slate-100 dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded px-1.5 py-0.5 focus-within:ring-1 focus-within:ring-blue-500">
-                        <span className="font-bold text-blue-600 dark:text-blue-400 text-xs">₹</span>
-                        <input
-                          type="number"
-                          min="0"
-                          max="10000"
-                          step="50"
-                          value={maxBudgetFilter}
-                          onChange={(e) => setMaxBudgetFilter(Math.max(0, Number(e.target.value)))}
-                          className="w-16 bg-transparent font-bold text-blue-600 dark:text-blue-400 font-mono text-xs focus:outline-none text-right"
-                          placeholder="Max"
-                        />
-                      </div>
+                    <div className="flex items-center space-x-2 text-[11px] font-mono uppercase tracking-widest text-amber-600 dark:text-amber-400 font-semibold">
+                      <Compass className="w-3.5 h-3.5" />
+                      <span>Build-Ready Project Kits</span>
                     </div>
-                    <input
-                      type="range"
-                      min="300"
-                      max="3000"
-                      step="50"
-                      value={maxBudgetFilter}
-                      onChange={(e) => setMaxBudgetFilter(Number(e.target.value))}
-                      className="w-full h-1.5 bg-slate-200 dark:bg-slate-800 rounded-lg appearance-none cursor-pointer accent-blue-600"
-                    />
+                    <h2 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight mt-0.5">
+                      Explore Step-by-Step Blueprints
+                    </h2>
+                  </div>
+                  <p className="text-xs font-mono text-zinc-500 dark:text-zinc-400 tabular-nums">
+                    Showing {filteredProjects.length} of {projects.length} kits
+                  </p>
+                </div>
+
+                {/* Filter & Search Bar */}
+                <div className="p-4 rounded-xl bg-white dark:bg-[#10131a] border border-zinc-200 dark:border-zinc-800/90 space-y-4 tactile-surface">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {/* Search */}
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-zinc-400 absolute left-3.5 top-2.5" />
+                      <input
+                        type="text"
+                        placeholder="Search projects (e.g. Smoke, Radar)"
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 font-mono focus:outline-none focus:border-amber-500"
+                      />
+                    </div>
+
+                    {/* Difficulty Filter */}
+                    <div>
+                      <select
+                        value={selectedDifficulty}
+                        onChange={(e) => setSelectedDifficulty(e.target.value)}
+                        className="w-full px-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:border-amber-500 cursor-pointer"
+                      >
+                        <option value="All">All Difficulty Levels</option>
+                        <option value="Beginner">Beginner (1-2 hrs)</option>
+                        <option value="Intermediate">Intermediate (2-4 hrs)</option>
+                        <option value="Advanced">Advanced (4+ hrs)</option>
+                      </select>
+                    </div>
+
+                    {/* Domain Filter */}
+                    <div>
+                      <select
+                        value={selectedDomain}
+                        onChange={(e) => setSelectedDomain(e.target.value)}
+                        className="w-full px-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs text-zinc-900 dark:text-zinc-100 font-mono focus:outline-none focus:border-amber-500 cursor-pointer"
+                      >
+                        <option value="All">All Domains</option>
+                        <option value="Sensors">Sensors & Safety</option>
+                        <option value="IoT & Cloud">IoT & Cloud</option>
+                        <option value="Robotics">Robotics</option>
+                        <option value="Automation">Automation</option>
+                      </select>
+                    </div>
+
+                    {/* Max Budget Filter Slider & Input */}
+                    <div className="flex flex-col justify-center px-2">
+                      <div className="flex justify-between items-center text-xs text-zinc-500 dark:text-zinc-400 mb-1">
+                        <span>Max Budget:</span>
+                        <div className="flex items-center space-x-1 bg-zinc-100 dark:bg-zinc-950 border border-zinc-300 dark:border-zinc-700 rounded px-1.5 py-0.5 focus-within:ring-1 focus-within:ring-amber-500">
+                          <span className="font-bold text-amber-600 dark:text-amber-400 text-xs">₹</span>
+                          <input
+                            type="number"
+                            min="0"
+                            max="10000"
+                            step="50"
+                            value={maxBudgetFilter}
+                            onChange={(e) => setMaxBudgetFilter(Math.max(0, Number(e.target.value)))}
+                            className="w-16 bg-transparent font-bold text-amber-600 dark:text-amber-400 font-mono text-xs focus:outline-none text-right tabular-nums"
+                            placeholder="Max"
+                          />
+                        </div>
+                      </div>
+                      <input
+                        type="range"
+                        min="300"
+                        max="3000"
+                        step="50"
+                        value={maxBudgetFilter}
+                        onChange={(e) => setMaxBudgetFilter(Number(e.target.value))}
+                        className="w-full h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-amber-500"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              {/* Projects Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredProjects.map((proj) => {
-                  const ownedCount = proj.bom.filter((b) => ownedProductIds.has(b.productId)).length;
+                {/* Projects Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {filteredProjects.map((proj) => {
+                    const ownedCount = proj.bom.filter((b) => ownedProductIds.has(b.productId)).length;
 
-                  return (
-                    <ProjectCard
-                      key={proj.id}
-                      project={proj}
-                      onSelectProject={(p) => setSelectedProject(p)}
-                      ownedProductsCount={ownedCount}
-                      isWatched={watchlistProjectIds.has(proj.id)}
-                      onToggleWatchlist={handleToggleWatchlistProject}
-                      onChangePhoto={isAdminAuthenticated ? (projId, newPhotoUrl) => handleChangeProjectPhoto(projId, newPhotoUrl) : undefined}
-                    />
-                  );
-                })}
+                    return (
+                      <ProjectCard
+                        key={proj.id}
+                        project={proj}
+                        onSelectProject={(p) => setSelectedProject(p)}
+                        ownedProductsCount={ownedCount}
+                        isWatched={watchlistProjectIds.has(proj.id)}
+                        onToggleWatchlist={handleToggleWatchlistProject}
+                        onChangePhoto={isAdminAuthenticated ? (projId, newPhotoUrl) => handleChangeProjectPhoto(projId, newPhotoUrl) : undefined}
+                      />
+                    );
+                  })}
+                </div>
               </div>
             </div>
           ) : activeTab === 'learn' ? (
@@ -1147,6 +1212,8 @@ export default function App() {
               watchlistProductIds={watchlistProductIds}
               onToggleWatchlistProduct={handleToggleWatchlistProduct}
               onSelectProduct={(prod) => setSelectedProduct(prod)}
+              initialCategory={marketplaceCategory}
+              onOpenLocalAi={handleOpenLocalAi}
             />
           )}
         </main>
@@ -1164,7 +1231,6 @@ export default function App() {
         isAdminAuthenticated={isAdminAuthenticated}
         onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
         onOpenFirebaseHosting={() => setIsFirebaseHostingOpen(true)}
-        onOpenFlowchart={() => setIsFlowchartOpen(true)}
       />
 
       {/* Cookie Consent Banner */}
@@ -1236,13 +1302,13 @@ export default function App() {
         cartItems={cartItems}
         onRemoveItem={(prodId) => setCartItems(cartItems.filter((i) => i.product.id !== prodId))}
         onClearCart={() => setCartItems([])}
-        isStudentVerified={isStudentVerified}
         userProfile={userProfile}
         onPlaceOrder={handlePlaceOrder}
         onUpdateQuantity={handleUpdateCartQuantity}
         onOpenSupport={handleOpenSupport}
         onCancelOrder={handleCancelOrder}
         onOpenBuyerLogin={handleOpenBuyerLogin}
+        onUpdateProfile={handleUpdateProfile}
       />
 
       {/* Dedicated Buyer Login & Registration Modal */}
@@ -1316,17 +1382,6 @@ export default function App() {
         contextualMessage={adminLoginMessage}
       />
 
-      {/* Subscription & College ID Verification Modal */}
-      <SubscriptionModal
-        isOpen={isSubOpen}
-        onClose={() => setIsSubOpen(false)}
-        isStudentVerified={isStudentVerified}
-        onVerifyStudent={() => {
-          setIsStudentVerified(true);
-          setIsSubOpen(false);
-        }}
-      />
-
       {/* College Store Owner & Admin Price / Inventory Modal */}
       <AdminInventoryModal
         isOpen={isAdminInventoryOpen}
@@ -1353,7 +1408,16 @@ export default function App() {
         onClose={() => setIsProfileOpen(false)}
         userProfile={userProfile}
         onUpdateProfile={handleUpdateProfile}
-        studentOrders={orders.filter((o) => o.buyer.email === userProfile.email || o.buyer.phone === userProfile.phone)}
+        studentOrders={orders.filter((o) => {
+          const profileEmail = (userProfile.email || '').trim().toLowerCase();
+          const profilePhone = (userProfile.phone || '').trim();
+          const orderEmail = (o.buyer?.email || o.userEmail || '').trim().toLowerCase();
+          const orderPhone = (o.buyer?.phone || '').trim();
+          return (
+            (Boolean(profileEmail) && orderEmail === profileEmail) ||
+            (Boolean(profilePhone) && orderPhone === profilePhone)
+          );
+        })}
         userRole={userRole}
         setUserRole={setUserRole}
         onOpenAdminInventory={() => {
@@ -1394,19 +1458,34 @@ export default function App() {
         }}
       />
 
-      {/* User Interaction Flowchart Modal */}
-      <FlowchartModal
-        isOpen={isFlowchartOpen}
-        onClose={() => setIsFlowchartOpen(false)}
-      />
-
       {/* Firebase Hosting & Cloud Storage Guide Modal */}
       <FirebaseHostingModal
         isOpen={isFirebaseHostingOpen}
         onClose={() => setIsFirebaseHostingOpen(false)}
       />
 
-      {/* Bottom Right Floating AI Finder Button & Speech Bubble */}
+      {/* Local AI Workbench Drawer */}
+      <LocalAiAssistant
+        isOpen={isLocalAiOpen}
+        onClose={() => setIsLocalAiOpen(false)}
+        products={products}
+        projects={projects}
+        ownedProductIds={ownedProductIds}
+        onAddToCart={handleAddToCart}
+        onSelectProduct={(prod) => {
+          setSelectedProject(null);
+          setSelectedProduct(prod);
+        }}
+        onSelectProject={(proj) => {
+          setSelectedProduct(null);
+          setSelectedProject(proj);
+        }}
+        initialPrompt={localAiInitialPrompt}
+        onClearInitialPrompt={() => setLocalAiInitialPrompt(null)}
+        onStatusChange={setLocalAiStatus}
+      />
+
+      {/* Bottom Right Floating Local AI Button & Speech Bubble (previous compact style) */}
       <div
         id="floating-ai-finder-container"
         className={`fixed right-3 sm:right-5 z-40 flex flex-col items-end group max-w-[calc(100vw-1.5rem)] transition-all duration-300 ${
@@ -1418,7 +1497,7 @@ export default function App() {
         {/* Message Speech Bubble Popup */}
         <div
           id="floating-ai-finder-bubble"
-          onClick={() => setIsFinderOpen(true)}
+          onClick={() => handleOpenLocalAi()}
           className="mb-1.5 max-w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-xl shadow-lg border border-cyan-300/60 cursor-pointer animate-bounce hover:scale-105 transition-all flex items-center space-x-1.5 relative z-40"
           title="Got ideas? Explore them here!"
         >
@@ -1428,13 +1507,13 @@ export default function App() {
           <div className="absolute -bottom-1 right-5 w-2 h-2 bg-indigo-600 rotate-45 border-r border-b border-cyan-300/60"></div>
         </div>
 
-        {/* Floating AI Finder Trigger Button (Compact Small Size) */}
+        {/* Floating Local AI Trigger Button (Compact Small Size) */}
         <button
           id="floating-ai-finder-btn"
-          onClick={() => setIsFinderOpen(true)}
+          onClick={() => handleOpenLocalAi()}
           className="flex items-center space-x-1.5 h-8 px-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 hover:from-blue-500 hover:via-indigo-500 hover:to-cyan-500 text-white font-extrabold text-xs shadow-lg hover:shadow-cyan-500/30 border border-cyan-300/50 transition-all transform hover:scale-105 active:scale-95 group/btn cursor-pointer"
-          title="Open AI Project Finder Assistant"
-          aria-label="Open AI Finder"
+          title="Open Inception AI Assistant"
+          aria-label="Open Inception AI Assistant"
         >
           <Sparkles className="w-3.5 h-3.5 text-cyan-200 fill-cyan-200 animate-pulse transition-transform group-hover/btn:rotate-12" />
           <span className="font-bold tracking-wide">AI Finder</span>

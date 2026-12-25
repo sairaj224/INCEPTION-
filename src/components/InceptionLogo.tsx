@@ -95,16 +95,16 @@ export const InceptionLogo: React.FC<InceptionLogoProps> = ({
       {/* Brand Typography */}
       <div className="flex flex-col justify-center">
         <div className="flex items-center space-x-1">
-          <span className={`${titleClasses} font-extrabold tracking-tight text-neutral-100 uppercase font-sans`}>
+          <span className={`${titleClasses} font-extrabold tracking-tight text-zinc-900 dark:text-zinc-100 uppercase font-sans`}>
             INCEPTION
           </span>
-          <span className="font-mono text-[9px] uppercase tracking-widest text-amber-400 font-bold px-1 py-0.2 border border-amber-400/30 rounded-xs bg-amber-400/10">
+          <span className="font-mono text-[9px] uppercase tracking-widest text-amber-700 dark:text-amber-400 font-bold px-1.5 py-0.5 border border-amber-500/35 rounded bg-amber-500/10">
             LABS
           </span>
         </div>
 
         {showSubtitle && (
-          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-neutral-400 font-medium">
+          <span className="font-mono text-[10px] uppercase tracking-[0.22em] text-zinc-500 dark:text-zinc-400 font-medium">
             CAMPUS HARDWARE & SYSTEMS
           </span>
         )}

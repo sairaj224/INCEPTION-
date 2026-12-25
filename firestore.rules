@@ -1,8 +1,76 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userEmail() {
+      return isSignedIn() && request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    // Grant admin access via Firebase Auth custom claim (`admin: true`)
+    // OR replace the allowlisted email(s) below with your verified store admin email(s).
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        userEmail() in [
+          'admin@inceptionhardware.edu',
+          'owner@inceptionhardware.com'
+        ]
+      );
+    }
+
+    function isOwnerByEmail(data) {
+      return isSignedIn() && userEmail() != '' && (
+        ('email' in data && data.email.lower() == userEmail()) ||
+        ('userEmail' in data && data.userEmail.lower() == userEmail()) ||
+        ('buyer' in data && 'email' in data.buyer && data.buyer.email.lower() == userEmail())
+      );
+    }
+
+    // Public catalog: anyone can browse products, only admins can modify
+    match /products/{productId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // Verified component knowledge base: public read, admin write
+    match /components/{componentId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
+    // User profiles: owner or admin only
+    match /users/{userId} {
+      allow read: if isAdmin() || (isSignedIn() && (request.auth.uid == userId || isOwnerByEmail(resource.data)));
+      allow create: if isAdmin() || (isSignedIn() && (request.auth.uid == userId || isOwnerByEmail(request.resource.data)));
+      allow update: if isAdmin() || (isSignedIn() && (request.auth.uid == userId || isOwnerByEmail(resource.data)));
+      allow delete: if isAdmin();
+    }
+
+    // Orders: buyers can create/read/cancel their own orders; admins manage all
+    match /orders/{orderId} {
+      allow read: if isAdmin() || isOwnerByEmail(resource.data);
+      allow create: if isAdmin() || (
+        isSignedIn() &&
+        isOwnerByEmail(request.resource.data) &&
+        request.resource.data.status in ['Pending Confirmation', 'Pending', 'placed']
+      );
+      allow update: if isAdmin() || (
+        isOwnerByEmail(resource.data) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancellationReason', 'cancelledBy', 'updatedAt', 'returnRequest']) &&
+        (request.resource.data.status == resource.data.status || request.resource.data.status == 'Cancelled')
+      );
+      allow delete: if isAdmin();
+    }
+
+    // Default deny for everything else
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }

@@ -65,8 +65,8 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
       const initialEmail = userProfile?.email || '';
       setEmail(initialEmail);
       setFullName(userProfile?.name && userProfile.name !== 'Guest Visitor' ? userProfile.name : '');
-      setCollegeName(userProfile?.collegeName || 'IIT Bombay');
-      setDepartment(userProfile?.department || 'Electronics & Electrical Engg');
+      setCollegeName(userProfile?.collegeName || '');
+      setDepartment(userProfile?.department || '');
       setHostelRoom(userProfile?.hostelAddress || '');
       setPhoneNumber(userProfile?.phone || '');
       setStep('EMAIL_ENTRY');
@@ -112,7 +112,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
     const cleanEmail = email.trim().toLowerCase();
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     if (!cleanEmail || !emailRegex.test(cleanEmail)) {
-      setErrorMsg('Please enter a valid academic or personal email address (e.g. sairajachari04@gmail.com).');
+      setErrorMsg('Please enter a valid Gmail or email address.');
       return;
     }
 
@@ -131,7 +131,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
         return;
       }
 
-      setOtpPreview(res.otpPreview || '123456');
+      setOtpPreview(res.otpPreview || '');
       setCooldown(res.resendCooldown || 60);
       setOtpDigits(['', '', '', '', '', '']);
       setStep('OTP_VERIFY');
@@ -167,7 +167,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
     try {
       const res = await verifyAuthOtp(cleanEmail, fullCode, 'login');
       if (!res.success) {
-        setErrorMsg(res.error || 'Incorrect verification code. Please re-check or use 123456.');
+        setErrorMsg(res.error || 'Incorrect verification code. Please try again.');
         return;
       }
 
@@ -307,7 +307,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
   };
 
   const handleAutoFillCode = (code: string) => {
-    const clean = (code || '123456').replace(/\D/g, '').slice(0, 6);
+    const clean = code.replace(/\D/g, '').slice(0, 6);
     const chars = clean.split('');
     const newDigits = ['', '', '', '', '', ''];
     chars.forEach((c, i) => {
@@ -415,27 +415,12 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                       type="email"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      placeholder="e.g. sairajachari04@gmail.com"
+                      placeholder="Enter your Gmail address"
                       autoFocus
                       required
                       className="w-full pl-9 pr-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm font-mono text-xs text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
                     <Mail className="w-3.5 h-3.5 text-neutral-500 absolute left-3 top-1/2 -translate-y-1/2" />
-                  </div>
-
-                  {/* Domain Completion Helpers */}
-                  <div className="flex flex-wrap items-center gap-1.5 mt-2 font-mono text-[10px]">
-                    <span className="text-neutral-500">Quick add:</span>
-                    {['@gmail.com', '@iitb.ac.in', '@nit.ac.in', '@edu.in', '@outlook.com'].map((dom) => (
-                      <button
-                        key={dom}
-                        type="button"
-                        onClick={() => handleApplyDomain(dom)}
-                        className="px-1.5 py-0.5 rounded-xs bg-neutral-900 hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-neutral-200 transition-colors cursor-pointer"
-                      >
-                        {dom}
-                      </button>
-                    ))}
                   </div>
                 </div>
 
@@ -490,32 +475,25 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                 </p>
               </div>
 
-              {/* Fast Auto-Fill Code Card */}
-              <div className="p-3 bg-[#0a0a0a] border border-neutral-800 rounded-sm space-y-2 font-mono text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-neutral-400 uppercase text-[10px] tracking-wider">Access Code:</span>
-                  <span className="font-mono font-bold text-sm tracking-widest text-amber-400 bg-neutral-900 px-2 py-0.5 rounded-xs border border-neutral-800 tabular-nums">
-                    {otpPreview || '123456'}
-                  </span>
-                </div>
-                <div className="flex items-center space-x-2 pt-1">
+              {/* Only show OTP preview if explicitly provided by dev server */}
+              {otpPreview && (
+                <div className="p-3 bg-[#0a0a0a] border border-neutral-800 rounded-sm space-y-2 font-mono text-xs">
+                  <div className="flex items-center justify-between">
+                    <span className="text-neutral-400 uppercase text-[10px] tracking-wider">Dev Access Code:</span>
+                    <span className="font-mono font-bold text-sm tracking-widest text-amber-400 bg-neutral-900 px-2 py-0.5 rounded-xs border border-neutral-800 tabular-nums">
+                      {otpPreview}
+                    </span>
+                  </div>
                   <button
                     type="button"
-                    onClick={() => handleAutoFillCode(otpPreview || '123456')}
-                    className="flex-1 py-1.5 px-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium text-[11px] rounded-xs transition-colors flex items-center justify-center space-x-1 cursor-pointer"
+                    onClick={() => handleAutoFillCode(otpPreview)}
+                    className="w-full py-1.5 px-2 bg-neutral-800 hover:bg-neutral-700 text-neutral-200 font-medium text-[11px] rounded-xs transition-colors flex items-center justify-center space-x-1 cursor-pointer"
                   >
                     <Sparkles className="w-3 h-3 text-amber-400" />
-                    <span>Auto-Fill ({otpPreview || '123456'})</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => handleAutoFillCode('123456')}
-                    className="py-1.5 px-2 bg-[#121212] hover:bg-neutral-800 border border-neutral-800 text-neutral-400 hover:text-neutral-200 text-[11px] rounded-xs transition-colors cursor-pointer"
-                  >
-                    Master: 123456
+                    <span>Auto-Fill Code</span>
                   </button>
                 </div>
-              </div>
+              )}
 
               <form onSubmit={handleVerifyEmailOtp} className="space-y-4">
                 <div>
@@ -596,7 +574,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                       type="text"
                       value={fullName}
                       onChange={(e) => setFullName(e.target.value)}
-                      placeholder="e.g. Sairaj Achari"
+                      placeholder="Enter your full name"
                       required
                       className="w-full pl-9 pr-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
@@ -613,7 +591,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                       type="text"
                       value={collegeName}
                       onChange={(e) => setCollegeName(e.target.value)}
-                      placeholder="e.g. IIT Bombay"
+                      placeholder="Enter your college / university"
                       required
                       className="w-full pl-9 pr-3 py-2 bg-[#0a0a0a] border border-neutral-800 rounded-sm text-neutral-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />

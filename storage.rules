@@ -1,9 +1,70 @@
 rules_version = '2';
 service firebase.storage {
   match /b/{bucket}/o {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function userEmail() {
+      return isSignedIn() && request.auth.token.email != null
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        request.auth.token.admin == true ||
+        userEmail() in [
+          'admin@inceptionhardware.edu',
+          'owner@inceptionhardware.com'
+        ]
+      );
+    }
+
+    function isValidImage() {
+      return request.resource.size < 10 * 1024 * 1024 &&
+        request.resource.contentType.matches('image/.*');
+    }
+
+    function isValidAsset() {
+      return request.resource.size < 15 * 1024 * 1024 && (
+        request.resource.contentType.matches('image/.*') ||
+        request.resource.contentType == 'application/pdf'
+      );
+    }
+
+    // Public catalog assets (admin write only)
+    match /products/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidImage();
+    }
+
+    match /projects/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidImage();
+    }
+
+    match /datasheets/{allPaths=**} {
+      allow read: if true;
+      allow write: if isAdmin() && isValidAsset();
+    }
+
+    // Student community showcase images (signed-in upload, max 10MB image)
+    match /community/{userId}/{fileName} {
+      allow read: if true;
+      allow write: if isSignedIn() && (request.auth.uid == userId || isAdmin()) && isValidImage();
+    }
+
+    // Private invoices (owner or admin only)
+    match /invoices/{userId}/{fileName} {
+      allow read: if isAdmin() || (isSignedIn() && request.auth.uid == userId);
+      allow write: if isAdmin();
+    }
+
+    // Default deny for everything else
     match /{allPaths=**} {
-      // Allow read/write for all users (e.g. project image uploads, datasheets, showcase builds)
-      allow read, write: if true;
+      allow read, write: if false;
     }
   }
 }
