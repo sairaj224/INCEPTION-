@@ -36,6 +36,26 @@ export const db = firestoreDb;
 export const storage = firebaseStorageInstance;
 export const auth = firebaseAuthInstance;
 
+/**
+ * Recursively removes `undefined` properties (which Firestore `setDoc` rejects with
+ * "Unsupported field value: undefined"). Preserves primitives, Date, null, and arrays.
+ */
+function stripUndefined<T>(value: T): T {
+  if (Array.isArray(value)) {
+    return value.map((item) => stripUndefined(item)) as unknown as T;
+  }
+  if (value && typeof value === 'object' && !(value instanceof Date)) {
+    const clean: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (v !== undefined) {
+        clean[k] = stripUndefined(v);
+      }
+    }
+    return clean as T;
+  }
+  return value;
+}
+
 // Admin email allowlist (UX gate; real enforcement lives in firestore.rules & storage.rules
 // via Firebase Auth custom claim `admin: true` or the matching allowlisted email list).
 const envAdminEmails = (((import.meta as any).env?.VITE_ADMIN_EMAILS as string) || '')
@@ -177,7 +197,7 @@ export async function signInWithGoogle(): Promise<UserProfile | null> {
       hostelAddress: '',
       isLoggedIn: true,
       emailVerified: fbUser.emailVerified,
-      avatarUrl: fbUser.photoURL || undefined,
+      ...(fbUser.photoURL ? { avatarUrl: fbUser.photoURL } : {}),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -302,11 +322,11 @@ export async function saveUserToFirestore(user: UserProfile) {
     if (!identifier && !user.name) return;
     const userDocId = user.id || `usr-${(identifier || user.name || 'user').toLowerCase().replace(/[^a-zA-Z0-9]/g, '_')}`;
     const docRef = doc(db, USERS_COLLECTION, userDocId);
-    await setDoc(docRef, {
+    await setDoc(docRef, stripUndefined({
       ...user,
       id: userDocId,
       updatedAt: new Date().toISOString(),
-    }, { merge: true });
+    }), { merge: true });
     console.log('[Firestore] User profile persisted to users collection:', userDocId);
   } catch (err) {
     console.error('Error saving user profile to Firestore:', err);
@@ -357,16 +377,21 @@ export function subscribeToAllUsers(onUpdate: (users: UserProfile[]) => void) {
 
 // ================= ORDERS PERSISTENCE ================= //
 
-export async function saveOrderToFirestore(order: PlacedOrder) {
+export async function saveOrderToFirestore(order: PlacedOrder): Promise<{ ok: boolean; error?: string }> {
   try {
-    if (!db || !order.orderId) return;
+    if (!db || !order.orderId) {
+      return { ok: false, error: 'Firestore is not initialized or orderId is missing.' };
+    }
     const docRef = doc(db, ORDERS_COLLECTION, order.orderId);
-    await setDoc(docRef, {
+    await setDoc(docRef, stripUndefined({
       ...order,
       updatedAt: new Date().toISOString(),
-    }, { merge: true });
-  } catch (err) {
+    }), { merge: true });
+    console.log('[Firestore] Order persisted to orders collection:', order.orderId);
+    return { ok: true };
+  } catch (err: any) {
     console.error('Error saving order to Firestore:', err);
+    return { ok: false, error: err?.message || 'Firestore write failed' };
   }
 }
 
@@ -429,11 +454,11 @@ export async function updateOrderStatusInFirestore(orderId: string, status: Orde
   try {
     if (!db || !orderId) return;
     const docRef = doc(db, ORDERS_COLLECTION, orderId);
-    await setDoc(docRef, {
+    await setDoc(docRef, stripUndefined({
       status,
       ...(ownerNotes !== undefined ? { ownerNotes } : {}),
       updatedAt: new Date().toISOString(),
-    }, { merge: true });
+    }), { merge: true });
   } catch (err) {
     console.error('Error updating order status in Firestore:', err);
   }
@@ -498,7 +523,7 @@ export async function syncAllProductsToFirestore(products: Product[]) {
     if (!db) return;
     for (const p of products) {
       const docRef = doc(db, PRODUCTS_COLLECTION, p.id);
-      await setDoc(docRef, p, { merge: true });
+      await setDoc(docRef, stripUndefined(p), { merge: true });
     }
   } catch (err) {
     console.error('Error syncing products to Firestore:', err);
@@ -510,7 +535,7 @@ export async function saveProductToFirestore(product: Product) {
   try {
     if (!db) return;
     const docRef = doc(db, PRODUCTS_COLLECTION, product.id);
-    await setDoc(docRef, product, { merge: true });
+    await setDoc(docRef, stripUndefined(product), { merge: true });
   } catch (err) {
     console.error('Error saving product to Firestore:', err);
   }
@@ -594,7 +619,7 @@ export async function saveComponentToFirestore(component: VerifiedComponent): Pr
       updatedAt: new Date().toISOString(),
       createdAt: component.createdAt || new Date().toISOString(),
     };
-    await setDoc(docRef, dataToSave, { merge: true });
+    await setDoc(docRef, stripUndefined(dataToSave), { merge: true });
     return true;
   } catch (err) {
     console.error('Error saving component to Firestore:', err);

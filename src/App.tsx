@@ -390,16 +390,48 @@ export default function App() {
     }
   };
 
+  // Track deleted order IDs in this session so real-time merges never resurrect deleted orders
+  const deletedOrderIdsRef = React.useRef<Set<string>>(new Set());
+
   // Real-time sync for orders from Firestore based on logged-in user email or store owner role
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
     if (userRole === 'owner') {
       unsubscribe = subscribeToAllOrders((allOrders) => {
         if (allOrders) {
-          setOrders(allOrders);
-          try {
-            localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(allOrders));
-          } catch (e) {}
+          setOrders((prev) => {
+            const byId = new Map<string, PlacedOrder>();
+            // Keep any locally-saved orders not yet synced to Firestore (excluding deleted ones)
+            const localUnsynced: PlacedOrder[] = [];
+            const firestoreIds = new Set(allOrders.map((o) => o.orderId));
+            prev.forEach((o) => {
+              if (!deletedOrderIdsRef.current.has(o.orderId)) {
+                byId.set(o.orderId, o);
+                if (!firestoreIds.has(o.orderId)) {
+                  localUnsynced.push(o);
+                }
+              }
+            });
+            // Firestore values take precedence
+            allOrders.forEach((o) => {
+              if (!deletedOrderIdsRef.current.has(o.orderId)) {
+                byId.set(o.orderId, o);
+              }
+            });
+            // Push any previously-stuck local orders (e.g. failed before undefined-stripping fix) to Firestore
+            if (localUnsynced.length > 0) {
+              localUnsynced.forEach((ord) => {
+                saveOrderToFirestore(ord).catch(() => {});
+              });
+            }
+            const merged = Array.from(byId.values()).sort((a, b) =>
+              (b.createdAt || '').localeCompare(a.createdAt || '')
+            );
+            try {
+              localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(merged));
+            } catch (e) {}
+            return merged;
+          });
         }
       });
     } else if (userProfile.email && userProfile.isLoggedIn) {
@@ -707,9 +739,14 @@ export default function App() {
   };
 
   const handlePlaceOrder = (newOrder: PlacedOrder) => {
+    deletedOrderIdsRef.current.delete(newOrder.orderId);
     const updated = [newOrder, ...orders];
     updateAndPersistOrders(updated);
-    saveOrderToFirestore(newOrder);
+    saveOrderToFirestore(newOrder).then((res) => {
+      if (!res.ok) {
+        console.warn('[Order Sync] Saved locally; Firestore sync failed:', res.error);
+      }
+    });
     if (isSupabaseConfigured()) {
       createSupabaseOrder({
         id: newOrder.orderId,
@@ -761,6 +798,7 @@ export default function App() {
   };
 
   const handleDeleteOrder = (orderId: string) => {
+    deletedOrderIdsRef.current.add(orderId);
     const updated = orders.filter((o) => o.orderId !== orderId);
     updateAndPersistOrders(updated);
     deleteOrderFromFirestore(orderId);
