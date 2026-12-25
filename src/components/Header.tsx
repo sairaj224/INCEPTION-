@@ -482,34 +482,40 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
         </div>
 
-        {/* Mobile Nav Tabs */}
-        <div className="flex md:hidden items-center justify-around py-1.5 border-t border-slate-800/80 text-xs">
+        {/* Mobile Nav Tabs (unified with desktop labels & theme) */}
+        <div className="flex md:hidden items-center justify-around py-1.5 border-t border-zinc-200 dark:border-zinc-800/80 gap-1">
           <button
             onClick={() => setActiveTab('projects')}
-            className={`flex flex-col items-center py-1 px-3 rounded-lg transition-all ${
-              activeTab === 'projects' ? 'text-blue-400 font-bold bg-blue-500/10' : 'text-slate-400 hover:text-slate-200'
+            className={`flex-1 flex flex-col items-center py-1.5 px-2 rounded-lg font-mono text-[10px] uppercase tracking-wider transition-all cursor-pointer ${
+              activeTab === 'projects'
+                ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-semibold shadow-sm'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
-            <Compass className="w-4 h-4 mb-0.5" />
-            <span>Dashboard</span>
+            <Compass className="w-4 h-4 mb-0.5 text-amber-500" />
+            <span>Discover</span>
           </button>
           <button
             onClick={() => setActiveTab('marketplace')}
-            className={`flex flex-col items-center py-1 px-3 rounded-lg transition-all ${
-              activeTab === 'marketplace' ? 'text-blue-400 font-bold bg-blue-500/10' : 'text-slate-400 hover:text-slate-200'
+            className={`flex-1 flex flex-col items-center py-1.5 px-2 rounded-lg font-mono text-[10px] uppercase tracking-wider transition-all cursor-pointer ${
+              activeTab === 'marketplace'
+                ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-semibold shadow-sm'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
-            <BookOpen className="w-4 h-4 mb-0.5" />
+            <BookOpen className="w-4 h-4 mb-0.5 text-amber-500" />
             <span>Store</span>
           </button>
           <button
             onClick={() => setActiveTab('learn')}
-            className={`flex flex-col items-center py-1 px-3 rounded-lg transition-all ${
-              activeTab === 'learn' ? 'text-indigo-400 font-bold bg-indigo-500/10' : 'text-slate-400 hover:text-slate-200'
+            className={`flex-1 flex flex-col items-center py-1.5 px-2 rounded-lg font-mono text-[10px] uppercase tracking-wider transition-all cursor-pointer ${
+              activeTab === 'learn'
+                ? 'bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-semibold shadow-sm'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
-            <GraduationCap className="w-4 h-4 mb-0.5" />
-            <span>Learn</span>
+            <GraduationCap className="w-4 h-4 mb-0.5 text-emerald-500" />
+            <span>Lab Hub</span>
           </button>
         </div>
       </div>

@@ -1520,7 +1520,7 @@ export default function App() {
         onStatusChange={setLocalAiStatus}
       />
 
-      {/* Bottom Right Floating Local AI Button & Speech Bubble (previous compact style) */}
+      {/* Bottom Right Floating Inception AI Button & Speech Bubble (matched to storefront theme) */}
       <div
         id="floating-ai-finder-container"
         className={`fixed right-3 sm:right-5 z-40 flex flex-col items-end group max-w-[calc(100vw-1.5rem)] transition-all duration-300 ${
@@ -1533,26 +1533,27 @@ export default function App() {
         <div
           id="floating-ai-finder-bubble"
           onClick={() => handleOpenLocalAi()}
-          className="mb-1.5 max-w-full bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 text-white text-[10px] font-extrabold px-2.5 py-1 rounded-xl shadow-lg border border-cyan-300/60 cursor-pointer animate-bounce hover:scale-105 transition-all flex items-center space-x-1.5 relative z-40"
+          className="mb-1.5 max-w-full bg-white dark:bg-[#141821] text-zinc-900 dark:text-zinc-100 text-[10px] font-semibold px-2.5 py-1 rounded-xl shadow-lg border border-zinc-200 dark:border-zinc-700 cursor-pointer hover:border-amber-500/50 dark:hover:border-amber-400/50 transition-all flex items-center space-x-1.5 relative z-40"
           title="Got ideas? Explore them here!"
         >
-          <Sparkles className="w-3 h-3 text-cyan-200 fill-cyan-200 animate-pulse shrink-0" />
+          <Sparkles className="w-3 h-3 text-amber-500 dark:text-amber-400 shrink-0" />
           <span className="truncate">Got ideas? Explore them here!</span>
           {/* Speech Bubble Arrow Tail */}
-          <div className="absolute -bottom-1 right-5 w-2 h-2 bg-indigo-600 rotate-45 border-r border-b border-cyan-300/60"></div>
+          <div className="absolute -bottom-1 right-5 w-2 h-2 bg-white dark:bg-[#141821] rotate-45 border-r border-b border-zinc-200 dark:border-zinc-700"></div>
         </div>
 
-        {/* Floating Local AI Trigger Button (Compact Small Size) */}
+        {/* Floating Inception AI Trigger Button (Compact Storefront Theme) */}
         <button
           id="floating-ai-finder-btn"
           onClick={() => handleOpenLocalAi()}
-          className="flex items-center space-x-1.5 h-8 px-3 rounded-full bg-gradient-to-r from-blue-600 via-indigo-600 to-cyan-600 hover:from-blue-500 hover:via-indigo-500 hover:to-cyan-500 text-white font-extrabold text-xs shadow-lg hover:shadow-cyan-500/30 border border-cyan-300/50 transition-all transform hover:scale-105 active:scale-95 group/btn cursor-pointer"
+          className="flex items-center space-x-1.5 h-8 px-3 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-semibold text-xs shadow-lg border border-zinc-700 dark:border-amber-300/70 transition-all transform hover:scale-105 active:scale-95 group/btn cursor-pointer"
           title="Open Inception AI Assistant"
           aria-label="Open Inception AI Assistant"
         >
-          <Sparkles className="w-3.5 h-3.5 text-cyan-200 fill-cyan-200 animate-pulse transition-transform group-hover/btn:rotate-12" />
-          <span className="font-bold tracking-wide">AI Finder</span>
-          <span className="px-1 py-0.2 text-[8px] font-black bg-cyan-400 text-slate-950 rounded-full uppercase">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 dark:bg-emerald-700 animate-pulse shrink-0" />
+          <Sparkles className="w-3.5 h-3.5 text-amber-400 dark:text-zinc-950 transition-transform group-hover/btn:rotate-12" />
+          <span className="font-mono font-bold tracking-wide text-[11px]">AI Finder</span>
+          <span className="px-1.5 py-0.2 text-[8px] font-mono font-black bg-amber-400 text-zinc-950 dark:bg-zinc-950 dark:text-amber-400 rounded-full uppercase">
             Smart
           </span>
         </button>
