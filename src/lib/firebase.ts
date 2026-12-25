@@ -5,10 +5,13 @@ import {
   getAuth, 
   GoogleAuthProvider, 
   signInWithPopup, 
+  signInWithEmailAndPassword,
+  onAuthStateChanged,
   sendSignInLinkToEmail, 
   isSignInWithEmailLink, 
   signInWithEmailLink,
-  signOut as firebaseSignOut
+  signOut as firebaseSignOut,
+  type User
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { Product, UserProfile, PlacedOrder, OrderStatus, VerifiedComponent } from '../types';
@@ -32,6 +35,122 @@ try {
 export const db = firestoreDb;
 export const storage = firebaseStorageInstance;
 export const auth = firebaseAuthInstance;
+
+// Admin email allowlist (UX gate; real enforcement lives in firestore.rules & storage.rules
+// via Firebase Auth custom claim `admin: true` or the matching allowlisted email list).
+const envAdminEmails = (((import.meta as any).env?.VITE_ADMIN_EMAILS as string) || '')
+  .split(',')
+  .map((e) => e.trim().toLowerCase())
+  .filter(Boolean);
+
+export const ADMIN_EMAIL_ALLOWLIST = Array.from(
+  new Set([
+    ...envAdminEmails,
+    'admin@inceptionhardware.edu',
+    'owner@inceptionhardware.com',
+  ])
+);
+
+/**
+ * Checks whether a signed-in Firebase Auth user is authorized as Store Admin.
+ * Trusts Firebase custom claim `admin === true` or allowlisted admin email.
+ */
+export async function isFirebaseUserAdmin(user: User | null): Promise<boolean> {
+  if (!user) return false;
+  try {
+    const tokenResult = await user.getIdTokenResult();
+    if (tokenResult.claims?.admin === true) return true;
+  } catch (err) {
+    console.warn('Unable to inspect Firebase ID token claims:', err);
+  }
+  const email = (user.email || '').trim().toLowerCase();
+  return Boolean(email && ADMIN_EMAIL_ALLOWLIST.includes(email));
+}
+
+export interface AdminAuthProfile {
+  uid: string;
+  name: string;
+  email: string;
+  roleTitle: string;
+  department: string;
+  accessLevel: 'SuperAdmin' | 'StoreOwner';
+}
+
+function toAdminProfile(user: User): AdminAuthProfile {
+  const email = (user.email || '').toLowerCase().trim();
+  return {
+    uid: user.uid,
+    name: user.displayName || email.split('@')[0] || 'Store Admin',
+    email,
+    roleTitle: 'Verified Store Admin',
+    department: 'Inception Labs Store',
+    accessLevel: 'SuperAdmin',
+  };
+}
+
+/**
+ * Sign in to Store Admin with Firebase Email & Password authentication.
+ */
+export async function signInAdminWithEmailPassword(
+  email: string,
+  password: string
+): Promise<AdminAuthProfile> {
+  if (!auth) throw new Error('Firebase Authentication is not initialized.');
+  const result = await signInWithEmailAndPassword(auth, email.trim().toLowerCase(), password);
+  const allowed = await isFirebaseUserAdmin(result.user);
+  if (!allowed) {
+    await firebaseSignOut(auth);
+    throw new Error('This account is not authorized for Store Admin access.');
+  }
+  return toAdminProfile(result.user);
+}
+
+/**
+ * Sign in to Store Admin with Google OAuth via Firebase Authentication.
+ */
+export async function signInAdminWithGoogle(): Promise<AdminAuthProfile> {
+  if (!auth) throw new Error('Firebase Authentication is not initialized.');
+  const provider = new GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: 'select_account' });
+  const result = await signInWithPopup(auth, provider);
+  const allowed = await isFirebaseUserAdmin(result.user);
+  if (!allowed) {
+    await firebaseSignOut(auth);
+    throw new Error('This Google account is not authorized for Store Admin access.');
+  }
+  return toAdminProfile(result.user);
+}
+
+/**
+ * Subscribes to real Firebase Auth state and verifies whether the active user is an admin.
+ */
+export function subscribeToAdminAuth(
+  callback: (isAdmin: boolean, adminProfile: AdminAuthProfile | null) => void
+) {
+  if (!auth) {
+    callback(false, null);
+    return () => {};
+  }
+  return onAuthStateChanged(auth, async (fbUser: User | null) => {
+    if (!fbUser) {
+      callback(false, null);
+      return;
+    }
+    const allowed = await isFirebaseUserAdmin(fbUser);
+    callback(allowed, allowed ? toAdminProfile(fbUser) : null);
+  });
+}
+
+/**
+ * Signs out the active Firebase Auth session cleanly.
+ */
+export async function signOutFirebaseAuth(): Promise<void> {
+  try {
+    if (auth) await firebaseSignOut(auth);
+  } catch (err) {
+    console.warn('Firebase sign-out warning:', err);
+  }
+}
 
 /**
  * 1-Click Google Sign-In via Firebase Auth

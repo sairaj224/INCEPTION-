@@ -45,6 +45,8 @@ import {
   updateOrderStatusInFirestore,
   cancelOrderInFirestore,
   deleteOrderFromFirestore,
+  subscribeToAdminAuth,
+  signOutFirebaseAuth,
 } from './lib/firebase';
 import { isSupabaseConfigured, fetchSupabaseProducts, fetchSupabaseProjects, saveSupabaseProduct, saveSupabaseProject, createSupabaseOrder, saveSupabaseUserProfile } from './lib/supabase';
 import { Search, Sparkles, Filter, IndianRupee, Cpu, ShieldAlert, User, LogIn, UserCheck, Database, Compass } from 'lucide-react';
@@ -65,22 +67,28 @@ export default function App() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
-  // User Role State ('student' vs 'owner') strictly tied to authentication
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(ADMIN_AUTH_STORAGE_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
+  // User Role State ('student' vs 'owner') verified by real Firebase Auth (never blindly trusted from localStorage)
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
+  const [userRole, setUserRole] = useState<'student' | 'owner'>('student');
 
-  const [userRole, setUserRole] = useState<'student' | 'owner'>(() => {
-    try {
-      return localStorage.getItem(ADMIN_AUTH_STORAGE_KEY) === 'true' ? 'owner' : 'student';
-    } catch {
-      return 'student';
-    }
-  });
+  useEffect(() => {
+    const unsubscribe = subscribeToAdminAuth((isAdmin) => {
+      setIsAdminAuthenticated(isAdmin);
+      setUserRole(isAdmin ? 'owner' : 'student');
+      try {
+        if (isAdmin) {
+          localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, 'true');
+        } else {
+          localStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    });
+    return () => {
+      if (typeof unsubscribe === 'function') unsubscribe();
+    };
+  }, []);
 
   // Dynamic Products State with localStorage persistence
   const [products, setProducts] = useState<Product[]>(() => {
@@ -362,6 +370,7 @@ export default function App() {
   }, [userProfile.email, userProfile.phone, userProfile.id, userProfile.isLoggedIn]);
 
   const handleBuyerLogout = () => {
+    signOutFirebaseAuth();
     const emptyProfile: UserProfile = {
       id: '',
       name: '',
@@ -488,6 +497,7 @@ export default function App() {
   };
 
   const handleAdminLogout = () => {
+    signOutFirebaseAuth();
     setIsAdminAuthenticated(false);
     setUserRole('student');
     try {
