@@ -69,7 +69,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               </span>
             </div>
             <p className="text-xs text-slate-300 mt-1 leading-relaxed">
-              We use local browser storage and performance caching cookies to save your cart, active lab projects, student discount verification, and offline catalog data. You can accept all or customize preferences anytime.
+              We use local browser storage and performance caching cookies to save your cart, active lab projects, and offline catalog data. You can accept all or customize preferences anytime.
             </p>
           </div>
         </div>
