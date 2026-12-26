@@ -66,6 +66,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   const [couponInput, setCouponInput] = useState<string>('');
   const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; type: 'flat' | 'percent' | 'freekit' } | null>(null);
   const [couponError, setCouponError] = useState<string>('');
+  const [contactError, setContactError] = useState<string>('');
 
   // Contact & Address Details
   const [buyerName, setBuyerName] = useState<string>(userProfile?.name && userProfile.name !== 'Guest Visitor' ? userProfile.name : '');
@@ -133,24 +134,35 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   };
 
   const handlePay = async () => {
+    const missing: string[] = [];
+    if (!buyerName.trim()) missing.push('full name');
+    if (!buyerPhone.trim()) missing.push('phone number');
+    if (!buyerEmail.trim()) missing.push('email address');
+    if (!hostelAddress.trim()) missing.push('delivery address');
+    if (missing.length > 0) {
+      setContactError(`Please enter your ${missing.join(', ')}.`);
+      setStep('contact');
+      return;
+    }
+    setContactError('');
     setProcessing(true);
     const newOrderId = 'INCP-' + Math.floor(100000 + Math.random() * 900000);
 
-    // Create new order record
+    // Create new order record (no hardcoded default college/department/address)
     const newOrder: PlacedOrder = {
       orderId: newOrderId,
-      userId: userProfile?.id || `usr-${buyerEmail.replace(/[^a-zA-Z0-9]/g, '_')}`,
+      userId: userProfile?.id || `usr-${buyerEmail.trim().replace(/[^a-zA-Z0-9]/g, '_')}`,
       userEmail: buyerEmail.trim().toLowerCase(),
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
       buyer: {
-        name: buyerName.trim() || 'Student Buyer',
+        name: buyerName.trim(),
         email: buyerEmail.trim().toLowerCase(),
         phone: buyerPhone.trim(),
         ...(alternatePhone.trim() ? { alternatePhone: alternatePhone.trim() } : {}),
-        collegeName: collegeName.trim() || 'College Institute',
-        department: department.trim() || 'Engineering Dept',
-        yearOrRollNo: yearOrRollNo.trim() || 'Student',
+        collegeName: collegeName.trim(),
+        department: department.trim(),
+        yearOrRollNo: yearOrRollNo.trim(),
         hostelAddress: hostelAddress.trim(),
         ...(city.trim() ? { city: city.trim() } : {}),
         ...(stateName.trim() ? { state: stateName.trim() } : {}),
@@ -558,10 +570,25 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
           <form
             onSubmit={(e) => {
               e.preventDefault();
+              const missing: string[] = [];
+              if (!buyerName.trim()) missing.push('full name');
+              if (!buyerPhone.trim()) missing.push('phone number');
+              if (!buyerEmail.trim()) missing.push('email address');
+              if (!hostelAddress.trim()) missing.push('delivery address');
+              if (missing.length > 0) {
+                setContactError(`Please enter your ${missing.join(', ')}.`);
+                return;
+              }
+              setContactError('');
               setStep('payment');
             }}
             className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1 min-h-0"
           >
+            {contactError && (
+              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 font-semibold text-xs">
+                {contactError}
+              </div>
+            )}
             <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
               <div>
                 <span className="font-bold text-slate-900 block text-xs">Confirm Buyer Contact Info</span>
@@ -602,14 +629,14 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               <div>
                 <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
                   <User className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Student Buyer Name *</span>
+                  <span>Full Name *</span>
                 </label>
                 <input
                   type="text"
                   required
                   value={buyerName}
                   onChange={(e) => setBuyerName(e.target.value)}
-                  placeholder="e.g. Alex Kumar"
+                  placeholder="Enter your full name"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
                 />
               </div>
@@ -624,7 +651,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   required
                   value={buyerPhone}
                   onChange={(e) => setBuyerPhone(e.target.value)}
-                  placeholder="e.g. +91 98765 43210"
+                  placeholder="Enter your phone number"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-bold"
                 />
               </div>
@@ -675,13 +702,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               <div>
                 <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
                   <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
-                  <span>Department & Year / Roll No</span>
+                  <span>Department & Year / Roll No (Optional)</span>
                 </label>
                 <input
                   type="text"
                   value={yearOrRollNo}
                   onChange={(e) => setYearOrRollNo(e.target.value)}
-                  placeholder="e.g. 3rd Year ECE / Roll 2024-089"
+                  placeholder="Enter department or year (optional)"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
                 />
               </div>
@@ -690,14 +717,14 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
             <div>
               <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
                 <MapPin className="w-3.5 h-3.5 text-blue-600" />
-                <span>Campus / Hostel / Delivery Address *</span>
+                <span>Delivery Address *</span>
               </label>
               <input
                 type="text"
                 required
                 value={hostelAddress}
                 onChange={(e) => setHostelAddress(e.target.value)}
-                placeholder="e.g. Hostel 14, Room 208, Main Campus / Flat 402"
+                placeholder="Enter the address"
                 className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
               />
             </div>
@@ -709,7 +736,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
-                  placeholder="e.g. Mumbai"
+                  placeholder="Enter city"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
                 />
               </div>
@@ -720,7 +747,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   type="text"
                   value={stateName}
                   onChange={(e) => setStateName(e.target.value)}
-                  placeholder="e.g. Maharashtra"
+                  placeholder="Enter state"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
                 />
               </div>
@@ -731,7 +758,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   type="text"
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value)}
-                  placeholder="e.g. 400076"
+                  placeholder="Enter PIN code"
                   className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
                 />
               </div>
@@ -743,7 +770,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                 type="text"
                 value={landmark}
                 onChange={(e) => setLandmark(e.target.value)}
-                placeholder="e.g. Opposite robotics lab / Hostel security gate"
+                placeholder="Enter landmark (optional)"
                 className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
               />
             </div>

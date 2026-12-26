@@ -38,6 +38,7 @@ import {
   seedProductsToFirestoreIfEmpty,
   subscribeToUserOrders,
   subscribeToAllOrders,
+  fetchAllOrdersFromFirestore,
   saveUserToFirestore,
   subscribeToAllUsers,
   checkAndCompleteEmailSignIn,
@@ -67,14 +68,26 @@ export default function App() {
   const [selectedProject, setSelectedProject] = useState<Project | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
 
+  const isAdminTabMode =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('admin') === 'true';
+
   // User Role State ('student' vs 'owner') verified by real Firebase Auth (never blindly trusted from localStorage)
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
+  const [adminAuthChecked, setAdminAuthChecked] = useState<boolean>(false);
   const [userRole, setUserRole] = useState<'student' | 'owner'>('student');
+
+  useEffect(() => {
+    if (isAdminTabMode) {
+      document.title = 'Admin Dashboard | Inception Store';
+    }
+  }, [isAdminTabMode]);
 
   useEffect(() => {
     const unsubscribe = subscribeToAdminAuth((isAdmin) => {
       setIsAdminAuthenticated(isAdmin);
       setUserRole(isAdmin ? 'owner' : 'student');
+      setAdminAuthChecked(true);
       try {
         if (isAdmin) {
           localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, 'true');
@@ -393,48 +406,70 @@ export default function App() {
 
   // Track deleted order IDs in this session so real-time merges never resurrect deleted orders
   const deletedOrderIdsRef = React.useRef<Set<string>>(new Set());
+  const [ordersSyncError, setOrdersSyncError] = useState<string | null>(null);
+  const [isRefreshingOrders, setIsRefreshingOrders] = useState<boolean>(false);
+
+  const mergeOrdersFromFirestore = (allOrders: PlacedOrder[]) => {
+    setOrders((prev) => {
+      const byId = new Map<string, PlacedOrder>();
+      const localUnsynced: PlacedOrder[] = [];
+      const firestoreIds = new Set(allOrders.map((o) => o.orderId));
+      prev.forEach((o) => {
+        if (!deletedOrderIdsRef.current.has(o.orderId)) {
+          byId.set(o.orderId, o);
+          if (!firestoreIds.has(o.orderId)) {
+            localUnsynced.push(o);
+          }
+        }
+      });
+      allOrders.forEach((o) => {
+        if (!deletedOrderIdsRef.current.has(o.orderId)) {
+          byId.set(o.orderId, o);
+        }
+      });
+      if (localUnsynced.length > 0) {
+        localUnsynced.forEach((ord) => {
+          saveOrderToFirestore(ord).catch(() => {});
+        });
+      }
+      const merged = Array.from(byId.values()).sort((a, b) =>
+        (b.createdAt || '').localeCompare(a.createdAt || '')
+      );
+      try {
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(merged));
+      } catch (e) {}
+      return merged;
+    });
+  };
+
+  const refreshOrdersFromFirestore = async () => {
+    setIsRefreshingOrders(true);
+    setOrdersSyncError(null);
+    const res = await fetchAllOrdersFromFirestore();
+    setIsRefreshingOrders(false);
+    if (!res.ok) {
+      setOrdersSyncError(res.error || 'Failed to sync orders from Firestore.');
+      return;
+    }
+    mergeOrdersFromFirestore(res.orders);
+  };
 
   // Real-time sync for orders from Firestore based on logged-in user email or store owner role
   useEffect(() => {
     let unsubscribe: (() => void) | undefined;
-    if (userRole === 'owner') {
-      unsubscribe = subscribeToAllOrders((allOrders) => {
-        if (allOrders) {
-          setOrders((prev) => {
-            const byId = new Map<string, PlacedOrder>();
-            // Keep any locally-saved orders not yet synced to Firestore (excluding deleted ones)
-            const localUnsynced: PlacedOrder[] = [];
-            const firestoreIds = new Set(allOrders.map((o) => o.orderId));
-            prev.forEach((o) => {
-              if (!deletedOrderIdsRef.current.has(o.orderId)) {
-                byId.set(o.orderId, o);
-                if (!firestoreIds.has(o.orderId)) {
-                  localUnsynced.push(o);
-                }
-              }
-            });
-            // Firestore values take precedence
-            allOrders.forEach((o) => {
-              if (!deletedOrderIdsRef.current.has(o.orderId)) {
-                byId.set(o.orderId, o);
-              }
-            });
-            // Push any previously-stuck local orders (e.g. failed before undefined-stripping fix) to Firestore
-            if (localUnsynced.length > 0) {
-              localUnsynced.forEach((ord) => {
-                saveOrderToFirestore(ord).catch(() => {});
-              });
-            }
-            const merged = Array.from(byId.values()).sort((a, b) =>
-              (b.createdAt || '').localeCompare(a.createdAt || '')
-            );
-            try {
-              localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(merged));
-            } catch (e) {}
-            return merged;
-          });
+    if (userRole === 'owner' || isAdminInventoryOpen) {
+      setOrdersSyncError(null);
+      unsubscribe = subscribeToAllOrders(
+        (allOrders) => {
+          setOrdersSyncError(null);
+          if (allOrders) {
+            mergeOrdersFromFirestore(allOrders);
+          }
+        },
+        (errMsg) => {
+          setOrdersSyncError(errMsg);
         }
-      });
+      );
     } else if (userProfile.email && userProfile.isLoggedIn) {
       unsubscribe = subscribeToUserOrders(userProfile.email, (userOrders) => {
         if (userOrders) {
@@ -458,7 +493,14 @@ export default function App() {
         unsubscribe();
       }
     };
-  }, [userProfile.email, userProfile.isLoggedIn, userRole]);
+  }, [userProfile.email, userProfile.isLoggedIn, userRole, isAdminInventoryOpen]);
+
+  // Force a fresh one-shot sync whenever Admin Dashboard opens (or dedicated ?admin=true tab loads)
+  useEffect(() => {
+    if ((isAdminInventoryOpen || isAdminTabMode) && isAdminAuthenticated) {
+      refreshOrdersFromFirestore();
+    }
+  }, [isAdminInventoryOpen, isAdminTabMode, isAdminAuthenticated]);
 
   const handleSaveCookiePreferences = (prefs: CookiePreferences) => {
     setCookiePreferences(prefs);
@@ -513,20 +555,54 @@ export default function App() {
     setIsBuyerLoginOpen(true);
   };
 
+  const openAdminInNewTab = () => {
+    if (isAdminTabMode) {
+      if (isAdminAuthenticated) {
+        setIsAdminInventoryOpen(true);
+      } else {
+        setIsAdminLoginOpen(true);
+      }
+      return true;
+    }
+    const url = `${window.location.origin}${window.location.pathname}?admin=true`;
+    const win = window.open(url, '_blank', 'noopener,noreferrer');
+    return Boolean(win);
+  };
+
   const handleOpenAdminLogin = (msg?: string) => {
-    setAdminLoginMessage(msg || 'Log in with Store Owner credentials to access inventory control & price editing.');
+    setAdminLoginMessage(msg || 'Log in with Store Admin credentials to access inventory control & orders.');
+    if (!isAdminTabMode && openAdminInNewTab()) {
+      return;
+    }
     setIsAdminLoginOpen(true);
+  };
+
+  const handleOpenAdminDashboard = () => {
+    if (!isAdminTabMode && openAdminInNewTab()) {
+      return;
+    }
+    if (!isAdminAuthenticated) {
+      setAdminLoginMessage('Sign in with Store Admin credentials to open the Admin Dashboard.');
+      setIsAdminLoginOpen(true);
+    } else {
+      setIsAdminInventoryOpen(true);
+    }
   };
 
   const handleAdminLoginSuccess = () => {
     setIsAdminAuthenticated(true);
     setUserRole('owner');
+    setAdminAuthChecked(true);
     try {
       localStorage.setItem(ADMIN_AUTH_STORAGE_KEY, 'true');
     } catch (e) {
       console.error(e);
     }
-    setIsAdminInventoryOpen(true);
+    if (isAdminTabMode) {
+      setIsAdminInventoryOpen(true);
+    } else if (!openAdminInNewTab()) {
+      setIsAdminInventoryOpen(true);
+    }
   };
 
   const handleAdminLogout = () => {
@@ -710,13 +786,7 @@ export default function App() {
       saveSupabaseUserProfile(finalProfile);
     }
     if (finalProfile.isLoggedIn) {
-      setUserRole('student');
-      setIsAdminAuthenticated(false);
-      try {
-        localStorage.removeItem(ADMIN_AUTH_STORAGE_KEY);
-      } catch (e) {
-        console.error(e);
-      }
+      // Preserve active Firebase Auth admin session when updating profile / placing an order
       try {
         localStorage.setItem(PROFILE_STORAGE_KEY, JSON.stringify(finalProfile));
       } catch (e) {
@@ -987,6 +1057,59 @@ export default function App() {
     setIsProfileOpen(true);
   };
 
+  const closeAdminTabOrModal = () => {
+    if (isAdminTabMode) {
+      window.location.href = `${window.location.origin}${window.location.pathname}`;
+      return;
+    }
+    setIsAdminInventoryOpen(false);
+  };
+
+  if (isAdminTabMode) {
+    return (
+      <div className={`min-h-screen w-full font-sans antialiased flex flex-col items-center justify-center p-4 transition-colors ${theme === 'dark' ? 'bg-[#08090c] text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
+        {!adminAuthChecked ? (
+          <div className="flex flex-col items-center gap-3 text-sm text-zinc-500 dark:text-zinc-400">
+            <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />
+            <span>Verifying Store Admin session…</span>
+          </div>
+        ) : isAdminAuthenticated ? (
+          <AdminInventoryModal
+            isOpen={true}
+            onClose={closeAdminTabOrModal}
+            products={products}
+            onUpdateProduct={handleUpdateProduct}
+            onAddProduct={handleAddProduct}
+            onDeleteProduct={handleDeleteProduct}
+            onResetProducts={handleResetProducts}
+            orders={orders}
+            ordersSyncError={ordersSyncError}
+            isRefreshingOrders={isRefreshingOrders}
+            onRefreshOrders={refreshOrdersFromFirestore}
+            registeredUsers={allRegisteredUsers}
+            onUpdateOrderStatus={handleUpdateOrderStatus}
+            onDeleteOrder={handleDeleteOrder}
+            onAdminLogout={handleAdminLogout}
+            projects={projects}
+            onUpdateProject={handleUpdateProject}
+            onAddProject={handleAddProject}
+            onDeleteProject={handleDeleteProject}
+          />
+        ) : (
+          <AdminLoginModal
+            isOpen={true}
+            onClose={closeAdminTabOrModal}
+            onAdminLoginSuccess={() => {
+              handleAdminLoginSuccess();
+              setIsAdminLoginOpen(false);
+            }}
+            contextualMessage={adminLoginMessage || 'Sign in with authorized Store Admin credentials to open the Admin Dashboard.'}
+          />
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className={`min-h-screen w-full max-w-full overflow-x-hidden font-sans antialiased flex flex-col justify-between selection:bg-amber-400 selection:text-zinc-950 transition-colors duration-300 ${theme === 'dark' ? 'bg-[#08090c] text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
       <div>
@@ -1005,13 +1128,7 @@ export default function App() {
           localAiOllamaOnline={Boolean(localAiStatus?.ollama.available)}
           userRole={userRole}
           setUserRole={setUserRole}
-          onOpenAdminInventory={() => {
-            if (!isAdminAuthenticated) {
-              handleOpenAdminLogin("Please authenticate as Store Owner to open the Admin Inventory & Prices Dashboard.");
-            } else {
-              setIsAdminInventoryOpen(true);
-            }
-          }}
+          onOpenAdminInventory={handleOpenAdminDashboard}
           userProfile={userProfile}
           onOpenProfile={() => openAccountModal('profile')}
           onOpenOrders={() => openAccountModal('orders')}
@@ -1039,10 +1156,10 @@ export default function App() {
             </div>
             <div className="flex items-center space-x-2">
               <button
-                onClick={() => setIsAdminInventoryOpen(true)}
-                className="px-2.5 py-1 bg-amber-500 text-slate-950 font-bold rounded hover:bg-amber-400 text-[11px] transition-colors shadow-sm"
+                onClick={handleOpenAdminDashboard}
+                className="px-2.5 py-1 bg-amber-500 text-slate-950 font-bold rounded hover:bg-amber-400 text-[11px] transition-colors shadow-sm cursor-pointer"
               >
-                Open Admin Dashboard
+                Open Admin Dashboard ↗
               </button>
               <button
                 onClick={handleAdminLogout}
@@ -1107,6 +1224,8 @@ export default function App() {
                 projects={projects}
                 ownedProductIds={ownedProductIds}
                 localAiStatus={localAiStatus}
+                cartItems={cartItems}
+                onUpdateCartQuantity={handleUpdateCartQuantity}
                 onOpenLocalAi={handleOpenLocalAi}
                 onOpenFinder={() => setIsFinderOpen(true)}
                 onNavigateMarketplace={(category) => {
@@ -1242,9 +1361,11 @@ export default function App() {
           ) : (
             <MarketplaceView
               products={products}
+              cartItems={cartItems}
+              onUpdateCartQuantity={handleUpdateCartQuantity}
               onAddToCart={(prod) => handleAddToCart(prod, 1)}
               userRole={userRole}
-              onOpenAdminModal={() => setIsAdminInventoryOpen(true)}
+              onOpenAdminModal={handleOpenAdminDashboard}
               onUpdateProductPrice={handleUpdateProductPrice}
               onUpdateProduct={handleUpdateProduct}
               watchlistProductIds={watchlistProductIds}
@@ -1265,7 +1386,7 @@ export default function App() {
         onOpenCacheSettings={() => setIsCacheSettingsOpen(true)}
         onOpenSitemap={() => setIsSitemapOpen(true)}
         onOpenErrorLogs={() => setIsErrorLogOpen(true)}
-        onOpenAdminInventory={() => setIsAdminInventoryOpen(true)}
+        onOpenAdminInventory={handleOpenAdminDashboard}
         isAdminAuthenticated={isAdminAuthenticated}
         onOpenSupabaseModal={() => setIsSupabaseModalOpen(true)}
         onOpenFirebaseHosting={() => setIsFirebaseHostingOpen(true)}
@@ -1435,6 +1556,9 @@ export default function App() {
         onDeleteProduct={handleDeleteProduct}
         onResetProducts={handleResetProducts}
         orders={orders}
+        ordersSyncError={ordersSyncError}
+        isRefreshingOrders={isRefreshingOrders}
+        onRefreshOrders={refreshOrdersFromFirestore}
         registeredUsers={allRegisteredUsers}
         onUpdateOrderStatus={handleUpdateOrderStatus}
         onDeleteOrder={handleDeleteOrder}
@@ -1457,7 +1581,7 @@ export default function App() {
         setUserRole={setUserRole}
         onOpenAdminInventory={() => {
           setIsProfileOpen(false);
-          setIsAdminInventoryOpen(true);
+          handleOpenAdminDashboard();
         }}
         onCancelOrder={handleCancelOrder}
         onOpenSupport={handleOpenSupport}

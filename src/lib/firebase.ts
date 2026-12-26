@@ -188,12 +188,12 @@ export async function signInWithGoogle(): Promise<UserProfile | null> {
     const cleanId = `usr-${email.replace(/[^a-zA-Z0-9]/g, '_')}`;
     const userProfile: UserProfile = {
       id: cleanId,
-      name: fbUser.displayName || email.split('@')[0] || 'Student Buyer',
+      name: fbUser.displayName || email.split('@')[0] || '',
       email: email,
       phone: fbUser.phoneNumber || '',
-      collegeName: 'IIT Bombay',
-      department: 'Electronics & Electrical Engg',
-      yearOrRollNo: 'Student',
+      collegeName: '',
+      department: '',
+      yearOrRollNo: '',
       hostelAddress: '',
       isLoggedIn: true,
       emailVerified: fbUser.emailVerified,
@@ -249,12 +249,12 @@ export async function checkAndCompleteEmailSignIn(): Promise<UserProfile | null>
         const cleanId = `usr-${email.toLowerCase().replace(/[^a-zA-Z0-9]/g, '_')}`;
         const userProfile: UserProfile = {
           id: cleanId,
-          name: fbUser.displayName || email.split('@')[0] || 'sai',
+          name: fbUser.displayName || email.split('@')[0] || '',
           email: email.toLowerCase().trim(),
           phone: fbUser.phoneNumber || '',
-          collegeName: 'IIT Bombay',
-          department: 'Electronics & Electrical Engg',
-          yearOrRollNo: 'Student',
+          collegeName: '',
+          department: '',
+          yearOrRollNo: '',
           hostelAddress: '',
           isLoggedIn: true,
           emailVerified: true,
@@ -426,7 +426,36 @@ export function subscribeToUserOrders(email: string, onUpdate: (orders: PlacedOr
   }
 }
 
-export function subscribeToAllOrders(onUpdate: (orders: PlacedOrder[]) => void) {
+export async function fetchAllOrdersFromFirestore(): Promise<{
+  ok: boolean;
+  orders: PlacedOrder[];
+  error?: string;
+}> {
+  try {
+    if (!db) {
+      return { ok: false, orders: [], error: 'Firestore is not initialized.' };
+    }
+    const snap = await getDocs(collection(db, ORDERS_COLLECTION));
+    const list: PlacedOrder[] = [];
+    snap.forEach((docSnap) => {
+      list.push({ ...(docSnap.data() as PlacedOrder), orderId: docSnap.id });
+    });
+    list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+    return { ok: true, orders: list };
+  } catch (err: any) {
+    console.warn('Firestore fetch all orders error:', err);
+    return {
+      ok: false,
+      orders: [],
+      error: err?.code ? `${err.code}: ${err.message}` : err?.message || 'Failed to fetch orders',
+    };
+  }
+}
+
+export function subscribeToAllOrders(
+  onUpdate: (orders: PlacedOrder[]) => void,
+  onError?: (error: string) => void
+) {
   try {
     if (!db) return () => {};
     const colRef = collection(db, ORDERS_COLLECTION);
@@ -440,12 +469,16 @@ export function subscribeToAllOrders(onUpdate: (orders: PlacedOrder[]) => void) 
         list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
         onUpdate(list);
       },
-      (err) => {
+      (err: any) => {
         console.warn('Firestore all orders subscription error:', err);
+        if (onError) {
+          onError(err?.code ? `${err.code}: ${err.message}` : err?.message || 'Orders listener error');
+        }
       }
     );
-  } catch (e) {
+  } catch (e: any) {
     console.warn('Failed to attach all orders listener:', e);
+    if (onError) onError(e?.message || 'Failed to attach orders listener');
     return () => {};
   }
 }

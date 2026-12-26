@@ -4,7 +4,8 @@ import {
   Cpu,
   ArrowRight,
   ShoppingCart,
-  Check,
+  Plus,
+  Minus,
   Radio,
   Gauge,
   Monitor,
@@ -17,7 +18,7 @@ import {
   Compass,
   Calculator,
 } from 'lucide-react';
-import { Product, Project } from '../types';
+import { Product, Project, CartItem } from '../types';
 import { OptimizedImage } from './OptimizedImage';
 import { sendLocalAiMessage, LocalAiChatResponse, LocalAiStatus } from '../lib/localAiApi';
 
@@ -26,6 +27,8 @@ interface StorefrontHeroProps {
   projects: Project[];
   ownedProductIds: Set<string>;
   localAiStatus: LocalAiStatus | null;
+  cartItems?: CartItem[];
+  onUpdateCartQuantity?: (productId: string, newQty: number) => void;
   onOpenLocalAi: (initialPrompt?: string) => void;
   onOpenFinder: () => void;
   onNavigateMarketplace: (category?: string) => void;
@@ -53,6 +56,8 @@ export const StorefrontHero: React.FC<StorefrontHeroProps> = ({
   projects,
   ownedProductIds,
   localAiStatus,
+  cartItems = [],
+  onUpdateCartQuantity,
   onOpenLocalAi,
   onOpenFinder,
   onNavigateMarketplace,
@@ -63,7 +68,9 @@ export const StorefrontHero: React.FC<StorefrontHeroProps> = ({
   const [quickPrompt, setQuickPrompt] = useState('');
   const [quickResult, setQuickResult] = useState<LocalAiChatResponse | null>(null);
   const [isRunningQuick, setIsRunningQuick] = useState(false);
-  const [addedId, setAddedId] = useState<string | null>(null);
+
+  const getCartQty = (productId: string) =>
+    cartItems.find((ci) => ci.product.id === productId)?.quantity || 0;
 
   const inStockCount = products.filter((p) => p.inStock).length;
   const minPrice = products.length > 0 ? Math.min(...products.map((p) => p.price)) : 0;
@@ -94,8 +101,6 @@ export const StorefrontHero: React.FC<StorefrontHeroProps> = ({
 
   const handleFeaturedAdd = (prod: Product) => {
     onAddToCart(prod, 1);
-    setAddedId(prod.id);
-    setTimeout(() => setAddedId(null), 1400);
   };
 
   const ollamaOnline = Boolean(localAiStatus?.ollama.available);
@@ -391,7 +396,7 @@ export const StorefrontHero: React.FC<StorefrontHeroProps> = ({
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {featuredProducts.map((p) => {
-            const isAdded = addedId === p.id;
+            const cartQty = getCartQty(p.id);
             return (
               <div
                 key={p.id}
@@ -421,18 +426,38 @@ export const StorefrontHero: React.FC<StorefrontHeroProps> = ({
                     <span className="text-sm font-mono font-bold text-zinc-900 dark:text-white tabular-nums">
                       ₹{p.price.toLocaleString('en-IN')}
                     </span>
-                    <button
-                      onClick={() => handleFeaturedAdd(p)}
-                      disabled={!p.inStock}
-                      className={`px-2.5 py-1.5 rounded-md text-[11px] font-mono font-semibold flex items-center space-x-1 transition-all cursor-pointer ${
-                        isAdded
-                          ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-300 border border-emerald-500/40'
-                          : 'bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 disabled:opacity-40'
-                      }`}
-                    >
-                      {isAdded ? <Check className="w-3 h-3" /> : <ShoppingCart className="w-3 h-3" />}
-                      <span>{isAdded ? 'Added' : 'Add'}</span>
-                    </button>
+                    {cartQty > 0 && onUpdateCartQuantity ? (
+                      <div className="inline-flex items-center rounded-md bg-zinc-900 dark:bg-amber-400 text-white dark:text-zinc-950 font-mono text-[11px] font-bold overflow-hidden shadow-xs">
+                        <button
+                          type="button"
+                          onClick={() => onUpdateCartQuantity(p.id, cartQty - 1)}
+                          aria-label={`Decrease quantity of ${p.name}`}
+                          className="px-2 py-1.5 hover:bg-zinc-700 dark:hover:bg-amber-300 transition-colors cursor-pointer"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span className="px-2 tabular-nums min-w-[20px] text-center">
+                          {cartQty}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onUpdateCartQuantity(p.id, cartQty + 1)}
+                          aria-label={`Increase quantity of ${p.name}`}
+                          className="px-2 py-1.5 hover:bg-zinc-700 dark:hover:bg-amber-300 transition-colors cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={() => handleFeaturedAdd(p)}
+                        disabled={!p.inStock}
+                        className="px-2.5 py-1.5 rounded-md text-[11px] font-mono font-semibold flex items-center space-x-1 transition-all cursor-pointer bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 disabled:opacity-40"
+                      >
+                        <ShoppingCart className="w-3 h-3" />
+                        <span>Add</span>
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

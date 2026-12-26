@@ -50,10 +50,10 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [successMsg, setSuccessMsg] = useState<string>('');
 
-  // New User Registration details
+  // New User Registration details (no hardcoded defaults)
   const [fullName, setFullName] = useState<string>('');
-  const [collegeName, setCollegeName] = useState<string>('IIT Bombay');
-  const [department, setDepartment] = useState<string>('Electronics & Electrical Engg');
+  const [collegeName, setCollegeName] = useState<string>('');
+  const [department, setDepartment] = useState<string>('');
   const [hostelRoom, setHostelRoom] = useState<string>('');
   const [phoneNumber, setPhoneNumber] = useState<string>('');
 
@@ -208,7 +208,13 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
     setErrorMsg('');
 
     const cleanEmail = email.trim().toLowerCase();
-    const cleanName = fullName.trim() || cleanEmail.split('@')[0] || 'Student Buyer';
+    const cleanName = fullName.trim();
+    const cleanPhone = phoneNumber.trim();
+    const cleanAddress = hostelRoom.trim();
+    if (!cleanName || !cleanPhone || !cleanAddress) {
+      setErrorMsg('Please enter your full name, phone number, and delivery address.');
+      return;
+    }
     const cleanId = `usr-${cleanEmail.replace(/[^a-zA-Z0-9]/g, '_')}`;
 
     setIsLoading(true);
@@ -219,18 +225,18 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
         name: cleanName,
         email: cleanEmail,
         emailVerified: true,
-        phone: phoneNumber.trim() || '',
-        collegeName: collegeName.trim() || 'Campus Lab Member',
-        department: department.trim() || 'Electronics & Electrical Engg',
-        yearOrRollNo: 'Student Member',
-        hostelAddress: hostelRoom.trim() || '',
+        phone: cleanPhone,
+        collegeName: collegeName.trim(),
+        department: department.trim(),
+        yearOrRollNo: '',
+        hostelAddress: cleanAddress,
         isLoggedIn: true,
-        savedAddresses: hostelRoom.trim()
+        savedAddresses: cleanAddress
           ? [
               {
                 id: `addr-${Date.now()}`,
-                label: `Campus Dispatch (${cleanName})`,
-                address: `${hostelRoom.trim()}, ${collegeName.trim()}`,
+                label: 'Primary Address',
+                address: collegeName.trim() ? `${cleanAddress}, ${collegeName.trim()}` : cleanAddress,
                 isDefault: true,
               },
             ]
@@ -584,15 +590,14 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
 
                 <div>
                   <label className="block text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
-                    University / College *
+                    College / Organization (Optional)
                   </label>
                   <div className="relative">
                     <input
                       type="text"
                       value={collegeName}
                       onChange={(e) => setCollegeName(e.target.value)}
-                      placeholder="Enter your college / university"
-                      required
+                      placeholder="Enter college or organization"
                       className="w-full pl-9 pr-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
                     <Building className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -601,14 +606,14 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
 
                 <div>
                   <label className="block text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
-                    Department / Engineering Branch
+                    Department (Optional)
                   </label>
                   <div className="relative">
                     <input
                       type="text"
                       value={department}
                       onChange={(e) => setDepartment(e.target.value)}
-                      placeholder="e.g. Electronics & Electrical Engg"
+                      placeholder="Enter department"
                       className="w-full pl-9 pr-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
                     <GraduationCap className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -617,14 +622,15 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
 
                 <div>
                   <label className="block text-zinc-500 dark:text-zinc-400 uppercase tracking-wider mb-1">
-                    Campus Hostel / Room (For direct hardware dispatch)
+                    Delivery Address *
                   </label>
                   <div className="relative">
                     <input
                       type="text"
                       value={hostelRoom}
                       onChange={(e) => setHostelRoom(e.target.value)}
-                      placeholder="e.g. Hostel 14, Room 204"
+                      placeholder="Enter the address"
+                      required
                       className="w-full pl-9 pr-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-zinc-100 placeholder-neutral-500 focus:outline-none focus:border-neutral-600 transition-colors"
                     />
                     <MapPin className="w-3.5 h-3.5 text-zinc-400 dark:text-zinc-500 absolute left-3 top-1/2 -translate-y-1/2" />

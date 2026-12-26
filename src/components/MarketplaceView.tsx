@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
-import { Product } from '../types';
-import { Search, ShoppingCart, Check, Edit3, Settings2, Heart, ArrowRight, ArrowUpDown, Cpu } from 'lucide-react';
+import { Product, CartItem } from '../types';
+import { Search, ShoppingCart, Plus, Minus, Edit3, Settings2, Heart, ArrowRight, ArrowUpDown, Cpu } from 'lucide-react';
 import { ComponentExplainerModal } from './ComponentExplainerModal';
 import { OptimizedImage } from './OptimizedImage';
 import { ImageChangeModal } from './ImageChangeModal';
 
 interface MarketplaceViewProps {
   products: Product[];
+  cartItems?: CartItem[];
+  onUpdateCartQuantity?: (productId: string, newQty: number) => void;
   onAddToCart: (product: Product) => void;
   userRole?: 'student' | 'owner';
   onOpenAdminModal?: () => void;
@@ -21,6 +23,8 @@ interface MarketplaceViewProps {
 
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   products,
+  cartItems = [],
+  onUpdateCartQuantity,
   onAddToCart,
   userRole = 'student',
   onOpenAdminModal,
@@ -37,7 +41,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [sortBy, setSortBy] = useState<'featured' | 'price-asc' | 'price-desc' | 'stock'>('featured');
   const [inStockOnly, setInStockOnly] = useState<boolean>(false);
   const [selectedProductForGuide, setSelectedProductForGuide] = useState<Product | null>(null);
-  const [addedIds, setAddedIds] = useState<Set<string>>(new Set());
+
+  const getCartQty = (productId: string) =>
+    cartItems.find((ci) => ci.product.id === productId)?.quantity || 0;
 
   // Sync external category jumps from Hero
   useEffect(() => {
@@ -73,14 +79,6 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
   const handleAdd = (product: Product) => {
     onAddToCart(product);
-    setAddedIds((prev) => new Set(prev).add(product.id));
-    setTimeout(() => {
-      setAddedIds((prev) => {
-        const next = new Set(prev);
-        next.delete(product.id);
-        return next;
-      });
-    }, 1500);
   };
 
   const handleSaveInlinePrice = (productId: string) => {
@@ -219,7 +217,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         /* Component Grid */
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
           {filteredProducts.map((p) => {
-            const isAdded = addedIds.has(p.id);
+            const cartQty = getCartQty(p.id);
             const isEditingPrice = editingPriceId === p.id;
 
             return (
@@ -335,31 +333,46 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </button>
                   </div>
 
-                  <button
-                    onClick={() => handleAdd(p)}
-                    disabled={!p.inStock}
-                    className={`w-full py-2 px-3 rounded-lg font-mono font-semibold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer ${
-                      !p.inStock
-                        ? 'bg-zinc-100 dark:bg-zinc-900 text-zinc-400 dark:text-zinc-600 border border-zinc-200 dark:border-zinc-800 cursor-not-allowed'
-                        : isAdded
-                        ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/40'
-                        : 'bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 active:scale-[0.98]'
-                    }`}
-                  >
-                    {!p.inStock ? (
-                      <span>Out of Stock</span>
-                    ) : isAdded ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Added to Lab Cart</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShoppingCart className="w-3.5 h-3.5" />
-                        <span>Add to Cart</span>
-                      </>
-                    )}
-                  </button>
+                  {cartQty > 0 && onUpdateCartQuantity ? (
+                    <div className="w-full py-1 px-1.5 rounded-lg bg-zinc-900 dark:bg-amber-400 text-white dark:text-zinc-950 font-mono font-bold text-xs flex items-center justify-between">
+                      <button
+                        type="button"
+                        onClick={() => onUpdateCartQuantity(p.id, cartQty - 1)}
+                        aria-label={`Decrease quantity of ${p.name}`}
+                        className="w-8 h-7 rounded-md flex items-center justify-center hover:bg-zinc-700 dark:hover:bg-amber-300 transition-colors cursor-pointer"
+                      >
+                        <Minus className="w-3.5 h-3.5" />
+                      </button>
+                      <span className="tabular-nums">{cartQty} in cart</span>
+                      <button
+                        type="button"
+                        onClick={() => onUpdateCartQuantity(p.id, cartQty + 1)}
+                        aria-label={`Increase quantity of ${p.name}`}
+                        className="w-8 h-7 rounded-md flex items-center justify-center hover:bg-zinc-700 dark:hover:bg-amber-300 transition-colors cursor-pointer"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      onClick={() => handleAdd(p)}
+                      disabled={!p.inStock}
+                      className={`w-full py-2 px-3 rounded-lg font-mono font-semibold text-xs flex items-center justify-center space-x-2 transition-all cursor-pointer ${
+                        !p.inStock
+                          ? 'bg-zinc-100 dark:bg-zinc-900 text-zinc-400 dark:text-zinc-600 border border-zinc-200 dark:border-zinc-800 cursor-not-allowed'
+                          : 'bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 active:scale-[0.98]'
+                      }`}
+                    >
+                      {!p.inStock ? (
+                        <span>Out of Stock</span>
+                      ) : (
+                        <>
+                          <ShoppingCart className="w-3.5 h-3.5" />
+                          <span>Add to Cart</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                 </div>
               </div>
             );

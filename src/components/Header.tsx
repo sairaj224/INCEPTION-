@@ -427,7 +427,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                   {/* Secondary Actions */}
                   <div className="p-1.5 border-t border-zinc-200 dark:border-zinc-800 space-y-0.5">
-                    {isAdminAuthenticated ? (
+                    {isAdminAuthenticated && (
                       <button
                         onClick={() => {
                           onOpenAdminInventory();
@@ -440,20 +440,6 @@ export const Header: React.FC<HeaderProps> = ({
                           <span>Admin Dashboard</span>
                         </div>
                         <ChevronRight className="w-3.5 h-3.5" />
-                      </button>
-                    ) : (
-                      <button
-                        onClick={() => {
-                          if (onOpenAdminLogin) onOpenAdminLogin('Sign in with store admin credentials.');
-                          setIsMenuOpen(false);
-                        }}
-                        className="w-full flex items-center justify-between px-2.5 py-2 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800/80 text-zinc-600 dark:text-zinc-400 transition-colors text-xs font-medium cursor-pointer"
-                      >
-                        <div className="flex items-center space-x-2.5">
-                          <ShieldAlert className="w-4 h-4" />
-                          <span>Store Admin</span>
-                        </div>
-                        <ChevronRight className="w-3.5 h-3.5 text-zinc-400" />
                       </button>
                     )}
 

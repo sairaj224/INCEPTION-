@@ -18,6 +18,8 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenLegalTerms,
   onOpenLegalPrivacy,
   onOpenCookieSettings,
+  onOpenAdminInventory,
+  isAdminAuthenticated = false,
 }) => {
   return (
     <footer className="mt-16 bg-zinc-100/80 dark:bg-[#08090c] border-t border-zinc-200 dark:border-zinc-800/80 text-zinc-600 dark:text-zinc-400 text-xs py-8 px-4 sm:px-6 transition-colors">
@@ -32,7 +34,7 @@ export const Footer: React.FC<FooterProps> = ({
 
         {/* Clean minimal links & copyright */}
         <div className="flex flex-col sm:items-end gap-2">
-          <div className="flex items-center gap-5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
+          <div className="flex flex-wrap items-center gap-5 text-xs font-medium text-zinc-600 dark:text-zinc-400">
             <button
               onClick={onOpenLegalTerms}
               className="hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
@@ -51,6 +53,14 @@ export const Footer: React.FC<FooterProps> = ({
             >
               Cookies
             </button>
+            {onOpenAdminInventory && (
+              <button
+                onClick={onOpenAdminInventory}
+                className="hover:text-zinc-900 dark:hover:text-white transition-colors cursor-pointer"
+              >
+                {isAdminAuthenticated ? 'Seller Dashboard' : 'Seller Login'}
+              </button>
+            )}
           </div>
           <p className="text-[11px] text-zinc-500 font-mono">
             © {new Date().getFullYear()} Inception Labs. All rights reserved.

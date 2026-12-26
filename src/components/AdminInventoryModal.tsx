@@ -68,6 +68,9 @@ interface AdminInventoryModalProps {
   onDeleteProduct: (prodId: string) => void;
   onResetProducts: () => void;
   orders: PlacedOrder[];
+  ordersSyncError?: string | null;
+  isRefreshingOrders?: boolean;
+  onRefreshOrders?: () => void;
   registeredUsers?: UserProfile[];
   onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus, notes?: string) => void;
   onDeleteOrder: (orderId: string) => void;
@@ -222,6 +225,9 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   onDeleteProduct,
   onResetProducts,
   orders = [],
+  ordersSyncError = null,
+  isRefreshingOrders = false,
+  onRefreshOrders,
   registeredUsers = [],
   onUpdateOrderStatus,
   onDeleteOrder,
@@ -351,8 +357,9 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const [newDesc, setNewDesc] = useState<string>('');
   const [newImage, setNewImage] = useState<string>('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80');
 
-  // Search & Filters
+  // Search & Filters (orders search kept independent so product searches never hide orders)
   const [searchFilter, setSearchFilter] = useState<string>('');
+  const [orderSearchFilter, setOrderSearchFilter] = useState<string>('');
   const [stockFilter, setStockFilter] = useState<'all' | 'low' | 'out' | 'instock'>('all');
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('All');
   const [reviewStatusFilter, setReviewStatusFilter] = useState<'All' | 'Pending' | 'Approved' | 'Rejected'>('All');
@@ -411,24 +418,24 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   }>();
 
   orders.forEach((o) => {
-    const key = o.buyer.phone || o.buyer.email || o.buyer.name;
+    const key = o.buyer?.phone || o.buyer?.email || o.buyer?.name || o.userEmail || o.orderId;
     const existing = customerMap.get(key);
     if (existing) {
       existing.totalOrders += 1;
-      if (o.status !== 'Cancelled') existing.totalSpent += o.grandTotal;
+      if (o.status !== 'Cancelled') existing.totalSpent += o.grandTotal || 0;
       if (new Date(o.createdAt) > new Date(existing.lastOrderDate)) {
         existing.lastOrderDate = o.createdAt;
       }
     } else {
       customerMap.set(key, {
-        name: o.buyer.name,
-        email: o.buyer.email,
-        phone: o.buyer.phone,
-        collegeName: o.buyer.collegeName,
-        department: o.buyer.department,
+        name: o.buyer?.name || o.userEmail || 'Buyer',
+        email: o.buyer?.email || o.userEmail || '',
+        phone: o.buyer?.phone || '',
+        collegeName: o.buyer?.collegeName || '',
+        department: o.buyer?.department || '',
         totalOrders: 1,
-        totalSpent: o.status !== 'Cancelled' ? o.grandTotal : 0,
-        lastOrderDate: o.createdAt,
+        totalSpent: o.status !== 'Cancelled' ? (o.grandTotal || 0) : 0,
+        lastOrderDate: o.createdAt || new Date().toISOString(),
       });
     }
   });
@@ -734,14 +741,14 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
   const filteredOrders = orders.filter((o) => {
     if (orderStatusFilter !== 'All' && o.status !== orderStatusFilter) return false;
-    const q = (searchFilter || '').toLowerCase();
+    const q = (orderSearchFilter || '').trim().toLowerCase();
     if (!q) return true;
     return (
       (o.orderId || '').toLowerCase().includes(q) ||
       (o.buyer?.name || '').toLowerCase().includes(q) ||
       (o.buyer?.phone || '').toLowerCase().includes(q) ||
       (o.buyer?.collegeName || '').toLowerCase().includes(q) ||
-      (o.buyer?.email || '').toLowerCase().includes(q)
+      (o.buyer?.email || o.userEmail || '').toLowerCase().includes(q)
     );
   });
 
@@ -756,218 +763,257 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     );
   });
 
+  const pendingOrdersCount = orders.filter((o) => o.status === 'Pending Confirmation').length;
+  const stockAlertsCount = lowStockProducts.length + outOfStockProducts.length;
+
+  const navGroups: {
+    label: string;
+    items: {
+      id: typeof activeTab;
+      label: string;
+      icon: React.FC<{ className?: string }>;
+      count?: number;
+      badge?: number;
+      badgeTone?: 'amber' | 'rose';
+    }[];
+  }[] = [
+    {
+      label: 'Overview',
+      items: [{ id: 'overview', label: 'Dashboard', icon: BarChart2 }],
+    },
+    {
+      label: 'Sales & Orders',
+      items: [
+        {
+          id: 'orders',
+          label: 'Orders',
+          icon: ShoppingBag,
+          count: orders.length,
+          badge: pendingOrdersCount > 0 ? pendingOrdersCount : undefined,
+          badgeTone: 'amber',
+        },
+        { id: 'customers', label: 'Customers', icon: Users, count: customersList.length },
+        {
+          id: 'returns',
+          label: 'Returns & Refunds',
+          icon: RotateCcw,
+          badge: returnOrdersList.length > 0 ? returnOrdersList.length : undefined,
+          badgeTone: 'rose',
+        },
+      ],
+    },
+    {
+      label: 'Catalog & Stock',
+      items: [
+        { id: 'products', label: 'Products', icon: Package, count: products.length },
+        {
+          id: 'inventory',
+          label: 'Inventory',
+          icon: Sliders,
+          badge: stockAlertsCount > 0 ? stockAlertsCount : undefined,
+          badgeTone: 'amber',
+        },
+        { id: 'categories', label: 'Categories', icon: Layers, count: categories.length },
+        { id: 'project_ideas', label: 'Project Ideas', icon: Sparkles, count: projects.length },
+      ],
+    },
+    {
+      label: 'Marketing',
+      items: [
+        { id: 'coupons', label: 'Coupons', icon: Tag, count: coupons.length },
+        { id: 'banners', label: 'Promo Banners', icon: Megaphone, count: banners.length },
+        { id: 'reviews', label: 'Reviews', icon: Star, count: reviews.length },
+      ],
+    },
+  ];
+
+  const activeNavMeta: Record<typeof activeTab, { title: string; subtitle: string }> = {
+    overview: { title: 'Dashboard Overview', subtitle: 'Sales metrics, pending orders, and low-stock alerts.' },
+    orders: { title: 'Orders', subtitle: 'Confirm, dispatch, and track customer orders.' },
+    customers: { title: 'Customers', subtitle: 'Registered buyers and order history.' },
+    returns: { title: 'Returns & Refunds', subtitle: 'Manage return and replacement requests.' },
+    products: { title: 'Catalog Products', subtitle: 'Add, edit, or update product pricing and specs.' },
+    inventory: { title: 'Stock & Inventory', subtitle: 'Monitor stock levels and restock items.' },
+    categories: { title: 'Categories', subtitle: 'Organize products into categories and subcategories.' },
+    project_ideas: { title: 'Project Ideas', subtitle: 'Manage step-by-step project kits and BOMs.' },
+    coupons: { title: 'Coupons', subtitle: 'Create and toggle checkout discount codes.' },
+    banners: { title: 'Promo Banners', subtitle: 'Configure storefront promotional banners.' },
+    reviews: { title: 'Reviews', subtitle: 'Moderate customer reviews and ratings.' },
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-hidden animate-fadeIn">
-      <div className="relative w-full max-w-6xl max-h-[92vh] bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden my-auto text-slate-100 flex flex-col">
-        
-        {/* Top Header Bar */}
-        <div className="flex-shrink-0 flex items-center justify-between p-4 sm:p-5 border-b border-slate-800 bg-slate-950/90 text-white sticky top-0 z-20">
-          <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-xl bg-amber-500/20 text-amber-400 border border-amber-500/30">
-              <ShieldCheck className="w-6 h-6" />
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/60 dark:bg-black/75 backdrop-blur-md overflow-hidden animate-fadeIn">
+      <div className="relative w-full h-full sm:h-[92vh] sm:max-w-[1440px] bg-white dark:bg-[#0e1118] sm:border border-zinc-200 dark:border-zinc-800 sm:rounded-2xl shadow-2xl overflow-hidden text-zinc-900 dark:text-zinc-100 flex">
+        {/* Left Navigation Sidebar (Desktop) */}
+        <aside className="hidden lg:flex flex-col w-60 shrink-0 border-r border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10]">
+          {/* Sidebar Brand */}
+          <div className="px-4 py-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center space-x-2.5">
+            <div className="w-9 h-9 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center space-x-2">
-                <h2 className="text-lg font-extrabold text-white tracking-tight">Store Owner & Admin Dashboard</h2>
-                <span className="px-2 py-0.5 text-[10px] font-extrabold bg-amber-400 text-slate-950 rounded uppercase shadow-xs">
-                  Owner Active
-                </span>
-              </div>
-              <p className="text-xs text-slate-400 mt-0.5">
-                Full sales metrics, inventory, category structure, coupons, promo banners & orders dispatch.
-              </p>
+            <div className="min-w-0">
+              <h2 className="text-sm font-bold text-zinc-900 dark:text-white truncate">Seller Console</h2>
+              <span className="text-[10px] font-mono uppercase tracking-wider text-amber-600 dark:text-amber-400 font-semibold">
+                Inception Store
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center space-x-2">
+          {/* Grouped Navigation */}
+          <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+            {navGroups.map((group) => (
+              <div key={group.label} className="space-y-1">
+                <p className="px-2.5 text-[10px] font-mono font-semibold uppercase tracking-wider text-zinc-400 dark:text-zinc-500">
+                  {group.label}
+                </p>
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`w-full flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                        isActive
+                          ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 font-semibold shadow-xs'
+                          : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-white'
+                      }`}
+                    >
+                      <span className="flex items-center space-x-2.5 min-w-0">
+                        <Icon className="w-4 h-4 shrink-0" />
+                        <span className="truncate">{item.label}</span>
+                      </span>
+                      {item.badge !== undefined ? (
+                        <span
+                          className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono font-bold tabular-nums ${
+                            isActive
+                              ? 'bg-white/20 text-white dark:bg-zinc-950/20 dark:text-zinc-950'
+                              : item.badgeTone === 'rose'
+                              ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                              : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      ) : item.count !== undefined ? (
+                        <span
+                          className={`text-[10px] font-mono tabular-nums ${
+                            isActive ? 'text-white/75 dark:text-zinc-950/70' : 'text-zinc-400 dark:text-zinc-500'
+                          }`}
+                        >
+                          {item.count}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </nav>
+
+          {/* Sidebar Footer Utility Actions */}
+          <div className="p-3 border-t border-zinc-200 dark:border-zinc-800 space-y-1.5">
             <button
+              type="button"
               onClick={() => {
                 if (window.confirm('Reset catalog products & prices to default starter items?')) {
                   onResetProducts();
                 }
               }}
-              className="px-3 py-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 border border-slate-800 hover:border-slate-700 transition-all text-xs font-semibold flex items-center space-x-1"
-              title="Reset Catalog to Defaults"
+              className="w-full px-2.5 py-2 rounded-lg text-xs font-medium text-zinc-600 dark:text-zinc-400 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-white flex items-center space-x-2 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Reset Defaults</span>
+              <span>Reset Catalog</span>
             </button>
 
             {onAdminLogout && (
               <button
+                type="button"
                 onClick={() => {
                   onAdminLogout();
                   onClose();
                 }}
-                className="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 transition-all text-xs font-bold flex items-center space-x-1"
-                title="Log Out of Admin Portal"
+                className="w-full px-2.5 py-2 rounded-lg text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 flex items-center space-x-2 transition-colors cursor-pointer"
               >
                 <ShieldAlert className="w-3.5 h-3.5" />
-                <span className="hidden sm:inline">Log Out Admin</span>
+                <span>Log Out Admin</span>
               </button>
             )}
-
-            <button
-              onClick={onClose}
-              className="p-2 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all"
-            >
-              <X className="w-5 h-5" />
-            </button>
           </div>
-        </div>
+        </aside>
 
-        {/* Tab Navigation Menu Bar */}
-        <div className="flex-shrink-0 bg-slate-950/60 border-b border-slate-800 px-4 pt-2 overflow-x-auto no-scrollbar flex items-center space-x-1 text-xs">
-          <button
-            onClick={() => setActiveTab('overview')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'overview'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <BarChart2 className="w-4 h-4" />
-            <span>Dashboard Overview</span>
-          </button>
+        {/* Right Main Content Column */}
+        <div className="flex-1 flex flex-col min-w-0 min-h-0">
+          {/* Clean Top Section Header */}
+          <div className="flex-shrink-0 flex items-center justify-between gap-3 px-4 sm:px-6 py-3.5 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0e1118]">
+            <div className="flex items-center space-x-3 min-w-0">
+              <div className="lg:hidden p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 shrink-0">
+                <ShieldCheck className="w-5 h-5" />
+              </div>
+              <div className="min-w-0">
+                <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white tracking-tight truncate">
+                  {activeNavMeta[activeTab].title}
+                </h2>
+                <p className="text-[11px] sm:text-xs text-zinc-500 dark:text-zinc-400 truncate">
+                  {activeNavMeta[activeTab].subtitle}
+                </p>
+              </div>
+            </div>
 
-          <button
-            onClick={() => setActiveTab('products')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'products'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <Package className="w-4 h-4" />
-            <span>Catalog Products ({products.length})</span>
-          </button>
+            <div className="flex items-center space-x-2 shrink-0">
+              {onAdminLogout && (
+                <button
+                  onClick={() => {
+                    onAdminLogout();
+                    onClose();
+                  }}
+                  className="lg:hidden px-2.5 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30 text-xs font-semibold flex items-center space-x-1 cursor-pointer"
+                  title="Log Out of Admin Portal"
+                >
+                  <ShieldAlert className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Log Out</span>
+                </button>
+              )}
 
-          <button
-            onClick={() => setActiveTab('project_ideas')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'project_ideas'
-                ? 'border-amber-500 text-amber-400 bg-amber-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <Sparkles className="w-4 h-4 text-amber-400" />
-            <span>Project Ideas ({projects.length})</span>
-          </button>
+              <button
+                onClick={onClose}
+                className="px-2.5 py-1.5 rounded-lg text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 transition-colors text-xs font-semibold flex items-center space-x-1 cursor-pointer"
+                title="Close Seller Console"
+              >
+                <X className="w-4 h-4" />
+                <span className="hidden sm:inline">Close</span>
+              </button>
+            </div>
+          </div>
 
-          <button
-            onClick={() => setActiveTab('inventory')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'inventory'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <Sliders className="w-4 h-4" />
-            <span>Stock & Inventory</span>
-            {(lowStockProducts.length > 0 || outOfStockProducts.length > 0) && (
-              <span className="ml-1 px-1.5 py-0.2 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-full text-[10px]">
-                {lowStockProducts.length + outOfStockProducts.length}
-              </span>
-            )}
-          </button>
+          {/* Mobile / Tablet Navigation Bar (< lg) */}
+          <div className="lg:hidden flex-shrink-0 px-4 py-2.5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] flex items-center gap-2">
+            <label htmlFor="admin-mobile-nav" className="text-[10px] font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400 shrink-0">
+              Section
+            </label>
+            <select
+              id="admin-mobile-nav"
+              value={activeTab}
+              onChange={(e) => setActiveTab(e.target.value as typeof activeTab)}
+              className="flex-1 px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs font-semibold text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
+            >
+              {navGroups.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.items.map((item) => (
+                    <option key={item.id} value={item.id}>
+                      {item.label}
+                      {item.count !== undefined ? ` (${item.count})` : ''}
+                      {item.badge !== undefined ? ` [${item.badge}]` : ''}
+                    </option>
+                  ))}
+                </optgroup>
+              ))}
+            </select>
+          </div>
 
-          <button
-            onClick={() => setActiveTab('categories')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'categories'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <Layers className="w-4 h-4" />
-            <span>Categories</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('orders')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'orders'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <ShoppingBag className="w-4 h-4" />
-            <span>Orders ({orders.length})</span>
-            {orders.filter((o) => o.status === 'Pending Confirmation').length > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 bg-blue-500 text-white rounded-full text-[10px] font-extrabold">
-                {orders.filter((o) => o.status === 'Pending Confirmation').length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('customers')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'customers'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            <span>Customers ({customersList.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('returns')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'returns'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <RotateCcw className="w-4 h-4" />
-            <span>Returns & Refunds</span>
-            {returnOrdersList.length > 0 && (
-              <span className="ml-1 px-1.5 py-0.2 bg-rose-500/20 text-rose-300 border border-rose-500/30 rounded-full text-[10px]">
-                {returnOrdersList.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            onClick={() => setActiveTab('coupons')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'coupons'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <Tag className="w-4 h-4" />
-            <span>Coupons ({coupons.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('banners')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'banners'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <Megaphone className="w-4 h-4" />
-            <span>Promo Banners ({banners.length})</span>
-          </button>
-
-          <button
-            onClick={() => setActiveTab('reviews')}
-            className={`py-2.5 px-3.5 font-bold border-b-2 transition-all flex items-center space-x-1.5 whitespace-nowrap ${
-              activeTab === 'reviews'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
-            }`}
-          >
-            <Star className="w-4 h-4" />
-            <span>Reviews ({reviews.length})</span>
-          </button>
-        </div>
-
-        {/* Scrollable Dashboard Body */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
+          {/* Scrollable Dashboard Body */}
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-6">
           
           {/* ==================== TAB 1: OVERVIEW DASHBOARD ==================== */}
           {activeTab === 'overview' && (
@@ -975,55 +1021,55 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               {/* Executive Stat KPI Cards */}
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 {/* Total Revenue KPI */}
-                <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex items-center justify-between shadow-lg">
+                <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex items-center justify-between shadow-lg">
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Sales Revenue</p>
-                    <p className="text-2xl font-extrabold text-emerald-400">₹{totalRevenue.toLocaleString('en-IN')}</p>
-                    <p className="text-[11px] text-emerald-400/80 flex items-center font-medium">
+                    <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Total Sales Revenue</p>
+                    <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400">₹{totalRevenue.toLocaleString('en-IN')}</p>
+                    <p className="text-[11px] text-emerald-600 dark:text-emerald-400/80 flex items-center font-medium">
                       <TrendingUp className="w-3.5 h-3.5 mr-1" />
                       <span>{completedOrders.length} completed sales</span>
                     </p>
                   </div>
-                  <div className="p-3 bg-emerald-500/10 text-emerald-400 rounded-2xl border border-emerald-500/20">
+                  <div className="p-3 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 rounded-2xl border border-emerald-500/20">
                     <DollarSign className="w-7 h-7" />
                   </div>
                 </div>
 
                 {/* Total Orders KPI */}
-                <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex items-center justify-between shadow-lg">
+                <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex items-center justify-between shadow-lg">
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Orders Placed</p>
-                    <p className="text-2xl font-extrabold text-white">{totalOrdersCount}</p>
-                    <p className="text-[11px] text-blue-400 font-medium flex items-center">
+                    <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Total Orders Placed</p>
+                    <p className="text-2xl font-extrabold text-zinc-900 dark:text-white">{totalOrdersCount}</p>
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400 font-medium flex items-center">
                       <ShoppingBag className="w-3.5 h-3.5 mr-1" />
                       <span>{orders.filter((o) => o.status === 'Pending Confirmation').length} pending approval</span>
                     </p>
                   </div>
-                  <div className="p-3 bg-blue-500/10 text-blue-400 rounded-2xl border border-blue-500/20">
+                  <div className="p-3 bg-amber-500/10 text-amber-600 dark:text-amber-400 rounded-2xl border border-amber-500/20">
                     <ShoppingBag className="w-7 h-7" />
                   </div>
                 </div>
 
                 {/* Average Order Value KPI */}
-                <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex items-center justify-between shadow-lg">
+                <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex items-center justify-between shadow-lg">
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Avg Order Value (AOV)</p>
-                    <p className="text-2xl font-extrabold text-cyan-400">₹{averageOrderValue.toLocaleString('en-IN')}</p>
-                    <p className="text-[11px] text-cyan-400/80 font-medium">Per completed transaction</p>
+                    <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Avg Order Value (AOV)</p>
+                    <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-400">₹{averageOrderValue.toLocaleString('en-IN')}</p>
+                    <p className="text-[11px] text-amber-600 dark:text-amber-400/80 font-medium">Per completed transaction</p>
                   </div>
-                  <div className="p-3 bg-cyan-500/10 text-cyan-400 rounded-2xl border border-cyan-500/20">
+                  <div className="p-3 bg-cyan-500/10 text-amber-600 dark:text-amber-400 rounded-2xl border border-cyan-500/20">
                     <BarChart2 className="w-7 h-7" />
                   </div>
                 </div>
 
                 {/* Total Customers KPI */}
-                <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 flex items-center justify-between shadow-lg">
+                <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex items-center justify-between shadow-lg">
                   <div className="space-y-1">
-                    <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Total Campus Buyers</p>
-                    <p className="text-2xl font-extrabold text-purple-400">{customersList.length}</p>
-                    <p className="text-[11px] text-purple-400/80 font-medium">Unique student accounts</p>
+                    <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Total Campus Buyers</p>
+                    <p className="text-2xl font-extrabold text-purple-600 dark:text-purple-400">{customersList.length}</p>
+                    <p className="text-[11px] text-purple-600 dark:text-purple-400/80 font-medium">Unique student accounts</p>
                   </div>
-                  <div className="p-3 bg-purple-500/10 text-purple-400 rounded-2xl border border-purple-500/20">
+                  <div className="p-3 bg-purple-500/10 text-purple-600 dark:text-purple-400 rounded-2xl border border-purple-500/20">
                     <Users className="w-7 h-7" />
                   </div>
                 </div>
@@ -1033,26 +1079,26 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               {(lowStockProducts.length > 0 || outOfStockProducts.length > 0 || orders.filter((o) => o.status === 'Pending Confirmation').length > 0) && (
                 <div className="p-4 bg-amber-500/10 border border-amber-500/30 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-amber-200">
                   <div className="flex items-center space-x-3">
-                    <AlertTriangle className="w-6 h-6 text-amber-400 shrink-0" />
+                    <AlertTriangle className="w-6 h-6 text-amber-600 dark:text-amber-400 shrink-0" />
                     <div className="text-xs space-y-0.5">
-                      <p className="font-extrabold text-white text-sm">Store Administrative Attention Needed</p>
+                      <p className="font-extrabold text-zinc-900 dark:text-white text-sm">Store Administrative Attention Needed</p>
                       <p>
-                        You have <span className="font-bold text-amber-300">{orders.filter((o) => o.status === 'Pending Confirmation').length} pending orders</span> awaiting confirmation,{' '}
-                        <span className="font-bold text-amber-300">{lowStockProducts.length} low-stock items</span>, and{' '}
-                        <span className="font-bold text-rose-300">{outOfStockProducts.length} out-of-stock items</span>.
+                        You have <span className="font-bold text-amber-700 dark:text-amber-300">{orders.filter((o) => o.status === 'Pending Confirmation').length} pending orders</span> awaiting confirmation,{' '}
+                        <span className="font-bold text-amber-700 dark:text-amber-300">{lowStockProducts.length} low-stock items</span>, and{' '}
+                        <span className="font-bold text-rose-700 dark:text-rose-300">{outOfStockProducts.length} out-of-stock items</span>.
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center space-x-2">
                     <button
                       onClick={() => setActiveTab('orders')}
-                      className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition-all"
+                      className="px-3 py-1.5 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-xs rounded-xl transition-all"
                     >
                       Process Orders
                     </button>
                     <button
                       onClick={() => setActiveTab('inventory')}
-                      className="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-700 transition-all"
+                      className="px-3 py-1.5 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 transition-all"
                     >
                       Restock Items
                     </button>
@@ -1063,13 +1109,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               {/* Category Sales Breakdown & Store Performance Metrics */}
               <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 {/* Visual Category Distribution */}
-                <div className="lg:col-span-2 bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 space-y-4">
+                <div className="lg:col-span-2 bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-                      <Layers className="w-4 h-4 text-blue-400" />
+                    <h3 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center space-x-2">
+                      <Layers className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                       <span>Catalog Distribution by Category</span>
                     </h3>
-                    <span className="text-xs text-slate-400">{products.length} total items</span>
+                    <span className="text-xs text-zinc-500 dark:text-zinc-400">{products.length} total items</span>
                   </div>
 
                   <div className="space-y-3 pt-2">
@@ -1080,12 +1126,12 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                       return (
                         <div key={cat.id} className="space-y-1">
                           <div className="flex items-center justify-between text-xs font-semibold">
-                            <span className="text-slate-200">{cat.name}</span>
-                            <span className="text-slate-400">{count} products ({percent}%)</span>
+                            <span className="text-zinc-800 dark:text-zinc-200">{cat.name}</span>
+                            <span className="text-zinc-500 dark:text-zinc-400">{count} products ({percent}%)</span>
                           </div>
-                          <div className="w-full bg-slate-900 rounded-full h-2.5 overflow-hidden border border-slate-800">
+                          <div className="w-full bg-white dark:bg-[#0e1118] rounded-full h-2.5 overflow-hidden border border-zinc-200 dark:border-zinc-800">
                             <div
-                              className="bg-gradient-to-r from-blue-500 to-indigo-500 h-full rounded-full transition-all duration-500"
+                              className="bg-gradient-to-r from-amber-500 to-emerald-500 h-full rounded-full transition-all duration-500"
                               style={{ width: `${Math.max(5, percent)}%` }}
                             />
                           </div>
@@ -1096,44 +1142,44 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                 </div>
 
                 {/* Quick Store Operations Widget */}
-                <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
+                <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 flex flex-col justify-between">
                   <div>
-                    <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-                      <Sliders className="w-4 h-4 text-cyan-400" />
+                    <h3 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center space-x-2">
+                      <Sliders className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                       <span>Store Status Quick Control</span>
                     </h3>
-                    <p className="text-xs text-slate-400 mt-1">
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
                       Manage global settings, quick coupons, and active sales banners.
                     </p>
                   </div>
 
                   <div className="space-y-3 my-2 text-xs">
-                    <div className="flex items-center justify-between p-2.5 bg-slate-900 rounded-xl border border-slate-700/60">
-                      <span className="text-slate-300 font-medium">Active Coupons:</span>
-                      <span className="font-extrabold text-emerald-400">{coupons.filter((c) => c.isActive).length} active</span>
+                    <div className="flex items-center justify-between p-2.5 bg-white dark:bg-[#0e1118] rounded-xl border border-zinc-200 dark:border-zinc-800">
+                      <span className="text-zinc-600 dark:text-zinc-300 font-medium">Active Coupons:</span>
+                      <span className="font-extrabold text-emerald-600 dark:text-emerald-400">{coupons.filter((c) => c.isActive).length} active</span>
                     </div>
 
-                    <div className="flex items-center justify-between p-2.5 bg-slate-900 rounded-xl border border-slate-700/60">
-                      <span className="text-slate-300 font-medium">Promo Banners:</span>
-                      <span className="font-extrabold text-blue-400">{banners.filter((b) => b.isActive).length} live</span>
+                    <div className="flex items-center justify-between p-2.5 bg-white dark:bg-[#0e1118] rounded-xl border border-zinc-200 dark:border-zinc-800">
+                      <span className="text-zinc-600 dark:text-zinc-300 font-medium">Promo Banners:</span>
+                      <span className="font-extrabold text-amber-600 dark:text-amber-400">{banners.filter((b) => b.isActive).length} live</span>
                     </div>
 
-                    <div className="flex items-center justify-between p-2.5 bg-slate-900 rounded-xl border border-slate-700/60">
-                      <span className="text-slate-300 font-medium">Pending Reviews:</span>
-                      <span className="font-extrabold text-amber-400">{reviews.filter((r) => r.status === 'Pending').length} pending</span>
+                    <div className="flex items-center justify-between p-2.5 bg-white dark:bg-[#0e1118] rounded-xl border border-zinc-200 dark:border-zinc-800">
+                      <span className="text-zinc-600 dark:text-zinc-300 font-medium">Pending Reviews:</span>
+                      <span className="font-extrabold text-amber-600 dark:text-amber-400">{reviews.filter((r) => r.status === 'Pending').length} pending</span>
                     </div>
                   </div>
 
-                  <div className="pt-2 border-t border-slate-700/60 flex items-center space-x-2">
+                  <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 flex items-center space-x-2">
                     <button
                       onClick={() => setActiveTab('coupons')}
-                      className="flex-1 py-2 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl transition-all text-center"
+                      className="flex-1 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold text-xs rounded-xl transition-all text-center"
                     >
                       Manage Coupons
                     </button>
                     <button
                       onClick={() => setActiveTab('banners')}
-                      className="flex-1 py-2 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-xs rounded-xl transition-all text-center"
+                      className="flex-1 py-2 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-bold text-xs rounded-xl transition-all text-center"
                     >
                       Edit Banners
                     </button>
@@ -1142,15 +1188,15 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               </div>
 
               {/* Recent Orders Stream */}
-              <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-5 space-y-4">
+              <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-                    <ShoppingBag className="w-4 h-4 text-emerald-400" />
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center space-x-2">
+                    <ShoppingBag className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                     <span>Recent Student Order Activity</span>
                   </h3>
                   <button
                     onClick={() => setActiveTab('orders')}
-                    className="text-xs text-blue-400 hover:underline font-bold flex items-center space-x-1"
+                    className="text-xs text-amber-600 dark:text-amber-400 hover:underline font-bold flex items-center space-x-1"
                   >
                     <span>View All Orders ({orders.length})</span>
                     <ChevronRight className="w-3 h-3" />
@@ -1158,30 +1204,30 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                 </div>
 
                 {orders.length === 0 ? (
-                  <p className="text-xs text-slate-400 py-4 text-center">No student orders placed yet.</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 py-4 text-center">No student orders placed yet.</p>
                 ) : (
-                  <div className="divide-y divide-slate-700/60">
+                  <div className="divide-y divide-zinc-200 dark:divide-zinc-800">
                     {orders.slice(0, 4).map((order) => (
                       <div key={order.orderId} className="py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div className="flex items-center space-x-3">
-                          <div className="p-2 rounded-lg bg-slate-900 border border-slate-700 font-mono font-bold text-blue-400">
+                          <div className="p-2 rounded-lg bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 font-mono font-bold text-amber-600 dark:text-amber-400">
                             #{order.orderId.slice(-6)}
                           </div>
                           <div>
-                            <p className="font-bold text-white">{order.buyer.name}</p>
-                            <p className="text-slate-400 text-[11px]">{order.buyer.collegeName} • {order.items.length} items</p>
+                            <p className="font-bold text-zinc-900 dark:text-white">{order.buyer?.name || order.userEmail || 'Buyer'}</p>
+                            <p className="text-zinc-500 dark:text-zinc-400 text-[11px]">{order.buyer?.collegeName || '—'} • {(order.items || []).length} items</p>
                           </div>
                         </div>
 
                         <div className="flex items-center space-x-4">
-                          <span className="font-extrabold text-emerald-400 text-sm">₹{order.grandTotal}</span>
+                          <span className="font-extrabold text-emerald-600 dark:text-emerald-400 text-sm">₹{order.grandTotal}</span>
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                               order.status === 'Completed'
-                                ? 'bg-emerald-500/20 text-emerald-300'
+                                ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
                                 : order.status === 'Cancelled'
-                                ? 'bg-rose-500/20 text-rose-300'
-                                : 'bg-blue-500/20 text-blue-300'
+                                ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300'
                             }`}
                           >
                             {order.status}
@@ -1199,21 +1245,21 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {activeTab === 'products' && (
             <div className="space-y-5">
               {/* Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 p-3 rounded-2xl border border-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-50 dark:bg-[#121620] p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div className="relative flex-1 min-w-[200px]">
-                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
+                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-zinc-500 dark:text-zinc-400" />
                   <input
                     type="text"
                     placeholder="Search product name, category..."
                     value={searchFilter}
                     onChange={(e) => setSearchFilter(e.target.value)}
-                    className="w-full pl-9 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                    className="w-full pl-9 pr-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
                 <button
                   onClick={() => setShowAddForm(!showAddForm)}
-                  className="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-xs transition-all flex items-center space-x-1.5"
+                  className="px-3.5 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold text-xs rounded-xl shadow-xs transition-all flex items-center space-x-1.5"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add New Product</span>
@@ -1224,32 +1270,32 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               {showAddForm && (
                 <form
                   onSubmit={handleCreateProduct}
-                  className="p-5 bg-slate-800 border border-blue-500/30 rounded-2xl space-y-4 animate-fadeIn"
+                  className="p-5 bg-zinc-50 dark:bg-[#121620] border border-amber-500/30 rounded-2xl space-y-4 animate-fadeIn"
                 >
-                  <h3 className="text-sm font-bold text-white flex items-center space-x-2">
-                    <Plus className="w-4 h-4 text-blue-400" />
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center space-x-2">
+                    <Plus className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>Create & Publish New Hardware Product</span>
                   </h3>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Product Title *</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Product Title *</label>
                       <input
                         type="text"
                         required
                         placeholder="e.g. ESP32-S3 Camera Module"
                         value={newName}
                         onChange={(e) => setNewName(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Category</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Category</label>
                       <select
                         value={newCategory}
                         onChange={(e) => setNewCategory(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
                       >
                         {categories.map((c) => (
                           <option key={c.id} value={c.name}>
@@ -1260,51 +1306,51 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Subcategory (Optional)</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Subcategory (Optional)</label>
                       <input
                         type="text"
                         placeholder="e.g. WiFi / BLE, Sensors"
                         value={newSubcategory}
                         onChange={(e) => setNewSubcategory(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Price (₹ INR) *</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Price (₹ INR) *</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={newPrice}
                         onChange={(e) => setNewPrice(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Initial Stock Quantity</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Initial Stock Quantity</label>
                       <input
                         type="number"
                         min="0"
                         value={newStockQty}
                         onChange={(e) => setNewStockQty(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Product Photo</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Product Photo</label>
                       <div className="flex items-center space-x-2">
-                        <img src={newImage} alt="Preview" className="w-9 h-9 object-cover rounded-lg border border-slate-700 bg-white/5 shrink-0" />
+                        <img src={newImage} alt="Preview" className="w-9 h-9 object-cover rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/5 shrink-0" />
                         <input
                           type="text"
                           value={newImage}
                           onChange={(e) => setNewImage(e.target.value)}
                           placeholder="Image URL"
-                          className="flex-1 px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-blue-500 text-xs"
+                          className="flex-1 px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500 text-xs"
                         />
-                        <label className="px-3 py-2 bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 font-bold rounded-xl border border-blue-500/30 cursor-pointer text-xs flex items-center space-x-1 shrink-0 transition-all">
+                        <label className="px-3 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-xl border border-amber-500/30 cursor-pointer text-xs flex items-center space-x-1 shrink-0 transition-all">
                           <Image className="w-3.5 h-3.5" />
                           <span>Upload File</span>
                           <input
@@ -1325,13 +1371,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-400 font-bold text-xs mb-1">Description</label>
+                    <label className="block text-zinc-500 dark:text-zinc-400 font-bold text-xs mb-1">Description</label>
                     <textarea
                       rows={2}
                       value={newDesc}
                       onChange={(e) => setNewDesc(e.target.value)}
                       placeholder="Enter component details, datasheet summary, or lab requirements..."
-                      className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white focus:outline-none focus:border-blue-500"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
                     />
                   </div>
 
@@ -1339,13 +1385,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowAddForm(false)}
-                      className="px-4 py-2 bg-slate-700 text-slate-300 font-bold text-xs rounded-xl hover:bg-slate-600"
+                      className="px-4 py-2 bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold text-xs rounded-xl hover:bg-zinc-300 dark:hover:bg-zinc-700"
                     >
                       Cancel
                     </button>
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-blue-600 text-white font-bold text-xs rounded-xl hover:bg-blue-500 shadow-xs"
+                      className="px-4 py-2 bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 font-bold text-xs rounded-xl hover:bg-zinc-800 dark:hover:bg-amber-300 shadow-xs"
                     >
                       Save Product to Store
                     </button>
@@ -1361,50 +1407,50 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   return (
                     <div
                       key={p.id}
-                      className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all hover:border-slate-600"
+                      className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all hover:border-zinc-300 dark:hover:border-zinc-700"
                     >
                       {isEditing ? (
                         /* Edit Mode Form */
                         <div className="space-y-3 text-xs">
                           <div>
-                            <label className="block text-slate-400 font-bold">Product Name</label>
+                            <label className="block text-zinc-500 dark:text-zinc-400 font-bold">Product Name</label>
                             <input
                               type="text"
                               value={editName}
                               onChange={(e) => setEditName(e.target.value)}
-                              className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white font-bold"
+                              className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-bold"
                             />
                           </div>
 
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-slate-400 font-bold">Price (₹)</label>
+                              <label className="block text-zinc-500 dark:text-zinc-400 font-bold">Price (₹)</label>
                               <input
                                 type="number"
                                 value={editPrice}
                                 onChange={(e) => setEditPrice(Number(e.target.value))}
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white font-bold"
+                                className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-bold"
                               />
                             </div>
 
                             <div>
-                              <label className="block text-slate-400 font-bold">Stock Qty</label>
+                              <label className="block text-zinc-500 dark:text-zinc-400 font-bold">Stock Qty</label>
                               <input
                                 type="number"
                                 value={editStockQty}
                                 onChange={(e) => setEditStockQty(Number(e.target.value))}
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white font-bold"
+                                className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-bold"
                               />
                             </div>
                           </div>
 
                           <div className="grid grid-cols-2 gap-2">
                             <div>
-                              <label className="block text-slate-400 font-bold">Category</label>
+                              <label className="block text-zinc-500 dark:text-zinc-400 font-bold">Category</label>
                               <select
                                 value={editCategory}
                                 onChange={(e) => setEditCategory(e.target.value)}
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white"
+                                className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
                               >
                                 {categories.map((c) => (
                                   <option key={c.id} value={c.name}>
@@ -1415,11 +1461,11 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                             </div>
 
                             <div>
-                              <label className="block text-slate-400 font-bold">In-Stock Toggle</label>
+                              <label className="block text-zinc-500 dark:text-zinc-400 font-bold">In-Stock Toggle</label>
                               <select
                                 value={editStock ? 'true' : 'false'}
                                 onChange={(e) => setEditStock(e.target.value === 'true')}
-                                className="w-full px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white"
+                                className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
                               >
                                 <option value="true">In Stock</option>
                                 <option value="false">Out of Stock</option>
@@ -1428,17 +1474,17 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                           </div>
 
                           <div>
-                            <label className="block text-slate-400 font-bold mb-1">Product Photo</label>
+                            <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Product Photo</label>
                             <div className="flex items-center space-x-2">
-                              <img src={editImage} alt="Preview" className="w-8 h-8 object-cover rounded-lg border border-slate-700 bg-white/5 shrink-0" />
+                              <img src={editImage} alt="Preview" className="w-8 h-8 object-cover rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/5 shrink-0" />
                               <input
                                 type="text"
                                 value={editImage}
                                 onChange={(e) => setEditImage(e.target.value)}
                                 placeholder="Photo URL or Upload"
-                                className="flex-1 px-2.5 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white font-bold text-xs"
+                                className="flex-1 px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-bold text-xs"
                               />
-                              <label className="px-2.5 py-1.5 bg-blue-600/30 hover:bg-blue-600/50 text-blue-300 font-bold rounded-lg border border-blue-500/40 cursor-pointer text-xs flex items-center space-x-1 shrink-0">
+                              <label className="px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-lg border border-amber-500/40 cursor-pointer text-xs flex items-center space-x-1 shrink-0">
                                 <Image className="w-3.5 h-3.5" />
                                 <span>Upload</span>
                                 <input
@@ -1460,7 +1506,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                           <div className="flex items-center justify-end space-x-2 pt-2">
                             <button
                               onClick={() => setEditingId(null)}
-                              className="px-3 py-1 bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold rounded-lg"
+                              className="px-3 py-1 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 font-bold rounded-lg"
                             >
                               Cancel
                             </button>
@@ -1480,7 +1526,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               <img
                                 src={p.image}
                                 alt={p.name}
-                                className="w-16 h-16 object-cover rounded-xl border border-slate-700 bg-white/5"
+                                className="w-16 h-16 object-cover rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white/5"
                               />
                               <button
                                 type="button"
@@ -1491,7 +1537,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                                     onSave: (newUrl) => onUpdateProduct({ ...p, image: newUrl }),
                                   });
                                 }}
-                                className="absolute inset-0 bg-slate-950/80 opacity-0 group-hover/img:opacity-100 transition-opacity flex flex-col items-center justify-center text-blue-400 text-[10px] font-bold rounded-xl"
+                                className="absolute inset-0 bg-zinc-100 dark:bg-[#090b10] opacity-0 group-hover/img:opacity-100 transition-opacity flex flex-col items-center justify-center text-amber-600 dark:text-amber-400 text-[10px] font-bold rounded-xl"
                                 title="Change Component Photo"
                               >
                                 <Image className="w-4 h-4 mb-0.5" />
@@ -1501,29 +1547,29 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
                             <div className="flex-1 min-w-0">
                               <div className="flex items-center justify-between">
-                                <span className="px-2 py-0.5 text-[10px] font-bold bg-slate-900 text-slate-300 border border-slate-700 rounded">
+                                <span className="px-2 py-0.5 text-[10px] font-bold bg-white dark:bg-[#0e1118] text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800 rounded">
                                   {p.category}
                                 </span>
                                 <span
                                   className={`px-2 py-0.5 text-[10px] font-extrabold rounded ${
                                     p.inStock && (p.stockQuantity ?? 10) > 5
-                                      ? 'bg-emerald-500/20 text-emerald-300'
+                                      ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
                                       : p.inStock
-                                      ? 'bg-amber-500/20 text-amber-300'
-                                      : 'bg-rose-500/20 text-rose-300'
+                                      ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                                      : 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
                                   }`}
                                 >
                                   {p.inStock ? `${p.stockQuantity ?? 15} Units` : 'Out of Stock'}
                                 </span>
                               </div>
 
-                              <h4 className="font-bold text-sm text-white line-clamp-1 mt-1">{p.name}</h4>
-                              <p className="text-xs text-slate-400 line-clamp-1 mt-0.5">{p.description}</p>
+                              <h4 className="font-bold text-sm text-zinc-900 dark:text-white line-clamp-1 mt-1">{p.name}</h4>
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-1 mt-0.5">{p.description}</p>
 
                               <div className="flex items-center justify-between mt-2">
-                                <span className="text-sm font-extrabold text-emerald-400">₹{p.price}</span>
+                                <span className="text-sm font-extrabold text-emerald-600 dark:text-emerald-400">₹{p.price}</span>
                                 {p.subcategory && (
-                                  <span className="text-[10px] font-bold text-blue-400 bg-blue-500/10 px-1.5 py-0.5 rounded border border-blue-500/20">
+                                  <span className="text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 px-1.5 py-0.5 rounded border border-amber-500/20">
                                     {p.subcategory}
                                   </span>
                                 )}
@@ -1531,13 +1577,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between pt-2 border-t border-slate-700/60 text-xs">
+                          <div className="flex items-center justify-between pt-2 border-t border-zinc-200 dark:border-zinc-800 text-xs">
                             <div className="flex items-center space-x-1.5">
                               <button
                                 onClick={() => handleStartEdit(p)}
-                                className="px-2.5 py-1.5 bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold rounded-lg transition-all flex items-center space-x-1"
+                                className="px-2.5 py-1.5 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-bold rounded-lg transition-all flex items-center space-x-1"
                               >
-                                <Edit2 className="w-3.5 h-3.5 text-blue-400" />
+                                <Edit2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                                 <span>Edit Specs</span>
                               </button>
 
@@ -1550,7 +1596,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                                     onSave: (newUrl) => onUpdateProduct({ ...p, image: newUrl }),
                                   });
                                 }}
-                                className="px-2.5 py-1.5 bg-blue-500/10 hover:bg-blue-500/20 text-blue-400 border border-blue-500/30 font-bold rounded-lg transition-all flex items-center space-x-1"
+                                className="px-2.5 py-1.5 bg-amber-500/10 hover:bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 font-bold rounded-lg transition-all flex items-center space-x-1"
                               >
                                 <Image className="w-3.5 h-3.5" />
                                 <span>Change Photo</span>
@@ -1563,7 +1609,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                                   onDeleteProduct(p.id);
                                 }
                               }}
-                              className="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold rounded-lg transition-all flex items-center space-x-1"
+                              className="px-2.5 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold rounded-lg transition-all flex items-center space-x-1"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                               <span>Delete</span>
@@ -1582,12 +1628,12 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {activeTab === 'inventory' && (
             <div className="space-y-4">
               {/* Inventory Toolbar with Restock Filters and Add New Item Button */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 p-3.5 rounded-2xl border border-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-50 dark:bg-[#121620] p-3.5 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div className="flex items-center space-x-1 text-xs">
                   <button
                     onClick={() => setStockFilter('all')}
                     className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                      stockFilter === 'all' ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                      stockFilter === 'all' ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 shadow-xs' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:bg-zinc-800/50'
                     }`}
                   >
                     All Stock ({products.length})
@@ -1596,7 +1642,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   <button
                     onClick={() => setStockFilter('low')}
                     className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                      stockFilter === 'low' ? 'bg-amber-500 text-slate-950 shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                      stockFilter === 'low' ? 'bg-amber-500 text-zinc-950 shadow-xs' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:bg-zinc-800/50'
                     }`}
                   >
                     Low Stock (≤5) ({lowStockProducts.length})
@@ -1605,7 +1651,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   <button
                     onClick={() => setStockFilter('out')}
                     className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                      stockFilter === 'out' ? 'bg-rose-600 text-white shadow-xs' : 'text-slate-400 hover:text-white hover:bg-slate-700/50'
+                      stockFilter === 'out' ? 'bg-rose-600 text-white shadow-xs' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:bg-zinc-800/50'
                     }`}
                   >
                     Out of Stock (0) ({outOfStockProducts.length})
@@ -1627,35 +1673,35 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               {showAddForm && (
                 <form
                   onSubmit={handleCreateProduct}
-                  className="p-5 bg-slate-900/90 border-2 border-emerald-500/40 rounded-2xl space-y-4 animate-fadeIn shadow-2xl"
+                  className="p-5 bg-white dark:bg-[#0e1118]/90 border-2 border-emerald-500/40 rounded-2xl space-y-4 animate-fadeIn shadow-2xl"
                 >
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-                    <h3 className="text-sm font-extrabold text-white flex items-center space-x-2">
-                      <Plus className="w-4.5 h-4.5 text-emerald-400" />
+                  <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
+                    <h3 className="text-sm font-extrabold text-zinc-900 dark:text-white flex items-center space-x-2">
+                      <Plus className="w-4.5 h-4.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Add New Component / Item to Store Stocks</span>
                     </h3>
-                    <span className="text-xs text-emerald-400 font-medium">Store Owner Admin Portal</span>
+                    <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">Store Owner Admin Portal</span>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs">
                     <div>
-                      <label className="block text-slate-300 font-bold mb-1">Item Title / Name *</label>
+                      <label className="block text-zinc-600 dark:text-zinc-300 font-bold mb-1">Item Title / Name *</label>
                       <input
                         type="text"
                         required
                         placeholder="e.g. ESP32-WROOM-32 Dev Board"
                         value={newName}
                         onChange={(e) => setNewName(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        className="w-full px-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-300 font-bold mb-1">Category *</label>
+                      <label className="block text-zinc-600 dark:text-zinc-300 font-bold mb-1">Category *</label>
                       <select
                         value={newCategory}
                         onChange={(e) => setNewCategory(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white focus:outline-none focus:border-emerald-500"
+                        className="w-full px-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-emerald-500"
                       >
                         {categories.map((c) => (
                           <option key={c.id} value={c.name}>
@@ -1666,41 +1712,41 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-slate-300 font-bold mb-1">Subcategory (Optional)</label>
+                      <label className="block text-zinc-600 dark:text-zinc-300 font-bold mb-1">Subcategory (Optional)</label>
                       <input
                         type="text"
                         placeholder="e.g. WiFi & Bluetooth, Sensors"
                         value={newSubcategory}
                         onChange={(e) => setNewSubcategory(e.target.value)}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                        className="w-full px-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-300 font-bold mb-1">Price (₹ INR) *</label>
+                      <label className="block text-zinc-600 dark:text-zinc-300 font-bold mb-1">Price (₹ INR) *</label>
                       <input
                         type="number"
                         required
                         min="0"
                         value={newPrice}
                         onChange={(e) => setNewPrice(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-emerald-400 font-bold focus:outline-none focus:border-emerald-500"
+                        className="w-full px-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl text-emerald-600 dark:text-emerald-400 font-bold focus:outline-none focus:border-emerald-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-300 font-bold mb-1">Initial Stock Quantity *</label>
+                      <label className="block text-zinc-600 dark:text-zinc-300 font-bold mb-1">Initial Stock Quantity *</label>
                       <input
                         type="number"
                         min="0"
                         value={newStockQty}
                         onChange={(e) => setNewStockQty(Number(e.target.value))}
-                        className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold focus:outline-none focus:border-emerald-500"
+                        className="w-full px-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white font-bold focus:outline-none focus:border-emerald-500"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-300 font-bold mb-1">Component Image (Upload or Preset)</label>
+                      <label className="block text-zinc-600 dark:text-zinc-300 font-bold mb-1">Component Image (Upload or Preset)</label>
                       <div className="space-y-1.5">
                         <input
                           type="file"
@@ -1716,34 +1762,34 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               }
                             }
                           }}
-                          className="block w-full text-[10px] text-slate-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-emerald-500/20 file:text-emerald-300 hover:file:bg-emerald-500/30 cursor-pointer"
+                          className="block w-full text-[10px] text-zinc-500 dark:text-zinc-400 file:mr-2 file:py-1 file:px-2.5 file:rounded-lg file:border-0 file:text-[10px] file:font-semibold file:bg-emerald-500/20 file:text-emerald-700 dark:text-emerald-300 hover:file:bg-emerald-500/30 cursor-pointer"
                         />
                         <div className="flex items-center space-x-1.5 overflow-x-auto pb-1">
                           <button
                             type="button"
                             onClick={() => setNewImage('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80')}
-                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 rounded border border-slate-700 shrink-0"
+                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
                           >
                             Microcontroller
                           </button>
                           <button
                             type="button"
                             onClick={() => setNewImage('https://images.unsplash.com/photo-1555680202-c86f0e12f086?auto=format&fit=crop&w=600&q=80')}
-                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 rounded border border-slate-700 shrink-0"
+                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
                           >
                             Sensor
                           </button>
                           <button
                             type="button"
                             onClick={() => setNewImage('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80')}
-                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 rounded border border-slate-700 shrink-0"
+                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
                           >
                             Circuit
                           </button>
                           <button
                             type="button"
                             onClick={() => setNewImage('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=600&q=80')}
-                            className="px-2 py-1 bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300 rounded border border-slate-700 shrink-0"
+                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
                           >
                             Display
                           </button>
@@ -1753,21 +1799,21 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-slate-300 font-bold text-xs mb-1">Item Description & Lab Specs</label>
+                    <label className="block text-zinc-600 dark:text-zinc-300 font-bold text-xs mb-1">Item Description & Lab Specs</label>
                     <textarea
                       rows={2}
                       value={newDesc}
                       onChange={(e) => setNewDesc(e.target.value)}
                       placeholder="Enter specs, datasheet notes, or pinout details..."
-                      className="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500"
+                      className="w-full px-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-emerald-500"
                     />
                   </div>
 
-                  <div className="flex items-center justify-end space-x-2 pt-2 border-t border-slate-800">
+                  <div className="flex items-center justify-end space-x-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
                     <button
                       type="button"
                       onClick={() => setShowAddForm(false)}
-                      className="px-4 py-2 bg-slate-800 text-slate-300 font-bold text-xs rounded-xl hover:bg-slate-700 transition-colors"
+                      className="px-4 py-2 bg-zinc-50 dark:bg-[#121620] text-zinc-600 dark:text-zinc-300 font-bold text-xs rounded-xl hover:bg-zinc-200 dark:bg-zinc-800 transition-colors"
                     >
                       Cancel
                     </button>
@@ -1782,10 +1828,10 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               )}
 
               {/* Inventory Stock Table */}
-              <div className="bg-slate-800/80 border border-slate-700/80 rounded-2xl overflow-hidden">
+              <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden">
                 <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs text-slate-200">
-                    <thead className="bg-slate-950 text-slate-400 font-bold uppercase tracking-wider border-b border-slate-800">
+                  <table className="w-full text-left text-xs text-zinc-800 dark:text-zinc-200">
+                    <thead className="bg-zinc-50 dark:bg-[#090b10] text-zinc-500 dark:text-zinc-400 font-bold uppercase tracking-wider border-b border-zinc-200 dark:border-zinc-800">
                       <tr>
                         <th className="p-3">Product Component</th>
                         <th className="p-3">Category</th>
@@ -1795,39 +1841,39 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                         <th className="p-3 text-right">Quick Stock Adjust & Actions</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-700/60">
+                    <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                       {filteredProducts.map((p) => {
                         const stockQty = p.stockQuantity ?? 15;
                         const isLow = p.inStock && stockQty <= 5;
                         const isOut = !p.inStock || stockQty <= 0;
 
                         return (
-                          <tr key={p.id} className="hover:bg-slate-800 transition-colors">
+                          <tr key={p.id} className="hover:bg-zinc-50 dark:bg-[#121620] transition-colors">
                             <td className="p-3">
                               <div className="flex items-center space-x-3">
                                 <img
                                   src={p.image}
                                   alt={p.name}
-                                  className="w-10 h-10 object-cover rounded-lg border border-slate-700 shrink-0 bg-white/5"
+                                  className="w-10 h-10 object-cover rounded-lg border border-zinc-200 dark:border-zinc-800 shrink-0 bg-white/5"
                                 />
                                 <div>
-                                  <p className="font-bold text-white">{p.name}</p>
-                                  <p className="text-[10px] text-slate-400">{p.id}</p>
+                                  <p className="font-bold text-zinc-900 dark:text-white">{p.name}</p>
+                                  <p className="text-[10px] text-zinc-500 dark:text-zinc-400">{p.id}</p>
                                 </div>
                               </div>
                             </td>
 
                             <td className="p-3">
-                              <span className="px-2 py-0.5 rounded bg-slate-900 border border-slate-700 text-slate-300 font-medium">
+                              <span className="px-2 py-0.5 rounded bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300 font-medium">
                                 {p.category}
                               </span>
                             </td>
 
-                            <td className="p-3 font-extrabold text-emerald-400">
+                            <td className="p-3 font-extrabold text-emerald-600 dark:text-emerald-400">
                               ₹{p.price}
                             </td>
 
-                            <td className="p-3 font-extrabold text-white">
+                            <td className="p-3 font-extrabold text-zinc-900 dark:text-white">
                               {stockQty} units
                             </td>
 
@@ -1835,10 +1881,10 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               <span
                                 className={`px-2 py-0.5 rounded font-bold text-[10px] ${
                                   isOut
-                                    ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
+                                    ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30'
                                     : isLow
-                                    ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
-                                    : 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                    ? 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30'
+                                    : 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                                 }`}
                               >
                                 {isOut ? 'Out of Stock' : isLow ? 'Low Stock Warning' : 'In Stock'}
@@ -1849,28 +1895,28 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               <div className="flex items-center justify-end space-x-1">
                                 <button
                                   onClick={() => handleQuickAdjustStock(p, -5)}
-                                  className="px-2 py-1 bg-slate-900 hover:bg-slate-700 text-rose-400 font-bold rounded border border-slate-700"
+                                  className="px-2 py-1 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:bg-zinc-800 text-rose-600 dark:text-rose-400 font-bold rounded border border-zinc-200 dark:border-zinc-800"
                                   title="Reduce 5 units"
                                 >
                                   -5
                                 </button>
                                 <button
                                   onClick={() => handleQuickAdjustStock(p, -1)}
-                                  className="px-2 py-1 bg-slate-900 hover:bg-slate-700 text-slate-300 font-bold rounded border border-slate-700"
+                                  className="px-2 py-1 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded border border-zinc-200 dark:border-zinc-800"
                                   title="Reduce 1 unit"
                                 >
                                   -1
                                 </button>
                                 <button
                                   onClick={() => handleQuickAdjustStock(p, 1)}
-                                  className="px-2 py-1 bg-slate-900 hover:bg-slate-700 text-slate-300 font-bold rounded border border-slate-700"
+                                  className="px-2 py-1 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded border border-zinc-200 dark:border-zinc-800"
                                   title="Add 1 unit"
                                 >
                                   +1
                                 </button>
                                 <button
                                   onClick={() => handleQuickAdjustStock(p, 10)}
-                                  className="px-2 py-1 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded shadow-xs mr-2"
+                                  className="px-2 py-1 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold rounded shadow-xs mr-2"
                                   title="Restock 10 units"
                                 >
                                   +10
@@ -1881,7 +1927,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                                       onDeleteProduct(p.id);
                                     }
                                   }}
-                                  className="px-2 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold rounded border border-rose-500/30"
+                                  className="px-2 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold rounded border border-rose-500/30"
                                   title="Delete Item"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -1901,14 +1947,14 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {/* ==================== TAB 4: CATEGORY / SUBCATEGORY MANAGEMENT ==================== */}
           {activeTab === 'categories' && (
             <div className="space-y-5">
-              <div className="flex items-center justify-between bg-slate-800/80 p-3 rounded-2xl border border-slate-700">
+              <div className="flex items-center justify-between bg-zinc-50 dark:bg-[#121620] p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div>
-                  <h3 className="text-sm font-bold text-white">Category & Subcategory Hierarchy</h3>
-                  <p className="text-xs text-slate-400">Organize store components into logical lab classifications.</p>
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Category & Subcategory Hierarchy</h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Organize store components into logical lab classifications.</p>
                 </div>
                 <button
                   onClick={() => setShowAddCatModal(true)}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl flex items-center space-x-1"
+                  className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold text-xs rounded-xl flex items-center space-x-1"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add Category</span>
@@ -1919,51 +1965,51 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               {showAddCatModal && (
                 <form
                   onSubmit={handleAddCategory}
-                  className="p-4 bg-slate-800 border border-blue-500/30 rounded-2xl space-y-3 text-xs"
+                  className="p-4 bg-zinc-50 dark:bg-[#121620] border border-amber-500/30 rounded-2xl space-y-3 text-xs"
                 >
-                  <h4 className="font-bold text-white text-sm">Add New Component Category</h4>
+                  <h4 className="font-bold text-zinc-900 dark:text-white text-sm">Add New Component Category</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Category Name</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Category Name</label>
                       <input
                         type="text"
                         required
                         placeholder="e.g. Wireless & RF Modules"
                         value={newCatName}
                         onChange={(e) => setNewCatName(e.target.value)}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Subcategories (Comma separated)</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Subcategories (Comma separated)</label>
                       <input
                         type="text"
                         placeholder="e.g. LoRa, Zigbee, NRF24L01, Bluetooth"
                         value={newCatSubs}
                         onChange={(e) => setNewCatSubs(e.target.value)}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-slate-400 font-bold mb-1">Category Description</label>
+                    <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Category Description</label>
                     <input
                       type="text"
                       placeholder="Brief description of hardware modules in this group..."
                       value={newCatDesc}
                       onChange={(e) => setNewCatDesc(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                     />
                   </div>
                   <div className="flex items-center justify-end space-x-2 pt-1">
                     <button
                       type="button"
                       onClick={() => setShowAddCatModal(false)}
-                      className="px-3 py-1 bg-slate-700 text-slate-300 font-bold rounded-lg"
+                      className="px-3 py-1 bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded-lg"
                     >
                       Cancel
                     </button>
-                    <button type="submit" className="px-3 py-1 bg-blue-600 text-white font-bold rounded-lg">
+                    <button type="submit" className="px-3 py-1 bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 font-bold rounded-lg">
                       Save Category
                     </button>
                   </div>
@@ -1976,25 +2022,25 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   const productCount = products.filter((p) => p.category === cat.name).length;
 
                   return (
-                    <div key={cat.id} className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 space-y-3">
+                    <div key={cat.id} className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                       <div className="flex items-start justify-between">
                         <div>
-                          <h4 className="font-bold text-sm text-white flex items-center space-x-2">
-                            <Layers className="w-4 h-4 text-blue-400" />
+                          <h4 className="font-bold text-sm text-zinc-900 dark:text-white flex items-center space-x-2">
+                            <Layers className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                             <span>{cat.name}</span>
                           </h4>
-                          <p className="text-xs text-slate-400 mt-0.5">{cat.description}</p>
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">{cat.description}</p>
                         </div>
-                        <span className="px-2 py-0.5 text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded">
+                        <span className="px-2 py-0.5 text-[10px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded">
                           {productCount} products
                         </span>
                       </div>
 
                       <div className="space-y-1">
-                        <p className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Subcategories:</p>
+                        <p className="text-[11px] font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Subcategories:</p>
                         <div className="flex flex-wrap gap-1.5">
                           {cat.subcategories.map((sub, i) => (
-                            <span key={i} className="px-2 py-0.5 bg-slate-900 text-slate-300 rounded border border-slate-700 text-[11px] font-medium">
+                            <span key={i} className="px-2 py-0.5 bg-white dark:bg-[#0e1118] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 text-[11px] font-medium">
                               {sub}
                             </span>
                           ))}
@@ -2011,14 +2057,14 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {activeTab === 'orders' && (
             <div className="space-y-4">
               {/* Order Status Filter Toolbar */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 p-3 rounded-2xl border border-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-50 dark:bg-[#121620] p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div className="flex flex-wrap items-center gap-1 text-xs">
                   {['All', 'Pending Confirmation', 'Confirmed', 'Dispatched', 'Completed', 'Cancelled'].map((st) => (
                     <button
                       key={st}
                       onClick={() => setOrderStatusFilter(st)}
                       className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                        orderStatusFilter === st ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                        orderStatusFilter === st ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                       }`}
                     >
                       {st} ({st === 'All' ? orders.length : orders.filter((o) => o.status === st).length})
@@ -2026,21 +2072,42 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   ))}
                 </div>
 
-                <div className="relative w-full sm:w-64">
-                  <Search className="w-4 h-4 absolute left-3 top-2.5 text-slate-400" />
-                  <input
-                    type="text"
-                    placeholder="Search by Order ID, buyer name, college..."
-                    value={searchFilter}
-                    onChange={(e) => setSearchFilter(e.target.value)}
-                    className="w-full pl-9 pr-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-xs text-white placeholder-slate-500"
-                  />
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  <div className="relative flex-1 sm:w-64">
+                    <Search className="w-4 h-4 absolute left-3 top-2.5 text-zinc-500 dark:text-zinc-400" />
+                    <input
+                      type="text"
+                      placeholder="Search by Order ID, buyer, email..."
+                      value={orderSearchFilter}
+                      onChange={(e) => setOrderSearchFilter(e.target.value)}
+                      className="w-full pl-9 pr-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500"
+                    />
+                  </div>
+                  {onRefreshOrders && (
+                    <button
+                      type="button"
+                      onClick={onRefreshOrders}
+                      disabled={isRefreshingOrders}
+                      className="px-3 py-1.5 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                      title="Refresh orders from Firestore"
+                    >
+                      <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingOrders ? 'animate-spin' : ''}`} />
+                      <span>{isRefreshingOrders ? 'Syncing…' : 'Refresh'}</span>
+                    </button>
+                  )}
                 </div>
               </div>
 
+              {ordersSyncError && (
+                <div className="p-3 bg-rose-500/15 border border-rose-500/30 rounded-xl text-xs text-rose-200 flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                  <span><strong>Firestore Sync Error:</strong> {ordersSyncError}</span>
+                </div>
+              )}
+
               {/* Orders List */}
               {filteredOrders.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 text-xs">
+                <div className="py-12 text-center text-zinc-500 dark:text-zinc-400 text-xs">
                   No orders found matching status filter "{orderStatusFilter}".
                 </div>
               ) : (
@@ -2048,91 +2115,91 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   {filteredOrders.map((order) => (
                     <div
                       key={order.orderId}
-                      className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 sm:p-5 space-y-4 shadow-md"
+                      className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-md"
                     >
                       {/* Order Header */}
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/60 pb-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-3">
                         <div>
                           <div className="flex items-center space-x-2">
-                            <span className="font-mono text-sm font-extrabold text-blue-400">#{order.orderId}</span>
-                            <span className="text-xs text-slate-400">• {new Date(order.createdAt).toLocaleString()}</span>
+                            <span className="font-mono text-sm font-extrabold text-amber-600 dark:text-amber-400">#{order.orderId}</span>
+                            <span className="text-xs text-zinc-500 dark:text-zinc-400">• {new Date(order.createdAt).toLocaleString()}</span>
                           </div>
-                          <p className="text-xs text-slate-300 mt-0.5">
-                            Payment: <span className="font-bold text-white">{order.paymentMethod}</span>
+                          <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-0.5">
+                            Payment: <span className="font-bold text-zinc-900 dark:text-white">{order.paymentMethod}</span>
                           </p>
                         </div>
 
                         {/* Order Status Controller */}
                         <div className="flex items-center space-x-2">
-                          <span className="text-xs font-bold text-slate-400">Status:</span>
+                          <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Status:</span>
                           <select
                             value={order.status}
                             onChange={(e) => onUpdateOrderStatus(order.orderId, e.target.value as OrderStatus)}
                             className={`px-3 py-1.5 rounded-xl text-xs font-extrabold focus:outline-none ${
                               order.status === 'Completed'
-                                ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
+                                ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
                                 : order.status === 'Cancelled'
-                                ? 'bg-rose-500/20 text-rose-300 border border-rose-500/30'
-                                : 'bg-blue-500/20 text-blue-300 border border-blue-500/30'
+                                ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/30'
+                                : 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30'
                             }`}
                           >
-                            <option value="Pending Confirmation" className="bg-slate-900 text-white">Pending Confirmation</option>
-                            <option value="Confirmed" className="bg-slate-900 text-white">Confirmed</option>
-                            <option value="Dispatched" className="bg-slate-900 text-white">Dispatched</option>
-                            <option value="Completed" className="bg-slate-900 text-white">Completed</option>
-                            <option value="Cancelled" className="bg-slate-900 text-white">Cancelled</option>
+                            <option value="Pending Confirmation" className="bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white">Pending Confirmation</option>
+                            <option value="Confirmed" className="bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white">Confirmed</option>
+                            <option value="Dispatched" className="bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white">Dispatched</option>
+                            <option value="Completed" className="bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white">Completed</option>
+                            <option value="Cancelled" className="bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white">Cancelled</option>
                           </select>
                         </div>
                       </div>
 
                       {/* Buyer Details Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs bg-slate-900/60 p-3 rounded-xl border border-slate-700/60">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs bg-white dark:bg-[#090b10] p-3 rounded-xl border border-zinc-200 dark:border-zinc-800">
                         <div className="space-y-1">
-                          <p className="font-bold text-slate-400 uppercase text-[10px]">Buyer Info</p>
-                          <p className="font-bold text-white flex items-center"><User className="w-3.5 h-3.5 mr-1 text-blue-400" />{order.buyer.name}</p>
-                          <p className="text-slate-300 flex items-center"><Phone className="w-3.5 h-3.5 mr-1 text-emerald-400" />{order.buyer.phone}</p>
+                          <p className="font-bold text-zinc-500 dark:text-zinc-400 uppercase text-[10px]">Buyer Info</p>
+                          <p className="font-bold text-zinc-900 dark:text-white flex items-center"><User className="w-3.5 h-3.5 mr-1 text-amber-600 dark:text-amber-400" />{order.buyer.name}</p>
+                          <p className="text-zinc-600 dark:text-zinc-300 flex items-center"><Phone className="w-3.5 h-3.5 mr-1 text-emerald-600 dark:text-emerald-400" />{order.buyer.phone}</p>
                           {order.buyer.alternatePhone && (
-                            <p className="text-amber-300 flex items-center text-[11px]"><Phone className="w-3 h-3 mr-1 text-amber-400" />Alt: {order.buyer.alternatePhone}</p>
+                            <p className="text-amber-700 dark:text-amber-300 flex items-center text-[11px]"><Phone className="w-3 h-3 mr-1 text-amber-600 dark:text-amber-400" />Alt: {order.buyer.alternatePhone}</p>
                           )}
-                          <p className="text-slate-300 flex items-center break-all"><Mail className="w-3.5 h-3.5 mr-1 text-cyan-400 shrink-0" />{order.buyer.email}</p>
+                          <p className="text-zinc-600 dark:text-zinc-300 flex items-center break-all"><Mail className="w-3.5 h-3.5 mr-1 text-amber-600 dark:text-amber-400 shrink-0" />{order.buyer.email}</p>
                         </div>
 
                         <div className="space-y-1">
-                          <p className="font-bold text-slate-400 uppercase text-[10px]">Academic Details</p>
-                          <p className="text-slate-200 flex items-center"><Building className="w-3.5 h-3.5 mr-1 text-purple-400" />{order.buyer.collegeName}</p>
-                          <p className="text-slate-300 flex items-center"><GraduationCap className="w-3.5 h-3.5 mr-1 text-amber-400" />{order.buyer.department} • {order.buyer.yearOrRollNo}</p>
+                          <p className="font-bold text-zinc-500 dark:text-zinc-400 uppercase text-[10px]">Academic Details</p>
+                          <p className="text-zinc-800 dark:text-zinc-200 flex items-center"><Building className="w-3.5 h-3.5 mr-1 text-purple-600 dark:text-purple-400" />{order.buyer.collegeName}</p>
+                          <p className="text-zinc-600 dark:text-zinc-300 flex items-center"><GraduationCap className="w-3.5 h-3.5 mr-1 text-amber-600 dark:text-amber-400" />{order.buyer.department} • {order.buyer.yearOrRollNo}</p>
                         </div>
 
                         <div className="space-y-1">
-                          <p className="font-bold text-slate-400 uppercase text-[10px]">Delivery Address</p>
-                          <p className="text-slate-200 flex items-start"><MapPin className="w-3.5 h-3.5 mr-1 text-rose-400 shrink-0 mt-0.5" />{order.buyer.hostelAddress}</p>
+                          <p className="font-bold text-zinc-500 dark:text-zinc-400 uppercase text-[10px]">Delivery Address</p>
+                          <p className="text-zinc-800 dark:text-zinc-200 flex items-start"><MapPin className="w-3.5 h-3.5 mr-1 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />{order.buyer.hostelAddress}</p>
                           {(order.buyer.city || order.buyer.state || order.buyer.pinCode) && (
-                            <p className="text-slate-300 pl-4 text-[11px]">
+                            <p className="text-zinc-600 dark:text-zinc-300 pl-4 text-[11px]">
                               {[order.buyer.city, order.buyer.state].filter(Boolean).join(', ')}
                               {order.buyer.pinCode ? ` - ${order.buyer.pinCode}` : ''}
                             </p>
                           )}
                           {order.buyer.landmark && (
-                            <p className="text-slate-400 pl-4 text-[11px] italic">Landmark: {order.buyer.landmark}</p>
+                            <p className="text-zinc-500 dark:text-zinc-400 pl-4 text-[11px] italic">Landmark: {order.buyer.landmark}</p>
                           )}
                         </div>
                       </div>
 
                       {/* Order Items Table */}
                       <div className="space-y-2">
-                        <p className="text-xs font-bold text-slate-400 uppercase tracking-wider">Ordered Hardware Items:</p>
-                        <div className="divide-y divide-slate-700/60 bg-slate-900/40 rounded-xl p-3 border border-slate-700/60 text-xs">
+                        <p className="text-xs font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">Ordered Hardware Items:</p>
+                        <div className="divide-y divide-zinc-200 dark:divide-zinc-800 bg-white dark:bg-[#090b10] rounded-xl p-3 border border-zinc-200 dark:border-zinc-800 text-xs">
                           {order.items.map((item, idx) => (
                             <div key={idx} className="py-1.5 flex items-center justify-between">
                               <div className="flex items-center space-x-2">
-                                <span className="font-bold text-slate-300">{item.quantity}x</span>
-                                <span className="text-white font-medium">{item.productName}</span>
+                                <span className="font-bold text-zinc-600 dark:text-zinc-300">{item.quantity}x</span>
+                                <span className="text-zinc-900 dark:text-white font-medium">{item.productName}</span>
                               </div>
-                              <span className="font-extrabold text-emerald-400">₹{item.price * item.quantity}</span>
+                              <span className="font-extrabold text-emerald-600 dark:text-emerald-400">₹{item.price * item.quantity}</span>
                             </div>
                           ))}
 
-                          <div className="pt-2 space-y-1 text-[11px] text-slate-300">
+                          <div className="pt-2 space-y-1 text-[11px] text-zinc-600 dark:text-zinc-300">
                             <div className="flex justify-between">
                               <span>Subtotal</span>
                               <span className="font-mono">₹{order.subtotal}</span>
@@ -2144,23 +2211,23 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               </div>
                             )}
                             {order.discount > 0 && (
-                              <div className="flex justify-between text-emerald-400">
+                              <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
                                 <span>Discount{order.couponCode ? ` (${order.couponCode})` : ''}</span>
                                 <span className="font-mono">-₹{order.discount}</span>
                               </div>
                             )}
                           </div>
 
-                          <div className="pt-2 flex items-center justify-between font-extrabold text-sm text-white">
+                          <div className="pt-2 flex items-center justify-between font-extrabold text-sm text-zinc-900 dark:text-white">
                             <span>Grand Total ({order.paymentMethod || 'COD'}):</span>
-                            <span className="text-emerald-400 text-base">₹{order.grandTotal}</span>
+                            <span className="text-emerald-600 dark:text-emerald-400 text-base">₹{order.grandTotal}</span>
                           </div>
                         </div>
                       </div>
 
                       {/* Admin Notes Section */}
                       <div className="flex items-center justify-between pt-2 text-xs">
-                        <div className="text-slate-400 italic">
+                        <div className="text-zinc-500 dark:text-zinc-400 italic">
                           {order.ownerNotes ? `Notes: "${order.ownerNotes}"` : 'No owner notes attached.'}
                         </div>
 
@@ -2170,7 +2237,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               onDeleteOrder(order.orderId);
                             }
                           }}
-                          className="px-3 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold rounded-lg transition-all flex items-center space-x-1"
+                          className="px-3 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold rounded-lg transition-all flex items-center space-x-1"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span>Delete Order</span>
@@ -2186,37 +2253,37 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {/* ==================== TAB 6: CUSTOMER MANAGEMENT ==================== */}
           {activeTab === 'customers' && (
             <div className="space-y-4">
-              <div className="bg-slate-800/80 p-4 rounded-2xl border border-slate-700 flex items-center justify-between">
+              <div className="bg-zinc-50 dark:bg-[#121620] p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
                 <div>
-                  <h3 className="text-sm font-bold text-white">Registered Student Buyers Directory</h3>
-                  <p className="text-xs text-slate-400">Contact details and transaction history for campus customers.</p>
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Registered Student Buyers Directory</h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Contact details and transaction history for campus customers.</p>
                 </div>
-                <span className="px-3 py-1 bg-purple-500/20 text-purple-300 font-bold text-xs rounded-xl border border-purple-500/30">
+                <span className="px-3 py-1 bg-purple-500/20 text-purple-700 dark:text-purple-300 font-bold text-xs rounded-xl border border-purple-500/30">
                   {customersList.length} total buyers
                 </span>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {customersList.map((cust, idx) => (
-                  <div key={idx} className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 space-y-3">
+                  <div key={idx} className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                     <div className="flex items-center space-x-3">
-                      <div className="w-10 h-10 rounded-full bg-blue-600/20 border border-blue-500/30 flex items-center justify-center font-bold text-blue-400">
+                      <div className="w-10 h-10 rounded-full bg-amber-500/15 border border-amber-500/30 flex items-center justify-center font-bold text-amber-600 dark:text-amber-400">
                         {cust.name.slice(0, 2).toUpperCase()}
                       </div>
                       <div>
-                        <h4 className="font-bold text-sm text-white">{cust.name}</h4>
-                        <p className="text-xs text-slate-400">{cust.collegeName} • {cust.department}</p>
+                        <h4 className="font-bold text-sm text-zinc-900 dark:text-white">{cust.name}</h4>
+                        <p className="text-xs text-zinc-500 dark:text-zinc-400">{cust.collegeName} • {cust.department}</p>
                       </div>
                     </div>
 
-                    <div className="space-y-1 text-xs text-slate-300 bg-slate-900/60 p-3 rounded-xl border border-slate-700/60">
-                      <p className="flex items-center"><Phone className="w-3.5 h-3.5 mr-1.5 text-emerald-400" />{cust.phone}</p>
-                      <p className="flex items-center"><Mail className="w-3.5 h-3.5 mr-1.5 text-cyan-400" />{cust.email}</p>
+                    <div className="space-y-1 text-xs text-zinc-600 dark:text-zinc-300 bg-white dark:bg-[#090b10] p-3 rounded-xl border border-zinc-200 dark:border-zinc-800">
+                      <p className="flex items-center"><Phone className="w-3.5 h-3.5 mr-1.5 text-emerald-600 dark:text-emerald-400" />{cust.phone}</p>
+                      <p className="flex items-center"><Mail className="w-3.5 h-3.5 mr-1.5 text-amber-600 dark:text-amber-400" />{cust.email}</p>
                     </div>
 
                     <div className="flex items-center justify-between text-xs pt-1">
-                      <span className="text-slate-400">Orders: <strong className="text-white">{cust.totalOrders}</strong></span>
-                      <span className="text-slate-400">Total Spent: <strong className="text-emerald-400">₹{cust.totalSpent}</strong></span>
+                      <span className="text-zinc-500 dark:text-zinc-400">Orders: <strong className="text-zinc-900 dark:text-white">{cust.totalOrders}</strong></span>
+                      <span className="text-zinc-500 dark:text-zinc-400">Total Spent: <strong className="text-emerald-600 dark:text-emerald-400">₹{cust.totalSpent}</strong></span>
                     </div>
                   </div>
                 ))}
@@ -2227,13 +2294,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {/* ==================== TAB 7: RETURNS & REFUNDS MANAGEMENT ==================== */}
           {activeTab === 'returns' && (
             <div className="space-y-4">
-              <div className="bg-slate-800/80 p-4 rounded-2xl border border-slate-700">
-                <h3 className="text-sm font-bold text-white">Component Return & Replacement Requests</h3>
-                <p className="text-xs text-slate-400">Review student return tickets for defective sensors or incorrect items.</p>
+              <div className="bg-zinc-50 dark:bg-[#121620] p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
+                <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Component Return & Replacement Requests</h3>
+                <p className="text-xs text-zinc-500 dark:text-zinc-400">Review student return tickets for defective sensors or incorrect items.</p>
               </div>
 
               {returnOrdersList.length === 0 ? (
-                <div className="py-12 text-center text-slate-400 text-xs">
+                <div className="py-12 text-center text-zinc-500 dark:text-zinc-400 text-xs">
                   No pending or historical return requests logged.
                 </div>
               ) : (
@@ -2242,29 +2309,29 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     const req = ord.returnRequest!;
 
                     return (
-                      <div key={ord.orderId} className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-700/60 pb-2">
+                      <div key={ord.orderId} className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2">
                           <div className="text-xs">
-                            <span className="font-mono font-bold text-blue-400">Order #{ord.orderId}</span>
-                            <span className="text-slate-400"> • Buyer: {ord.buyer.name} ({ord.buyer.phone})</span>
+                            <span className="font-mono font-bold text-amber-600 dark:text-amber-400">Order #{ord.orderId}</span>
+                            <span className="text-zinc-500 dark:text-zinc-400"> • Buyer: {ord.buyer.name} ({ord.buyer.phone})</span>
                           </div>
 
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                               req.status === 'Approved' || req.status === 'Refunded / Replaced'
-                                ? 'bg-emerald-500/20 text-emerald-300'
+                                ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300'
                                 : req.status === 'Rejected'
-                                ? 'bg-rose-500/20 text-rose-300'
-                                : 'bg-amber-500/20 text-amber-300'
+                                ? 'bg-rose-500/20 text-rose-700 dark:text-rose-300'
+                                : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
                             }`}
                           >
                             {req.status}
                           </span>
                         </div>
 
-                        <div className="text-xs text-slate-300 space-y-1">
+                        <div className="text-xs text-zinc-600 dark:text-zinc-300 space-y-1">
                           <p><strong>Reason stated:</strong> "{req.reason}"</p>
-                          <p className="text-slate-400">Requested date: {req.requestedAt}</p>
+                          <p className="text-zinc-500 dark:text-zinc-400">Requested date: {req.requestedAt}</p>
                         </div>
 
                         <div className="flex items-center space-x-2 pt-2 text-xs">
@@ -2276,13 +2343,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                           </button>
                           <button
                             onClick={() => handleUpdateReturnStatus(ord.orderId, 'Refunded / Replaced', 'Replacement item dispatched.')}
-                            className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg"
+                            className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold rounded-lg"
                           >
                             Mark Refunded / Replaced
                           </button>
                           <button
                             onClick={() => handleUpdateReturnStatus(ord.orderId, 'Rejected', 'Reason invalid.')}
-                            className="px-3 py-1.5 bg-rose-600/20 text-rose-300 hover:bg-rose-600/30 font-bold rounded-lg"
+                            className="px-3 py-1.5 bg-rose-600/20 text-rose-700 dark:text-rose-300 hover:bg-rose-600/30 font-bold rounded-lg"
                           >
                             Reject Request
                           </button>
@@ -2298,14 +2365,14 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {/* ==================== TAB 8: COUPONS & DISCOUNTS ==================== */}
           {activeTab === 'coupons' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between bg-slate-800/80 p-3 rounded-2xl border border-slate-700">
+              <div className="flex items-center justify-between bg-zinc-50 dark:bg-[#121620] p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div>
-                  <h3 className="text-sm font-bold text-white">Discount Coupons & Campus Offers</h3>
-                  <p className="text-xs text-slate-400">Create checkout promotional codes for lab teams.</p>
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Discount Coupons & Campus Offers</h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Create checkout promotional codes for lab teams.</p>
                 </div>
                 <button
                   onClick={() => setShowAddCouponModal(true)}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl flex items-center space-x-1"
+                  className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold text-xs rounded-xl flex items-center space-x-1"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create Coupon</span>
@@ -2314,27 +2381,27 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
               {/* Add Coupon Modal Form */}
               {showAddCouponModal && (
-                <form onSubmit={handleAddCoupon} className="p-4 bg-slate-800 border border-blue-500/30 rounded-2xl space-y-3 text-xs">
-                  <h4 className="font-bold text-white text-sm">Create New Discount Coupon</h4>
+                <form onSubmit={handleAddCoupon} className="p-4 bg-zinc-50 dark:bg-[#121620] border border-amber-500/30 rounded-2xl space-y-3 text-xs">
+                  <h4 className="font-bold text-zinc-900 dark:text-white text-sm">Create New Discount Coupon</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Coupon Code *</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Coupon Code *</label>
                       <input
                         type="text"
                         required
                         placeholder="e.g. CAPSTONE25"
                         value={newCoupCode}
                         onChange={(e) => setNewCoupCode(e.target.value)}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white font-mono uppercase"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white font-mono uppercase"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Discount Type</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Discount Type</label>
                       <select
                         value={newCoupType}
                         onChange={(e) => setNewCoupType(e.target.value as any)}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                       >
                         <option value="percent">Percentage (%)</option>
                         <option value="fixed">Flat Amount (₹)</option>
@@ -2342,44 +2409,44 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     </div>
 
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Discount Value *</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Discount Value *</label>
                       <input
                         type="number"
                         required
                         min="1"
                         value={newCoupVal}
                         onChange={(e) => setNewCoupVal(Number(e.target.value))}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                       />
                     </div>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Min Order Amount (₹)</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Min Order Amount (₹)</label>
                       <input
                         type="number"
                         value={newCoupMin}
                         onChange={(e) => setNewCoupMin(Number(e.target.value))}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Max Redemption Limit</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Max Redemption Limit</label>
                       <input
                         type="number"
                         value={newCoupUses}
                         onChange={(e) => setNewCoupUses(Number(e.target.value))}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                       />
                     </div>
                   </div>
 
                   <div className="flex items-center justify-end space-x-2 pt-1">
-                    <button type="button" onClick={() => setShowAddCouponModal(false)} className="px-3 py-1 bg-slate-700 text-slate-300 font-bold rounded-lg">
+                    <button type="button" onClick={() => setShowAddCouponModal(false)} className="px-3 py-1 bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded-lg">
                       Cancel
                     </button>
-                    <button type="submit" className="px-3 py-1 bg-blue-600 text-white font-bold rounded-lg">
+                    <button type="submit" className="px-3 py-1 bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 font-bold rounded-lg">
                       Save Coupon
                     </button>
                   </div>
@@ -2389,9 +2456,9 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               {/* Coupons List */}
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
                 {coupons.map((c) => (
-                  <div key={c.id} className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 space-y-3">
+                  <div key={c.id} className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="font-mono font-extrabold text-sm text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30">
+                      <span className="font-mono font-extrabold text-sm text-amber-600 dark:text-amber-400 bg-amber-500/10 px-2.5 py-1 rounded-lg border border-amber-500/30">
                         {c.code}
                       </span>
                       <button
@@ -2399,24 +2466,24 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                           setCoupons(coupons.map((item) => item.id === c.id ? { ...item, isActive: !item.isActive } : item));
                         }}
                         className={`px-2 py-0.5 text-[10px] font-bold rounded ${
-                          c.isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-400'
+                          c.isActive ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
                         }`}
                       >
                         {c.isActive ? 'Active' : 'Disabled'}
                       </button>
                     </div>
 
-                    <p className="text-xs text-slate-300 font-medium">{c.description}</p>
+                    <p className="text-xs text-zinc-600 dark:text-zinc-300 font-medium">{c.description}</p>
 
-                    <div className="text-xs text-slate-400 space-y-0.5 pt-1 border-t border-slate-700/60">
-                      <p>Discount: <strong className="text-white">{c.discountType === 'percent' ? `${c.discountValue}%` : `₹${c.discountValue}`} OFF</strong></p>
-                      <p>Min Order: <strong className="text-white">₹{c.minOrderValue}</strong></p>
-                      <p>Used: <strong className="text-white">{c.timesUsed} / {c.maxUses} times</strong></p>
+                    <div className="text-xs text-zinc-500 dark:text-zinc-400 space-y-0.5 pt-1 border-t border-zinc-200 dark:border-zinc-800">
+                      <p>Discount: <strong className="text-zinc-900 dark:text-white">{c.discountType === 'percent' ? `${c.discountValue}%` : `₹${c.discountValue}`} OFF</strong></p>
+                      <p>Min Order: <strong className="text-zinc-900 dark:text-white">₹{c.minOrderValue}</strong></p>
+                      <p>Used: <strong className="text-zinc-900 dark:text-white">{c.timesUsed} / {c.maxUses} times</strong></p>
                     </div>
 
                     <button
                       onClick={() => setCoupons(coupons.filter((item) => item.id !== c.id))}
-                      className="w-full py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold text-xs rounded-lg transition-all"
+                      className="w-full py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs rounded-lg transition-all"
                     >
                       Delete Coupon
                     </button>
@@ -2429,14 +2496,14 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {/* ==================== TAB 9: PROMO BANNERS MANAGEMENT ==================== */}
           {activeTab === 'banners' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between bg-slate-800/80 p-3 rounded-2xl border border-slate-700">
+              <div className="flex items-center justify-between bg-zinc-50 dark:bg-[#121620] p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div>
-                  <h3 className="text-sm font-bold text-white">Storefront Hero Promotional Banners</h3>
-                  <p className="text-xs text-slate-400">Manage announcements on the top store landing page.</p>
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Storefront Hero Promotional Banners</h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Manage announcements on the top store landing page.</p>
                 </div>
                 <button
                   onClick={() => setShowAddBannerModal(true)}
-                  className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl flex items-center space-x-1"
+                  className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold text-xs rounded-xl flex items-center space-x-1"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Create Banner</span>
@@ -2445,46 +2512,46 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
               {/* Add Banner Form */}
               {showAddBannerModal && (
-                <form onSubmit={handleAddBanner} className="p-4 bg-slate-800 border border-blue-500/30 rounded-2xl space-y-3 text-xs">
-                  <h4 className="font-bold text-white text-sm">Create New Promo Banner</h4>
+                <form onSubmit={handleAddBanner} className="p-4 bg-zinc-50 dark:bg-[#121620] border border-amber-500/30 rounded-2xl space-y-3 text-xs">
+                  <h4 className="font-bold text-zinc-900 dark:text-white text-sm">Create New Promo Banner</h4>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Banner Title *</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Banner Title *</label>
                       <input
                         type="text"
                         required
                         placeholder="e.g. Free Hostel Express Delivery"
                         value={newBanTitle}
                         onChange={(e) => setNewBanTitle(e.target.value)}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                       />
                     </div>
                     <div>
-                      <label className="block text-slate-400 font-bold mb-1">Badge Text</label>
+                      <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Badge Text</label>
                       <input
                         type="text"
                         placeholder="e.g. Limited Offer"
                         value={newBanBadge}
                         onChange={(e) => setNewBanBadge(e.target.value)}
-                        className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                        className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-slate-400 font-bold mb-1">Subtitle / Details</label>
+                    <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Subtitle / Details</label>
                     <input
                       type="text"
                       placeholder="Order hardware components before 2 PM for same-day delivery..."
                       value={newBanSubtitle}
                       onChange={(e) => setNewBanSubtitle(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-xl text-white"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
                     />
                   </div>
                   <div className="flex items-center justify-end space-x-2 pt-1">
-                    <button type="button" onClick={() => setShowAddBannerModal(false)} className="px-3 py-1 bg-slate-700 text-slate-300 font-bold rounded-lg">
+                    <button type="button" onClick={() => setShowAddBannerModal(false)} className="px-3 py-1 bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded-lg">
                       Cancel
                     </button>
-                    <button type="submit" className="px-3 py-1 bg-blue-600 text-white font-bold rounded-lg">
+                    <button type="submit" className="px-3 py-1 bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 font-bold rounded-lg">
                       Save Banner
                     </button>
                   </div>
@@ -2494,9 +2561,9 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
               {/* Banners List */}
               <div className="space-y-3">
                 {banners.map((b) => (
-                  <div key={b.id} className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 space-y-3">
+                  <div key={b.id} className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                     <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded">
+                      <span className="px-2.5 py-0.5 text-xs font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded">
                         {b.badgeText || 'Promo'}
                       </span>
                       <button
@@ -2504,20 +2571,20 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                           setBanners(banners.map((item) => item.id === b.id ? { ...item, isActive: !item.isActive } : item));
                         }}
                         className={`px-2 py-0.5 text-[10px] font-bold rounded ${
-                          b.isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-700 text-slate-400'
+                          b.isActive ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500 dark:text-zinc-400'
                         }`}
                       >
                         {b.isActive ? 'Live' : 'Hidden'}
                       </button>
                     </div>
 
-                    <h4 className="font-extrabold text-white text-base">{b.title}</h4>
-                    <p className="text-xs text-slate-300">{b.subtitle}</p>
+                    <h4 className="font-extrabold text-zinc-900 dark:text-white text-base">{b.title}</h4>
+                    <p className="text-xs text-zinc-600 dark:text-zinc-300">{b.subtitle}</p>
 
-                    <div className="flex items-center justify-end pt-2 border-t border-slate-700/60">
+                    <div className="flex items-center justify-end pt-2 border-t border-zinc-200 dark:border-zinc-800">
                       <button
                         onClick={() => setBanners(banners.filter((item) => item.id !== b.id))}
-                        className="px-3 py-1 bg-rose-500/10 text-rose-400 font-bold text-xs rounded-lg"
+                        className="px-3 py-1 bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold text-xs rounded-lg"
                       >
                         Remove Banner
                       </button>
@@ -2531,14 +2598,14 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {/* ==================== TAB 10: REVIEW MODERATION ==================== */}
           {activeTab === 'reviews' && (
             <div className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 p-3 rounded-2xl border border-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-50 dark:bg-[#121620] p-3 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div className="flex items-center space-x-1 text-xs">
                   {(['All', 'Pending', 'Approved', 'Rejected'] as const).map((st) => (
                     <button
                       key={st}
                       onClick={() => setReviewStatusFilter(st)}
                       className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                        reviewStatusFilter === st ? 'bg-blue-600 text-white' : 'text-slate-400 hover:text-white'
+                        reviewStatusFilter === st ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
                       }`}
                     >
                       {st} ({st === 'All' ? reviews.length : reviews.filter((r) => r.status === st).length})
@@ -2549,18 +2616,18 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
               <div className="space-y-3">
                 {filteredReviews.map((rev) => (
-                  <div key={rev.id} className="bg-slate-800/80 border border-slate-700/80 rounded-2xl p-4 space-y-2 text-xs">
+                  <div key={rev.id} className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-2 text-xs">
                     <div className="flex items-center justify-between">
-                      <span className="font-bold text-white text-sm">{rev.productName}</span>
-                      <div className="flex items-center space-x-1 text-amber-400">
+                      <span className="font-bold text-zinc-900 dark:text-white text-sm">{rev.productName}</span>
+                      <div className="flex items-center space-x-1 text-amber-600 dark:text-amber-400">
                         <Star className="w-3.5 h-3.5 fill-amber-400" />
                         <span className="font-extrabold">{rev.rating} / 5</span>
                       </div>
                     </div>
 
-                    <p className="text-slate-300 italic">"{rev.comment}"</p>
+                    <p className="text-zinc-600 dark:text-zinc-300 italic">"{rev.comment}"</p>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-slate-700/60 text-slate-400">
+                    <div className="flex items-center justify-between pt-2 border-t border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400">
                       <span>By <strong>{rev.reviewerName}</strong> ({rev.reviewerCollege}) • {rev.date}</span>
                       <div className="flex items-center space-x-2">
                         <button
@@ -2571,7 +2638,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                         </button>
                         <button
                           onClick={() => setReviews(reviews.map((r) => r.id === rev.id ? { ...r, status: 'Rejected' } : r))}
-                          className="px-2.5 py-1 bg-rose-600/20 text-rose-300 font-bold rounded-lg"
+                          className="px-2.5 py-1 bg-rose-600/20 text-rose-700 dark:text-rose-300 font-bold rounded-lg"
                         >
                           Reject
                         </button>
@@ -2587,20 +2654,20 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {activeTab === 'project_ideas' && (
             <div className="space-y-4">
               {/* Header Bar with Stats and Add Button */}
-              <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-800/80 p-4 rounded-2xl border border-slate-700">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-50 dark:bg-[#121620] p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div>
-                  <h3 className="text-base font-extrabold text-white flex items-center space-x-2">
-                    <Sparkles className="w-5 h-5 text-amber-400" />
+                  <h3 className="text-base font-extrabold text-zinc-900 dark:text-white flex items-center space-x-2">
+                    <Sparkles className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                     <span>Project Ideas & BOM Hardware Kits ({projects.length})</span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Add new engineering project ideas, modify titles, descriptions, domain categories, difficulty levels, budget targets, or upload custom hero images.
                   </p>
                 </div>
                 <div className="flex items-center space-x-2">
                   <button
                     onClick={() => setIsCreatingProjectWithEditorModal(true)}
-                    className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-extrabold text-xs rounded-xl shadow-lg flex items-center space-x-1.5 transition-all"
+                    className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-zinc-950 font-extrabold text-xs rounded-xl shadow-lg flex items-center space-x-1.5 transition-all"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add New Project Idea</span>
@@ -2616,13 +2683,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   return (
                     <div
                       key={proj.id}
-                      className="bg-slate-800/80 border border-slate-700 rounded-2xl p-4 flex flex-col justify-between space-y-3 relative overflow-hidden group hover:border-slate-600 transition-all"
+                      className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex flex-col justify-between space-y-3 relative overflow-hidden group hover:border-zinc-300 dark:hover:border-zinc-700 transition-all"
                     >
                       {isEditing ? (
                         /* Editing Form */
                         <div className="space-y-3 text-xs">
-                          <div className="flex items-center justify-between border-b border-slate-700 pb-2">
-                            <span className="font-extrabold text-amber-400">Editing Project Idea</span>
+                          <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+                            <span className="font-extrabold text-amber-600 dark:text-amber-400">Editing Project Idea</span>
                             <div className="flex items-center space-x-2">
                               <button
                                 onClick={() => handleSaveEditProject(proj)}
@@ -2633,7 +2700,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               </button>
                               <button
                                 onClick={() => setEditingProjectId(null)}
-                                className="px-3 py-1 bg-slate-700 hover:bg-slate-600 text-slate-300 font-bold rounded-lg"
+                                className="px-3 py-1 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-600 dark:text-zinc-300 font-bold rounded-lg"
                               >
                                 Cancel
                               </button>
@@ -2642,32 +2709,32 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
                           <div className="space-y-2">
                             <div>
-                              <label className="text-[10px] uppercase font-bold text-slate-400">Project Title</label>
+                              <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Project Title</label>
                               <input
                                 type="text"
                                 value={editProjTitle}
                                 onChange={(e) => setEditProjTitle(e.target.value)}
-                                className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white font-bold text-xs"
+                                className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-900 dark:text-white font-bold text-xs"
                               />
                             </div>
 
                             <div>
-                              <label className="text-[10px] uppercase font-bold text-slate-400">Subtitle / Summary</label>
+                              <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Subtitle / Summary</label>
                               <input
                                 type="text"
                                 value={editProjSubtitle}
                                 onChange={(e) => setEditProjSubtitle(e.target.value)}
-                                className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 text-xs"
+                                className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-800 dark:text-zinc-200 text-xs"
                               />
                             </div>
 
                             <div className="grid grid-cols-3 gap-2">
                               <div>
-                                <label className="text-[10px] uppercase font-bold text-slate-400">Domain</label>
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Domain</label>
                                 <select
                                   value={editProjDomain}
                                   onChange={(e) => setEditProjDomain(e.target.value)}
-                                  className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs"
+                                  className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-1.5 text-zinc-900 dark:text-white text-xs"
                                 >
                                   <option value="Sensors">Sensors</option>
                                   <option value="IoT & Cloud">IoT & Cloud</option>
@@ -2678,11 +2745,11 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               </div>
 
                               <div>
-                                <label className="text-[10px] uppercase font-bold text-slate-400">Difficulty</label>
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Difficulty</label>
                                 <select
                                   value={editProjDifficulty}
                                   onChange={(e) => setEditProjDifficulty(e.target.value as any)}
-                                  className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs"
+                                  className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-1.5 text-zinc-900 dark:text-white text-xs"
                                 >
                                   <option value="Beginner">Beginner</option>
                                   <option value="Intermediate">Intermediate</option>
@@ -2691,24 +2758,24 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               </div>
 
                               <div>
-                                <label className="text-[10px] uppercase font-bold text-slate-400">Budget (₹)</label>
+                                <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Budget (₹)</label>
                                 <input
                                   type="number"
                                   value={editProjBudget}
                                   onChange={(e) => setEditProjBudget(Number(e.target.value))}
-                                  className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-white text-xs"
+                                  className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg px-2 py-1.5 text-zinc-900 dark:text-white text-xs"
                                 />
                               </div>
                             </div>
 
                             <div>
-                              <label className="text-[10px] uppercase font-bold text-slate-400">Hero Image URL</label>
+                              <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Hero Image URL</label>
                               <div className="flex space-x-2 mt-1">
                                 <input
                                   type="text"
                                   value={editProjImage}
                                   onChange={(e) => setEditProjImage(e.target.value)}
-                                  className="flex-1 bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-slate-200 text-xs"
+                                  className="flex-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg px-3 py-1.5 text-zinc-800 dark:text-zinc-200 text-xs"
                                 />
                                 <button
                                   type="button"
@@ -2719,7 +2786,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                                       onSave: (newUrl) => setEditProjImage(newUrl),
                                     })
                                   }
-                                  className="px-3 py-1.5 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-lg font-bold text-xs"
+                                  className="px-3 py-1.5 bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded-lg font-bold text-xs"
                                 >
                                   Upload / Pick
                                 </button>
@@ -2727,12 +2794,12 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                             </div>
 
                             <div>
-                              <label className="text-[10px] uppercase font-bold text-slate-400">Detailed Description</label>
+                              <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Detailed Description</label>
                               <textarea
                                 value={editProjDesc}
                                 onChange={(e) => setEditProjDesc(e.target.value)}
                                 rows={3}
-                                className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg p-2 text-slate-200 text-xs"
+                                className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg p-2 text-zinc-800 dark:text-zinc-200 text-xs"
                               />
                             </div>
                           </div>
@@ -2741,7 +2808,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                         /* Read-Only View */
                         <>
                           <div className="flex space-x-3">
-                            <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-slate-900 border border-slate-700 flex-shrink-0 group/img">
+                            <div className="relative w-24 h-24 rounded-xl overflow-hidden bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 flex-shrink-0 group/img">
                               <img
                                 src={proj.heroImage}
                                 alt={proj.title}
@@ -2759,7 +2826,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                                     },
                                   })
                                 }
-                                className="absolute inset-0 bg-slate-950/70 opacity-0 group-hover/img:opacity-100 flex flex-col items-center justify-center text-amber-400 font-bold text-[10px] transition-all"
+                                className="absolute inset-0 bg-zinc-50 dark:bg-[#090b10]/70 opacity-0 group-hover/img:opacity-100 flex flex-col items-center justify-center text-amber-600 dark:text-amber-400 font-bold text-[10px] transition-all"
                               >
                                 <Image className="w-5 h-5 mb-1" />
                                 <span>Change Image</span>
@@ -2768,37 +2835,37 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
                             <div className="flex-1 min-w-0 space-y-1">
                               <div className="flex items-center justify-between">
-                                <span className="px-2 py-0.5 text-[10px] font-extrabold bg-blue-500/20 text-blue-300 border border-blue-500/30 rounded uppercase">
+                                <span className="px-2 py-0.5 text-[10px] font-extrabold bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded uppercase">
                                   {proj.domain}
                                 </span>
-                                <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded">
+                                <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded">
                                   {proj.difficulty}
                                 </span>
                               </div>
 
-                              <h4 className="font-extrabold text-white text-sm truncate" title={proj.title}>
+                              <h4 className="font-extrabold text-zinc-900 dark:text-white text-sm truncate" title={proj.title}>
                                 {proj.title}
                               </h4>
-                              <p className="text-xs text-slate-400 line-clamp-2">
+                              <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2">
                                 {proj.subtitle || proj.description}
                               </p>
 
-                              <div className="flex items-center space-x-3 text-xs pt-1 text-slate-300 font-bold">
-                                <span>Est. Budget: <strong className="text-emerald-400">₹{proj.estimatedBudget}</strong></span>
+                              <div className="flex items-center space-x-3 text-xs pt-1 text-zinc-600 dark:text-zinc-300 font-bold">
+                                <span>Est. Budget: <strong className="text-emerald-600 dark:text-emerald-400">₹{proj.estimatedBudget}</strong></span>
                                 <span>Time: <strong>{proj.estimatedHours} hrs</strong></span>
                               </div>
                             </div>
                           </div>
 
-                          <div className="flex items-center justify-between pt-3 border-t border-slate-700/60 text-xs">
-                            <span className="text-slate-400 text-[11px]">
-                              BOM Components: <strong className="text-slate-200">{proj.bom.length} items</strong>
+                          <div className="flex items-center justify-between pt-3 border-t border-zinc-200 dark:border-zinc-800 text-xs">
+                            <span className="text-zinc-500 dark:text-zinc-400 text-[11px]">
+                              BOM Components: <strong className="text-zinc-800 dark:text-zinc-200">{proj.bom.length} items</strong>
                             </span>
 
                             <div className="flex items-center space-x-2">
                               <button
                                 onClick={() => setEditorProjectModalTarget(proj)}
-                                className="px-3 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/30 rounded-lg font-bold flex items-center space-x-1"
+                                className="px-3 py-1 bg-amber-500/20 hover:bg-amber-500/30 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded-lg font-bold flex items-center space-x-1"
                               >
                                 <Edit2 className="w-3.5 h-3.5" />
                                 <span>Edit Project</span>
@@ -2811,7 +2878,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                                       onDeleteProject(proj.id);
                                     }
                                   }}
-                                  className="px-3 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 font-bold rounded-lg"
+                                  className="px-3 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold rounded-lg"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -2827,49 +2894,49 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
               {/* Add New Project Idea Modal */}
               {showAddProjectModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md">
-                  <div className="relative w-full max-w-lg bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-5 text-white space-y-4 max-h-[90vh] overflow-y-auto">
-                    <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-100 dark:bg-[#090b10] backdrop-blur-md">
+                  <div className="relative w-full max-w-lg bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl p-5 text-zinc-900 dark:text-white space-y-4 max-h-[90vh] overflow-y-auto">
+                    <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
                       <div className="flex items-center space-x-2">
-                        <Sparkles className="w-5 h-5 text-amber-400" />
+                        <Sparkles className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                         <h3 className="font-extrabold text-base">Add New Project Idea</h3>
                       </div>
-                      <button onClick={() => setShowAddProjectModal(false)} className="text-slate-400 hover:text-white">
+                      <button onClick={() => setShowAddProjectModal(false)} className="text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white">
                         <X className="w-5 h-5" />
                       </button>
                     </div>
 
                     <form onSubmit={handleCreateNewProject} className="space-y-3 text-xs">
                       <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400">Project Title *</label>
+                        <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Project Title *</label>
                         <input
                           type="text"
                           required
                           placeholder="e.g. Smart IoT Weather Station with ESP32"
                           value={newProjTitle}
                           onChange={(e) => setNewProjTitle(e.target.value)}
-                          className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                          className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                         />
                       </div>
 
                       <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400">Subtitle / Tagline</label>
+                        <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Subtitle / Tagline</label>
                         <input
                           type="text"
                           placeholder="e.g. Real-time temperature & atmospheric pressure telemetry."
                           value={newProjSubtitle}
                           onChange={(e) => setNewProjSubtitle(e.target.value)}
-                          className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xs"
+                          className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-200 text-xs"
                         />
                       </div>
 
                       <div className="grid grid-cols-3 gap-2">
                         <div>
-                          <label className="text-[10px] uppercase font-bold text-slate-400">Domain</label>
+                          <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Domain</label>
                           <select
                             value={newProjDomain}
                             onChange={(e) => setNewProjDomain(e.target.value)}
-                            className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-2 py-2 text-white text-xs"
+                            className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2 py-2 text-zinc-900 dark:text-white text-xs"
                           >
                             <option value="Sensors">Sensors</option>
                             <option value="IoT & Cloud">IoT & Cloud</option>
@@ -2880,11 +2947,11 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                         </div>
 
                         <div>
-                          <label className="text-[10px] uppercase font-bold text-slate-400">Difficulty</label>
+                          <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Difficulty</label>
                           <select
                             value={newProjDifficulty}
                             onChange={(e) => setNewProjDifficulty(e.target.value as any)}
-                            className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-2 py-2 text-white text-xs"
+                            className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2 py-2 text-zinc-900 dark:text-white text-xs"
                           >
                             <option value="Beginner">Beginner</option>
                             <option value="Intermediate">Intermediate</option>
@@ -2893,24 +2960,24 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                         </div>
 
                         <div>
-                          <label className="text-[10px] uppercase font-bold text-slate-400">Est. Budget (₹)</label>
+                          <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Est. Budget (₹)</label>
                           <input
                             type="number"
                             value={newProjBudget}
                             onChange={(e) => setNewProjBudget(Number(e.target.value))}
-                            className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-2 py-2 text-white text-xs"
+                            className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2 py-2 text-zinc-900 dark:text-white text-xs"
                           />
                         </div>
                       </div>
 
                       <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400">Hero Image URL</label>
+                        <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Hero Image URL</label>
                         <div className="flex space-x-2 mt-1">
                           <input
                             type="text"
                             value={newProjImage}
                             onChange={(e) => setNewProjImage(e.target.value)}
-                            className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xs"
+                            className="flex-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-200 text-xs"
                           />
                           <button
                             type="button"
@@ -2921,7 +2988,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                                 onSave: (newUrl) => setNewProjImage(newUrl),
                               })
                             }
-                            className="px-3 py-2 bg-amber-500/20 text-amber-300 border border-amber-500/30 rounded-xl font-bold text-xs"
+                            className="px-3 py-2 bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/30 rounded-xl font-bold text-xs"
                           >
                             Upload Photo
                           </button>
@@ -2929,37 +2996,37 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                       </div>
 
                       <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400">Description</label>
+                        <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Description</label>
                         <textarea
                           value={newProjDesc}
                           onChange={(e) => setNewProjDesc(e.target.value)}
                           placeholder="Describe what the student will build and learn..."
                           rows={3}
-                          className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl p-2 text-slate-200 text-xs"
+                          className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl p-2 text-zinc-800 dark:text-zinc-200 text-xs"
                         />
                       </div>
 
                       <div>
-                        <label className="text-[10px] uppercase font-bold text-slate-400">Learning Objectives (comma separated)</label>
+                        <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Learning Objectives (comma separated)</label>
                         <input
                           type="text"
                           value={newProjObjectives}
                           onChange={(e) => setNewProjObjectives(e.target.value)}
-                          className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-200 text-xs"
+                          className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-800 dark:text-zinc-200 text-xs"
                         />
                       </div>
 
-                      <div className="flex justify-end space-x-2 pt-2 border-t border-slate-800">
+                      <div className="flex justify-end space-x-2 pt-2 border-t border-zinc-200 dark:border-zinc-800">
                         <button
                           type="button"
                           onClick={() => setShowAddProjectModal(false)}
-                          className="px-4 py-2 bg-slate-800 text-slate-300 font-bold rounded-xl"
+                          className="px-4 py-2 bg-zinc-50 dark:bg-[#121620] text-zinc-600 dark:text-zinc-300 font-bold rounded-xl"
                         >
                           Cancel
                         </button>
                         <button
                           type="submit"
-                          className="px-4 py-2 bg-amber-500 text-slate-950 font-extrabold rounded-xl hover:bg-amber-400"
+                          className="px-4 py-2 bg-amber-500 text-zinc-950 font-extrabold rounded-xl hover:bg-amber-400"
                         >
                           Publish Project Idea
                         </button>
@@ -2974,14 +3041,15 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
         </div>
 
         {/* Modal Footer Bar */}
-        <div className="p-4 bg-slate-950 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-          <span>Logged in as Store Owner Admin. All catalog edits and price overrides persist locally.</span>
+        <div className="px-4 sm:px-6 py-3 bg-zinc-50 dark:bg-[#090b10] border-t border-zinc-200 dark:border-zinc-800 flex items-center justify-between text-xs text-zinc-500 dark:text-zinc-400 shrink-0">
+          <span>Inception Seller Console • Synced with Cloud Firestore</span>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl transition-all"
+            className="px-3.5 py-1.5 bg-zinc-200/80 hover:bg-zinc-300/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white font-semibold rounded-lg transition-colors cursor-pointer"
           >
-            Close Admin Portal
+            Back to Store
           </button>
+        </div>
         </div>
 
         {/* Image Change Modal */}
