@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { validateAndProcessFileUpload } from '../lib/fileUpload';
+import { subscribeToStoreConfigDoc, saveStoreConfigDoc } from '../lib/firebase';
 import { ImageChangeModal } from './ImageChangeModal';
 import { AdminProjectEditorModal } from './AdminProjectEditorModal';
 import {
@@ -312,29 +313,105 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     return INITIAL_REVIEWS;
   });
 
-  // Save changes to localStorage
+  // Track whether each store_config doc has loaded from Firestore (avoids overwriting remote data with defaults on mount)
+  const couponsRemoteLoaded = React.useRef(false);
+  const bannersRemoteLoaded = React.useRef(false);
+  const categoriesRemoteLoaded = React.useRef(false);
+  const reviewsRemoteLoaded = React.useRef(false);
+  const skipNextCouponsWrite = React.useRef(false);
+  const skipNextBannersWrite = React.useRef(false);
+  const skipNextCategoriesWrite = React.useRef(false);
+  const skipNextReviewsWrite = React.useRef(false);
+
+  // Real-time sync for coupons, banners, categories & reviews from Firestore
+  useEffect(() => {
+    const unsubCoupons = subscribeToStoreConfigDoc<Coupon>('coupons', (items) => {
+      skipNextCouponsWrite.current = true;
+      couponsRemoteLoaded.current = true;
+      setCoupons(items);
+    });
+    const unsubBanners = subscribeToStoreConfigDoc<PromoBanner>('banners', (items) => {
+      skipNextBannersWrite.current = true;
+      bannersRemoteLoaded.current = true;
+      setBanners(items);
+    });
+    const unsubCategories = subscribeToStoreConfigDoc<CategoryData>('categories', (items) => {
+      skipNextCategoriesWrite.current = true;
+      categoriesRemoteLoaded.current = true;
+      setCategories(items);
+    });
+    const unsubReviews = subscribeToStoreConfigDoc<AdminReview>('reviews', (items) => {
+      skipNextReviewsWrite.current = true;
+      reviewsRemoteLoaded.current = true;
+      setReviews(items);
+    });
+    // Mark ready after initial snapshot window so first admin edit saves even if doc didn't exist yet
+    const timer = setTimeout(() => {
+      couponsRemoteLoaded.current = true;
+      bannersRemoteLoaded.current = true;
+      categoriesRemoteLoaded.current = true;
+      reviewsRemoteLoaded.current = true;
+    }, 1500);
+    return () => {
+      clearTimeout(timer);
+      unsubCoupons();
+      unsubBanners();
+      unsubCategories();
+      unsubReviews();
+    };
+  }, []);
+
+  // Save changes to localStorage & Cloud Firestore
   useEffect(() => {
     try {
       localStorage.setItem('inception_admin_coupons', JSON.stringify(coupons));
     } catch (e) { console.error(e); }
+    if (skipNextCouponsWrite.current) {
+      skipNextCouponsWrite.current = false;
+      return;
+    }
+    if (couponsRemoteLoaded.current) {
+      saveStoreConfigDoc('coupons', coupons);
+    }
   }, [coupons]);
 
   useEffect(() => {
     try {
       localStorage.setItem('inception_admin_banners', JSON.stringify(banners));
     } catch (e) { console.error(e); }
+    if (skipNextBannersWrite.current) {
+      skipNextBannersWrite.current = false;
+      return;
+    }
+    if (bannersRemoteLoaded.current) {
+      saveStoreConfigDoc('banners', banners);
+    }
   }, [banners]);
 
   useEffect(() => {
     try {
       localStorage.setItem('inception_admin_categories', JSON.stringify(categories));
     } catch (e) { console.error(e); }
+    if (skipNextCategoriesWrite.current) {
+      skipNextCategoriesWrite.current = false;
+      return;
+    }
+    if (categoriesRemoteLoaded.current) {
+      saveStoreConfigDoc('categories', categories);
+    }
   }, [categories]);
 
   useEffect(() => {
     try {
       localStorage.setItem('inception_admin_reviews', JSON.stringify(reviews));
     } catch (e) { console.error(e); }
+    if (skipNextReviewsWrite.current) {
+      skipNextReviewsWrite.current = false;
+      return;
+    }
+    if (reviewsRemoteLoaded.current) {
+      saveStoreConfigDoc('reviews', reviews);
+    }
   }, [reviews]);
 
   // Product Editing State

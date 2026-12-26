@@ -14,7 +14,7 @@ import {
   type User
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
-import { Product, UserProfile, PlacedOrder, OrderStatus, VerifiedComponent } from '../types';
+import { Product, Project, UserProfile, PlacedOrder, OrderStatus, VerifiedComponent } from '../types';
 
 let appInstance: any = null;
 let firestoreDb: any = null;
@@ -37,8 +37,8 @@ export const storage = firebaseStorageInstance;
 export const auth = firebaseAuthInstance;
 
 /**
- * Recursively removes `undefined` properties (which Firestore `setDoc` rejects with
- * "Unsupported field value: undefined"). Preserves primitives, Date, null, and arrays.
+ * Recursively removes `undefined` and function properties (which Firestore `setDoc` rejects).
+ * Preserves primitives, Date, null, and arrays.
  */
 function stripUndefined<T>(value: T): T {
   if (Array.isArray(value)) {
@@ -47,13 +47,40 @@ function stripUndefined<T>(value: T): T {
   if (value && typeof value === 'object' && !(value instanceof Date)) {
     const clean: Record<string, unknown> = {};
     for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-      if (v !== undefined) {
+      if (v !== undefined && typeof v !== 'function') {
         clean[k] = stripUndefined(v);
       }
     }
     return clean as T;
   }
   return value;
+}
+
+/**
+ * If an admin uploads a large base64 `data:image/...` string (> 100 KB), upload it to
+ * Firebase Storage and return the download URL so Firestore never hits its 1 MB doc limit.
+ */
+export async function uploadImageDataUrlToStorageIfNeeded(
+  imageUrl: string | undefined,
+  folder: 'products' | 'projects',
+  itemId: string
+): Promise<string> {
+  if (!imageUrl || !imageUrl.startsWith('data:image/') || imageUrl.length < 100_000) {
+    return imageUrl || '';
+  }
+  if (!storage) return imageUrl;
+  try {
+    const res = await fetch(imageUrl);
+    const blob = await res.blob();
+    const ext = (blob.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '') || 'jpg';
+    const safeId = (itemId || 'item').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const storagePath = `${folder}/${safeId}-${Date.now()}.${ext}`;
+    const downloadUrl = await uploadFileToFirebaseStorage(storagePath, blob);
+    return downloadUrl || imageUrl;
+  } catch (err) {
+    console.warn('Image Storage upload fallback to inline URL:', err);
+    return imageUrl;
+  }
 }
 
 // Admin email allowlist (UX gate; real enforcement lives in firestore.rules & storage.rules
@@ -594,11 +621,131 @@ export async function seedProductsToFirestoreIfEmpty(initialProducts: Product[])
     if (snapshot.empty) {
       for (const p of initialProducts) {
         const docRef = doc(db, PRODUCTS_COLLECTION, p.id);
-        await setDoc(docRef, p);
+        await setDoc(docRef, stripUndefined(p));
       }
     }
   } catch (err) {
     console.warn('Error checking/seeding Firestore products:', err);
+  }
+}
+
+// ================= PROJECTS PERSISTENCE ================= //
+
+const PROJECTS_COLLECTION = 'projects';
+const STORE_CONFIG_COLLECTION = 'store_config';
+
+export function subscribeToProjects(onUpdate: (projects: Project[]) => void) {
+  try {
+    if (!db) return () => {};
+    const colRef = collection(db, PROJECTS_COLLECTION);
+    return onSnapshot(
+      colRef,
+      (snapshot) => {
+        if (!snapshot.empty) {
+          const items: Project[] = [];
+          snapshot.forEach((docSnap) => {
+            items.push({ ...docSnap.data(), id: docSnap.id } as Project);
+          });
+          onUpdate(items);
+        }
+      },
+      (err) => {
+        console.warn('Firestore projects subscription error:', err);
+      }
+    );
+  } catch (e) {
+    console.warn('Failed to attach Firestore projects listener:', e);
+    return () => {};
+  }
+}
+
+export async function saveProjectToFirestore(project: Project): Promise<boolean> {
+  try {
+    if (!db || !project.id) return false;
+    const docRef = doc(db, PROJECTS_COLLECTION, project.id);
+    await setDoc(docRef, stripUndefined(project), { merge: true });
+    return true;
+  } catch (err) {
+    console.error('Error saving project to Firestore:', err);
+    return false;
+  }
+}
+
+export async function deleteProjectFromFirestore(projectId: string): Promise<boolean> {
+  try {
+    if (!db || !projectId) return false;
+    await deleteDoc(doc(db, PROJECTS_COLLECTION, projectId));
+    return true;
+  } catch (err) {
+    console.error('Error deleting project from Firestore:', err);
+    return false;
+  }
+}
+
+export async function seedProjectsToFirestoreIfEmpty(initialProjects: Project[]) {
+  try {
+    if (!db) return;
+    const colRef = collection(db, PROJECTS_COLLECTION);
+    const snapshot = await getDocs(colRef);
+    if (snapshot.empty) {
+      for (const proj of initialProjects) {
+        const docRef = doc(db, PROJECTS_COLLECTION, proj.id);
+        await setDoc(docRef, stripUndefined(proj));
+      }
+    }
+  } catch (err) {
+    console.warn('Error checking/seeding Firestore projects:', err);
+  }
+}
+
+// ================= STORE CONFIG (COUPONS, BANNERS, CATEGORIES, REVIEWS) ================= //
+
+export function subscribeToStoreConfigDoc<T>(
+  key: 'coupons' | 'banners' | 'categories' | 'reviews',
+  onUpdate: (items: T[]) => void
+) {
+  try {
+    if (!db) return () => {};
+    const docRef = doc(db, STORE_CONFIG_COLLECTION, key);
+    return onSnapshot(
+      docRef,
+      (snap) => {
+        if (snap.exists()) {
+          const data = snap.data();
+          if (Array.isArray(data?.items)) {
+            onUpdate(data.items as T[]);
+          }
+        }
+      },
+      (err) => {
+        console.warn(`Firestore store_config/${key} listener error:`, err);
+      }
+    );
+  } catch (e) {
+    console.warn(`Failed to subscribe to store_config/${key}:`, e);
+    return () => {};
+  }
+}
+
+export async function saveStoreConfigDoc<T>(
+  key: 'coupons' | 'banners' | 'categories' | 'reviews',
+  items: T[]
+): Promise<boolean> {
+  try {
+    if (!db) return false;
+    const docRef = doc(db, STORE_CONFIG_COLLECTION, key);
+    await setDoc(
+      docRef,
+      stripUndefined({
+        items,
+        updatedAt: new Date().toISOString(),
+      }),
+      { merge: true }
+    );
+    return true;
+  } catch (err) {
+    console.error(`Error saving store_config/${key} to Firestore:`, err);
+    return false;
   }
 }
 

@@ -34,8 +34,15 @@ import { AppLogger } from './lib/logger';
 import { createSlug, updateProductSchemaJsonLd } from './lib/seo';
 import {
   subscribeToProducts,
+  saveProductToFirestore,
+  deleteProductFromFirestore,
   syncAllProductsToFirestore,
   seedProductsToFirestoreIfEmpty,
+  subscribeToProjects,
+  saveProjectToFirestore,
+  deleteProjectFromFirestore,
+  seedProjectsToFirestoreIfEmpty,
+  uploadImageDataUrlToStorageIfNeeded,
   subscribeToUserOrders,
   subscribeToAllOrders,
   fetchAllOrdersFromFirestore,
@@ -260,6 +267,22 @@ export default function App() {
   const [localAiInitialPrompt, setLocalAiInitialPrompt] = useState<string | null>(null);
   const [localAiStatus, setLocalAiStatus] = useState<LocalAiStatus | null>(null);
   const [marketplaceCategory, setMarketplaceCategory] = useState<string>('All');
+  const [isNearFooter, setIsNearFooter] = useState<boolean>(false);
+  const [isAiBubbleDismissed, setIsAiBubbleDismissed] = useState<boolean>(false);
+
+  // Auto-hide the floating AI button when the footer enters view so footer links stay 100% clickable
+  useEffect(() => {
+    const footerEl = document.querySelector('footer');
+    if (!footerEl || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsNearFooter(Boolean(entry?.isIntersecting));
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(footerEl);
+    return () => observer.disconnect();
+  }, [isAdminTabMode]);
 
   const handleOpenLocalAi = (prompt?: string) => {
     if (prompt) setLocalAiInitialPrompt(prompt);
@@ -301,15 +324,44 @@ export default function App() {
     updateProductSchemaJsonLd(products);
   }, [products]);
 
-  // Real-time sync for products from Firestore
+  // Real-time sync for products and projects from Firestore
   useEffect(() => {
     seedProductsToFirestoreIfEmpty(MOCK_PRODUCTS).catch((err) => {
       console.warn('Firestore initial seeding warning:', err);
+    });
+    seedProjectsToFirestoreIfEmpty(MOCK_PROJECTS).catch((err) => {
+      console.warn('Firestore initial projects seeding warning:', err);
     });
 
     const unsubscribe = subscribeToProducts((firestoreProducts) => {
       if (firestoreProducts && firestoreProducts.length > 0) {
         setProducts(firestoreProducts);
+        try {
+          localStorage.setItem(PRODUCTS_STORAGE_KEY, JSON.stringify(firestoreProducts));
+        } catch (e) {}
+      }
+    });
+
+    const unsubscribeProjects = subscribeToProjects((firestoreProjects) => {
+      if (firestoreProjects && firestoreProjects.length > 0) {
+        // Restore simulationCode JS functions omitted during Firestore serialization
+        const hydrated = firestoreProjects.map((fp) => {
+          const mockMatch = MOCK_PROJECTS.find((mp) => mp.id === fp.id);
+          const fallbackSim = mockMatch?.simulationConfig?.simulationCode || (() => ({ outputsState: {}, logMessage: 'Simulation ready.' }));
+          return {
+            ...fp,
+            simulationConfig: {
+              inputs: fp.simulationConfig?.inputs || mockMatch?.simulationConfig?.inputs || [],
+              outputs: fp.simulationConfig?.outputs || mockMatch?.simulationConfig?.outputs || [],
+              initialLogs: fp.simulationConfig?.initialLogs || mockMatch?.simulationConfig?.initialLogs || ['System ready.'],
+              simulationCode: typeof fp.simulationConfig?.simulationCode === 'function' ? fp.simulationConfig.simulationCode : fallbackSim,
+            },
+          };
+        });
+        setProjects(hydrated);
+        try {
+          localStorage.setItem(PROJECTS_STORAGE_KEY, JSON.stringify(hydrated));
+        } catch (e) {}
       }
     });
 
@@ -337,9 +389,8 @@ export default function App() {
     }
 
     return () => {
-      if (typeof unsubscribe === 'function') {
-        unsubscribe();
-      }
+      if (typeof unsubscribe === 'function') unsubscribe();
+      if (typeof unsubscribeProjects === 'function') unsubscribeProjects();
     };
   }, []);
 
@@ -693,10 +744,9 @@ export default function App() {
   const [selectedDomain, setSelectedDomain] = useState<string>('All');
   const [maxBudgetFilter, setMaxBudgetFilter] = useState<number>(1500);
 
-  // Helper to persist products to state, localStorage & Cloud Firestore / Supabase safely
-  const updateAndPersistProducts = (newProducts: Product[]) => {
+  // Persist products to local state + localStorage cache (Cloud Firestore updated via targeted single-doc calls)
+  const persistProductsLocal = (newProducts: Product[]) => {
     setProducts(newProducts);
-    syncAllProductsToFirestore(newProducts);
     if (isSupabaseConfigured()) {
       newProducts.forEach((p) => saveSupabaseProduct(p));
     }
@@ -705,7 +755,6 @@ export default function App() {
     } catch (e) {
       console.warn('LocalStorage quota limit reached when persisting products. Attempting payload optimization...', e);
       try {
-        // Strip heavy base64 images (>50KB) to fit within browser localStorage quota
         const optimizedProducts = newProducts.map((p) => {
           if (p.image && p.image.startsWith('data:') && p.image.length > 50000) {
             return {
@@ -722,8 +771,8 @@ export default function App() {
     }
   };
 
-  // Helper to persist project ideas to state & localStorage / Supabase safely
-  const updateAndPersistProjects = (newProjects: Project[]) => {
+  // Persist project ideas to local state + localStorage cache
+  const persistProjectsLocal = (newProjects: Project[]) => {
     setProjects(newProjects);
     if (isSupabaseConfigured()) {
       newProjects.forEach((p) => saveSupabaseProject(p));
@@ -735,39 +784,50 @@ export default function App() {
     }
   };
 
-  const handleUpdateProject = (updated: Project) => {
-    const next = projects.map((p) => (p.id === updated.id ? updated : p));
-    updateAndPersistProjects(next);
-    if (selectedProject?.id === updated.id) {
-      setSelectedProject(updated);
+  const handleUpdateProject = async (updated: Project) => {
+    const uploadedImage = await uploadImageDataUrlToStorageIfNeeded(updated.heroImage, 'projects', updated.id);
+    const finalProj = uploadedImage !== updated.heroImage ? { ...updated, heroImage: uploadedImage } : updated;
+    const next = projects.map((p) => (p.id === finalProj.id ? finalProj : p));
+    persistProjectsLocal(next);
+    saveProjectToFirestore(finalProj);
+    if (selectedProject?.id === finalProj.id) {
+      setSelectedProject(finalProj);
     }
   };
 
-  const handleAddProject = (newProj: Project) => {
-    const next = [newProj, ...projects];
-    updateAndPersistProjects(next);
+  const handleAddProject = async (newProj: Project) => {
+    const uploadedImage = await uploadImageDataUrlToStorageIfNeeded(newProj.heroImage, 'projects', newProj.id);
+    const finalProj = uploadedImage !== newProj.heroImage ? { ...newProj, heroImage: uploadedImage } : newProj;
+    const next = [finalProj, ...projects];
+    persistProjectsLocal(next);
+    saveProjectToFirestore(finalProj);
   };
 
   const handleDeleteProject = (projId: string) => {
     const next = projects.filter((p) => p.id !== projId);
-    updateAndPersistProjects(next);
+    persistProjectsLocal(next);
+    deleteProjectFromFirestore(projId);
     if (selectedProject?.id === projId) {
       setSelectedProject(null);
     }
   };
 
   const handleResetProjects = () => {
-    updateAndPersistProjects(MOCK_PROJECTS);
+    persistProjectsLocal(MOCK_PROJECTS);
+    MOCK_PROJECTS.forEach((proj) => saveProjectToFirestore(proj));
     localStorage.removeItem(PROJECTS_STORAGE_KEY);
   };
 
-  const handleChangeProjectPhoto = (projectId: string, newPhotoUrl: string) => {
+  const handleChangeProjectPhoto = async (projectId: string, newPhotoUrl: string) => {
+    const uploadedImage = await uploadImageDataUrlToStorageIfNeeded(newPhotoUrl, 'projects', projectId);
     const next = projects.map((p) =>
-      p.id === projectId ? { ...p, heroImage: newPhotoUrl } : p
+      p.id === projectId ? { ...p, heroImage: uploadedImage } : p
     );
-    updateAndPersistProjects(next);
+    persistProjectsLocal(next);
+    const target = next.find((p) => p.id === projectId);
+    if (target) saveProjectToFirestore(target);
     if (selectedProject?.id === projectId) {
-      setSelectedProject((prev) => (prev ? { ...prev, heroImage: newPhotoUrl } : null));
+      setSelectedProject((prev) => (prev ? { ...prev, heroImage: uploadedImage } : null));
     }
   };
 
@@ -875,29 +935,39 @@ export default function App() {
     deleteOrderFromFirestore(orderId);
   };
 
-  // Product Management Handlers for Store Owner / Admin
-  const handleUpdateProduct = (updated: Product) => {
-    const next = products.map((p) => (p.id === updated.id ? updated : p));
-    updateAndPersistProducts(next);
+  // Product Management Handlers for Store Owner / Admin (persisted individually to Firestore)
+  const handleUpdateProduct = async (updated: Product) => {
+    const uploadedImage = await uploadImageDataUrlToStorageIfNeeded(updated.image, 'products', updated.id);
+    const finalProd = uploadedImage !== updated.image ? { ...updated, image: uploadedImage } : updated;
+    const next = products.map((p) => (p.id === finalProd.id ? finalProd : p));
+    persistProductsLocal(next);
+    saveProductToFirestore(finalProd);
   };
 
   const handleUpdateProductPrice = (productId: string, newPrice: number) => {
     const next = products.map((p) => (p.id === productId ? { ...p, price: newPrice } : p));
-    updateAndPersistProducts(next);
+    persistProductsLocal(next);
+    const target = next.find((p) => p.id === productId);
+    if (target) saveProductToFirestore(target);
   };
 
-  const handleAddProduct = (newProd: Product) => {
-    const next = [newProd, ...products];
-    updateAndPersistProducts(next);
+  const handleAddProduct = async (newProd: Product) => {
+    const uploadedImage = await uploadImageDataUrlToStorageIfNeeded(newProd.image, 'products', newProd.id);
+    const finalProd = uploadedImage !== newProd.image ? { ...newProd, image: uploadedImage } : newProd;
+    const next = [finalProd, ...products];
+    persistProductsLocal(next);
+    saveProductToFirestore(finalProd);
   };
 
   const handleDeleteProduct = (prodId: string) => {
     const next = products.filter((p) => p.id !== prodId);
-    updateAndPersistProducts(next);
+    persistProductsLocal(next);
+    deleteProductFromFirestore(prodId);
   };
 
   const handleResetProducts = () => {
-    updateAndPersistProducts(MOCK_PRODUCTS);
+    persistProductsLocal(MOCK_PRODUCTS);
+    syncAllProductsToFirestore(MOCK_PRODUCTS);
     localStorage.removeItem(PRODUCTS_STORAGE_KEY);
   };
 
@@ -1644,27 +1714,45 @@ export default function App() {
         onStatusChange={setLocalAiStatus}
       />
 
-      {/* Bottom Right Floating Inception AI Button & Speech Bubble (matched to storefront theme) */}
+      {/* Bottom Right Floating Inception AI Button & Speech Bubble (auto-hides near footer so links stay clickable) */}
       <div
         id="floating-ai-finder-container"
         className={`fixed right-3 sm:right-5 z-40 flex flex-col items-end group max-w-[calc(100vw-1.5rem)] transition-all duration-300 ${
           !cookiePreferences.hasConsented
             ? 'bottom-28 sm:bottom-32 md:bottom-24'
             : 'bottom-3 sm:bottom-5'
+        } ${
+          isNearFooter
+            ? 'opacity-0 translate-y-3 pointer-events-none'
+            : 'opacity-100 translate-y-0'
         }`}
+        aria-hidden={isNearFooter}
       >
-        {/* Message Speech Bubble Popup */}
-        <div
-          id="floating-ai-finder-bubble"
-          onClick={() => handleOpenLocalAi()}
-          className="mb-1.5 max-w-full bg-white dark:bg-[#141821] text-zinc-900 dark:text-zinc-100 text-[10px] font-semibold px-2.5 py-1 rounded-xl shadow-lg border border-zinc-200 dark:border-zinc-700 cursor-pointer hover:border-amber-500/50 dark:hover:border-amber-400/50 transition-all flex items-center space-x-1.5 relative z-40"
-          title="Got ideas? Explore them here!"
-        >
-          <Sparkles className="w-3 h-3 text-amber-500 dark:text-amber-400 shrink-0" />
-          <span className="truncate">Got ideas? Explore them here!</span>
-          {/* Speech Bubble Arrow Tail */}
-          <div className="absolute -bottom-1 right-5 w-2 h-2 bg-white dark:bg-[#141821] rotate-45 border-r border-b border-zinc-200 dark:border-zinc-700"></div>
-        </div>
+        {/* Dismissible Message Speech Bubble Popup */}
+        {!isAiBubbleDismissed && (
+          <div
+            id="floating-ai-finder-bubble"
+            onClick={() => handleOpenLocalAi()}
+            className="mb-1.5 max-w-full bg-white dark:bg-[#141821] text-zinc-900 dark:text-zinc-100 text-[10px] font-semibold pl-2.5 pr-1.5 py-1 rounded-xl shadow-lg border border-zinc-200 dark:border-zinc-700 cursor-pointer hover:border-amber-500/50 dark:hover:border-amber-400/50 transition-all flex items-center space-x-1.5 relative z-40"
+            title="Got ideas? Explore them here!"
+          >
+            <Sparkles className="w-3 h-3 text-amber-500 dark:text-amber-400 shrink-0" />
+            <span className="truncate">Got ideas? Explore them here!</span>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsAiBubbleDismissed(true);
+              }}
+              aria-label="Dismiss tip"
+              className="ml-0.5 w-4 h-4 rounded-full hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 flex items-center justify-center text-[10px] leading-none cursor-pointer shrink-0"
+            >
+              ×
+            </button>
+            {/* Speech Bubble Arrow Tail */}
+            <div className="absolute -bottom-1 right-5 w-2 h-2 bg-white dark:bg-[#141821] rotate-45 border-r border-b border-zinc-200 dark:border-zinc-700"></div>
+          </div>
+        )}
 
         {/* Floating Inception AI Trigger Button (Compact Storefront Theme) */}
         <button
