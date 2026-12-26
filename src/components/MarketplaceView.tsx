@@ -339,16 +339,42 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                         type="button"
                         onClick={() => onUpdateCartQuantity(p.id, cartQty - 1)}
                         aria-label={`Decrease quantity of ${p.name}`}
-                        className="w-8 h-7 rounded-md flex items-center justify-center hover:bg-zinc-700 dark:hover:bg-amber-300 transition-colors cursor-pointer"
+                        className="w-8 h-7 rounded-md flex items-center justify-center hover:bg-zinc-700 dark:hover:bg-amber-300 transition-colors cursor-pointer shrink-0"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
-                      <span className="tabular-nums">{cartQty} in cart</span>
+                      <input
+                        type="number"
+                        min={0}
+                        aria-label={`Quantity for ${p.name}`}
+                        key={`${p.id}-${cartQty}`}
+                        defaultValue={cartQty}
+                        onFocus={(e) => e.currentTarget.select()}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') e.currentTarget.blur();
+                          if (e.key === 'Escape') {
+                            e.currentTarget.value = String(cartQty);
+                            e.currentTarget.blur();
+                          }
+                        }}
+                        onBlur={(e) => {
+                          const raw = e.currentTarget.value.trim();
+                          const parsed = parseInt(raw, 10);
+                          if (raw === '' || Number.isNaN(parsed) || parsed < 0) {
+                            e.currentTarget.value = String(cartQty);
+                            return;
+                          }
+                          if (parsed !== cartQty) {
+                            onUpdateCartQuantity(p.id, parsed);
+                          }
+                        }}
+                        className="w-14 bg-transparent text-center font-mono font-bold text-xs tabular-nums focus:outline-none focus:bg-white/15 dark:focus:bg-zinc-950/15 rounded px-1 py-1 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                      />
                       <button
                         type="button"
                         onClick={() => onUpdateCartQuantity(p.id, cartQty + 1)}
                         aria-label={`Increase quantity of ${p.name}`}
-                        className="w-8 h-7 rounded-md flex items-center justify-center hover:bg-zinc-700 dark:hover:bg-amber-300 transition-colors cursor-pointer"
+                        className="w-8 h-7 rounded-md flex items-center justify-center hover:bg-zinc-700 dark:hover:bg-amber-300 transition-colors cursor-pointer shrink-0"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>

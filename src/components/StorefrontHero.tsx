@@ -436,9 +436,33 @@ export const StorefrontHero: React.FC<StorefrontHeroProps> = ({
                         >
                           <Minus className="w-3 h-3" />
                         </button>
-                        <span className="px-2 tabular-nums min-w-[20px] text-center">
-                          {cartQty}
-                        </span>
+                        <input
+                          type="number"
+                          min={0}
+                          aria-label={`Quantity for ${p.name}`}
+                          key={`${p.id}-${cartQty}`}
+                          defaultValue={cartQty}
+                          onFocus={(e) => e.currentTarget.select()}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') e.currentTarget.blur();
+                            if (e.key === 'Escape') {
+                              e.currentTarget.value = String(cartQty);
+                              e.currentTarget.blur();
+                            }
+                          }}
+                          onBlur={(e) => {
+                            const raw = e.currentTarget.value.trim();
+                            const parsed = parseInt(raw, 10);
+                            if (raw === '' || Number.isNaN(parsed) || parsed < 0) {
+                              e.currentTarget.value = String(cartQty);
+                              return;
+                            }
+                            if (parsed !== cartQty) {
+                              onUpdateCartQuantity(p.id, parsed);
+                            }
+                          }}
+                          className="w-9 bg-transparent text-center font-mono font-bold text-[11px] tabular-nums focus:outline-none focus:bg-white/15 dark:focus:bg-zinc-950/15 py-1 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        />
                         <button
                           type="button"
                           onClick={() => onUpdateCartQuantity(p.id, cartQty + 1)}
