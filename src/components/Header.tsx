@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Sparkles, ShoppingBag, Package, Compass, BookOpen, Users, ShieldCheck, CheckCircle2, Settings2, UserCheck, ShieldAlert, User, HelpCircle, Heart, LogIn, Sun, Moon, GraduationCap, Menu, X, ChevronRight, ChevronDown, ExternalLink, GitBranch, Layers, Cpu } from 'lucide-react';
-import { UserProfile } from '../types';
+import { Sparkles, ShoppingBag, Package, Compass, BookOpen, Users, ShieldCheck, CheckCircle2, Settings2, UserCheck, ShieldAlert, User, HelpCircle, Heart, LogIn, Sun, Moon, GraduationCap, Menu, X, ChevronRight, ChevronDown, ExternalLink, GitBranch, Layers, Cpu, Bell, Tag, AlertCircle } from 'lucide-react';
+import { UserProfile, AppNotification } from '../types';
 import { InceptionLogo } from './InceptionLogo';
 
 interface UserPinAvatarProps {
@@ -60,6 +60,10 @@ interface HeaderProps {
   onOpenSupport?: () => void;
   watchlistCount?: number;
   onOpenWatchlist?: () => void;
+  notifications?: AppNotification[];
+  readNotificationIds?: Set<string>;
+  onMarkAllNotificationsRead?: () => void;
+  onClickNotification?: (notif: AppNotification) => void;
   theme?: 'dark' | 'light';
   onToggleTheme?: () => void;
 }
@@ -87,32 +91,57 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSupport,
   watchlistCount = 0,
   onOpenWatchlist,
+  notifications = [],
+  readNotificationIds = new Set(),
+  onMarkAllNotificationsRead,
+  onClickNotification,
   theme = 'dark',
   onToggleTheme,
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isNotifOpen, setIsNotifOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const notifRef = useRef<HTMLDivElement>(null);
   const isUserLoggedIn = Boolean(userProfile?.isLoggedIn || (userProfile?.email && userProfile.email.includes('@')));
+  const unreadNotifCount = notifications.filter((n) => !readNotificationIds.has(n.id)).length;
 
-  // Close lines menu when clicking outside
+  const formatNotifTime = (iso?: string) => {
+    if (!iso) return '';
+    const diffMs = Date.now() - new Date(iso).getTime();
+    const mins = Math.floor(diffMs / 60000);
+    if (mins < 1) return 'Just now';
+    if (mins < 60) return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24) return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    return `${days}d ago`;
+  };
+
+  // Close menus when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
         setIsMenuOpen(false);
       }
+      if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+        setIsNotifOpen(false);
+      }
     };
-    if (isMenuOpen) {
+    if (isMenuOpen || isNotifOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isMenuOpen]);
+  }, [isMenuOpen, isNotifOpen]);
 
-  // Close menu when pressing Escape
+  // Close menus when pressing Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setIsMenuOpen(false);
+      if (e.key === 'Escape') {
+        setIsMenuOpen(false);
+        setIsNotifOpen(false);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
@@ -194,6 +223,129 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             )}
             
+            {/* Notification Bell Dropdown */}
+            <div className="relative" ref={notifRef}>
+              <button
+                onClick={() => {
+                  setIsNotifOpen((v) => !v);
+                  setIsMenuOpen(false);
+                }}
+                className="relative h-8 w-8 rounded-lg bg-zinc-100 dark:bg-[#11141c] hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-200 flex items-center justify-center transition-colors cursor-pointer"
+                aria-label="Notifications"
+                title="Notifications"
+              >
+                <Bell className="w-3.5 h-3.5" />
+                {unreadNotifCount > 0 && (
+                  <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-400 text-zinc-950 text-[9px] font-mono font-extrabold flex items-center justify-center tabular-nums shadow-xs">
+                    {unreadNotifCount > 9 ? '9+' : unreadNotifCount}
+                  </span>
+                )}
+              </button>
+
+              {isNotifOpen && (
+                <div className="absolute right-0 mt-2 w-80 sm:w-96 max-w-[calc(100vw-1.5rem)] bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl shadow-2xl z-50 overflow-hidden text-zinc-800 dark:text-zinc-200">
+                  <div className="px-4 py-3 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
+                    <div className="flex items-center space-x-2">
+                      <Bell className="w-4 h-4 text-amber-500" />
+                      <span className="text-xs font-bold text-zinc-900 dark:text-white">
+                        Notifications
+                      </span>
+                      {unreadNotifCount > 0 && (
+                        <span className="px-1.5 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-mono font-semibold tabular-nums">
+                          {unreadNotifCount} new
+                        </span>
+                      )}
+                    </div>
+                    {unreadNotifCount > 0 && onMarkAllNotificationsRead && (
+                      <button
+                        onClick={onMarkAllNotificationsRead}
+                        className="text-[11px] font-medium text-amber-600 dark:text-amber-400 hover:underline cursor-pointer"
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="max-h-80 overflow-y-auto divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                    {notifications.length === 0 ? (
+                      <div className="py-10 px-4 text-center space-y-1.5">
+                        <Bell className="w-6 h-6 text-zinc-300 dark:text-zinc-600 mx-auto" />
+                        <p className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                          No notifications yet
+                        </p>
+                        <p className="text-[11px] text-zinc-400 dark:text-zinc-500">
+                          Order updates, new products &amp; offers will appear here.
+                        </p>
+                      </div>
+                    ) : (
+                      notifications.slice(0, 20).map((n) => {
+                        const isUnread = !readNotificationIds.has(n.id);
+                        return (
+                          <button
+                            key={n.id}
+                            type="button"
+                            onClick={() => {
+                              if (onClickNotification) onClickNotification(n);
+                              setIsNotifOpen(false);
+                            }}
+                            className={`w-full text-left px-4 py-3 flex items-start space-x-3 transition-colors cursor-pointer ${
+                              isUnread
+                                ? 'bg-amber-500/5 hover:bg-amber-500/10'
+                                : 'hover:bg-zinc-50 dark:hover:bg-zinc-800/50'
+                            }`}
+                          >
+                            <div
+                              className={`w-8 h-8 rounded-lg shrink-0 flex items-center justify-center border mt-0.5 ${
+                                n.type === 'order'
+                                  ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/25'
+                                  : n.type === 'new_product'
+                                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/25'
+                                  : n.type === 'offer'
+                                  ? 'bg-amber-500/15 text-amber-600 dark:text-amber-400 border-amber-500/30'
+                                  : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700'
+                              }`}
+                            >
+                              {n.type === 'order' ? (
+                                <AlertCircle className="w-4 h-4" />
+                              ) : n.type === 'new_product' ? (
+                                <Package className="w-4 h-4" />
+                              ) : n.type === 'offer' ? (
+                                <Tag className="w-4 h-4" />
+                              ) : (
+                                <Bell className="w-4 h-4" />
+                              )}
+                            </div>
+
+                            <div className="flex-1 min-w-0 space-y-0.5">
+                              <div className="flex items-start justify-between gap-2">
+                                <span className={`text-xs leading-snug ${isUnread ? 'font-bold text-zinc-900 dark:text-white' : 'font-semibold text-zinc-700 dark:text-zinc-200'}`}>
+                                  {n.title}
+                                </span>
+                                {isUnread && (
+                                  <span className="w-2 h-2 rounded-full bg-amber-500 shrink-0 mt-1" />
+                                )}
+                              </div>
+                              <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-3">
+                                {n.message}
+                              </p>
+                              <div className="flex items-center gap-2 pt-0.5 text-[10px] font-mono text-zinc-400 dark:text-zinc-500">
+                                <span>{formatNotifTime(n.createdAt)}</span>
+                                {n.couponCode && (
+                                  <span className="px-1.5 py-0.2 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 font-bold">
+                                    {n.couponCode}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
             {/* Direct Quick-Access Cart Button */}
             <button
               onClick={onOpenCart}

@@ -14,6 +14,7 @@ import {
   CategoryData,
   ReturnRequest,
   UserProfile,
+  AppNotification,
 } from '../types';
 import {
   X,
@@ -58,7 +59,8 @@ import {
   HelpCircle,
   ShieldAlert,
   Sparkles,
-  Upload
+  Upload,
+  Bell
 } from 'lucide-react';
 
 interface AdminInventoryModalProps {
@@ -81,6 +83,9 @@ interface AdminInventoryModalProps {
   onUpdateProject?: (updated: Project) => void;
   onAddProject?: (newProj: Project) => void;
   onDeleteProject?: (projId: string) => void;
+  notifications?: AppNotification[];
+  onSendNotification?: (notif: Omit<AppNotification, 'id' | 'createdAt'>) => Promise<{ ok: boolean; error?: string }>;
+  onDeleteNotification?: (id: string) => Promise<boolean>;
 }
 
 // Initial Mock Coupons
@@ -238,11 +243,23 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   onUpdateProject,
   onAddProject,
   onDeleteProject,
+  notifications = [],
+  onSendNotification,
+  onDeleteNotification,
 }) => {
   // Navigation Active Tab
   const [activeTab, setActiveTab] = useState<
-    'overview' | 'products' | 'inventory' | 'categories' | 'orders' | 'customers' | 'returns' | 'coupons' | 'banners' | 'reviews' | 'project_ideas'
+    'overview' | 'products' | 'inventory' | 'categories' | 'orders' | 'customers' | 'returns' | 'coupons' | 'banners' | 'reviews' | 'notifications' | 'project_ideas'
   >('overview');
+
+  // Notifications composer state
+  const [notifType, setNotifType] = useState<AppNotification['type']>('offer');
+  const [notifTargetEmail, setNotifTargetEmail] = useState<string>('');
+  const [notifTitle, setNotifTitle] = useState<string>('');
+  const [notifMessage, setNotifMessage] = useState<string>('');
+  const [notifCouponCode, setNotifCouponCode] = useState<string>('');
+  const [notifSending, setNotifSending] = useState<boolean>(false);
+  const [notifFeedback, setNotifFeedback] = useState<string>('');
 
   // Project Ideas Edit & Create State
   const [editorProjectModalTarget, setEditorProjectModalTarget] = useState<Project | null>(null);
@@ -824,6 +841,15 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     };
 
     setCoupons([...coupons, newCoup]);
+    if (onSendNotification) {
+      onSendNotification({
+        title: `New Offer: ${newCoup.code}`,
+        message: `Use code ${newCoup.code} for ${newCoup.discountType === 'percent' ? `${newCoup.discountValue}%` : `₹${newCoup.discountValue}`} OFF${newCoup.minOrderValue > 0 ? ` on orders above ₹${newCoup.minOrderValue}` : ''}.`,
+        type: 'offer',
+        couponCode: newCoup.code,
+        sentBy: 'Store Admin',
+      });
+    }
     setNewCoupCode('');
     setShowAddCouponModal(false);
   };
@@ -973,6 +999,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     {
       label: 'Marketing',
       items: [
+        { id: 'notifications', label: 'Notifications', icon: Bell, count: notifications.length },
         { id: 'coupons', label: 'Coupons', icon: Tag, count: coupons.length },
         { id: 'banners', label: 'Promo Banners', icon: Megaphone, count: banners.length },
         { id: 'reviews', label: 'Reviews', icon: Star, count: reviews.length },
@@ -992,6 +1019,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     coupons: { title: 'Coupons', subtitle: 'Create and toggle checkout discount codes.' },
     banners: { title: 'Promo Banners', subtitle: 'Configure storefront promotional banners.' },
     reviews: { title: 'Reviews', subtitle: 'Moderate customer reviews and ratings.' },
+    notifications: { title: 'Notifications', subtitle: 'Send order alerts, offer broadcasts, and announcements to users.' },
   };
 
   return (
@@ -2743,7 +2771,19 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                           <span className="text-xs font-bold text-zinc-500 dark:text-zinc-400">Status:</span>
                           <select
                             value={order.status}
-                            onChange={(e) => onUpdateOrderStatus(order.orderId, e.target.value as OrderStatus)}
+                            onChange={(e) => {
+                              const nextStatus = e.target.value as OrderStatus;
+                              if (nextStatus === 'Cancelled') {
+                                const reason = window.prompt(
+                                  `Why is order #${order.orderId} being cancelled? (Sent to buyer's notification bell)`,
+                                  order.cancellationReason || ''
+                                );
+                                if (reason === null) return;
+                                onUpdateOrderStatus(order.orderId, nextStatus, reason.trim() || undefined);
+                              } else {
+                                onUpdateOrderStatus(order.orderId, nextStatus);
+                              }
+                            }}
                             className={`px-3 py-1.5 rounded-xl text-xs font-extrabold focus:outline-none ${
                               order.status === 'Completed'
                                 ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
@@ -3644,6 +3684,176 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {/* ==================== TAB: NOTIFICATIONS ==================== */}
+          {activeTab === 'notifications' && (
+            <div className="space-y-5">
+              <form
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (!notifTitle.trim() || !notifMessage.trim() || !onSendNotification) return;
+                  setNotifSending(true);
+                  setNotifFeedback('');
+                  const res = await onSendNotification({
+                    title: notifTitle.trim(),
+                    message: notifMessage.trim(),
+                    type: notifType,
+                    ...(notifTargetEmail.trim() ? { targetEmail: notifTargetEmail.trim().toLowerCase() } : {}),
+                    ...(notifCouponCode.trim() ? { couponCode: notifCouponCode.trim().toUpperCase() } : {}),
+                    sentBy: 'Store Admin',
+                  });
+                  setNotifSending(false);
+                  if (res.ok) {
+                    setNotifTitle('');
+                    setNotifMessage('');
+                    setNotifTargetEmail('');
+                    setNotifCouponCode('');
+                    setNotifFeedback('Notification sent!');
+                    setTimeout(() => setNotifFeedback(''), 3000);
+                  } else {
+                    setNotifFeedback(res.error || 'Failed to send notification.');
+                  }
+                }}
+                className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 space-y-4 text-xs"
+              >
+                <div className="flex items-center justify-between">
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-2">
+                    <Bell className="w-4 h-4 text-amber-500" />
+                    <span>Send Notification to Users</span>
+                  </h3>
+                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                    Leave email blank to broadcast to everyone
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <div>
+                    <label className="block font-bold text-zinc-500 dark:text-zinc-400 mb-1">Type</label>
+                    <select
+                      value={notifType}
+                      onChange={(e) => setNotifType(e.target.value as AppNotification['type'])}
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
+                    >
+                      <option value="offer">Offer / Discount</option>
+                      <option value="new_product">New Product</option>
+                      <option value="order">Order Update / Cancellation</option>
+                      <option value="general">Announcement</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-zinc-500 dark:text-zinc-400 mb-1">
+                      Target User Email (Optional)
+                    </label>
+                    <input
+                      type="email"
+                      value={notifTargetEmail}
+                      onChange={(e) => setNotifTargetEmail(e.target.value)}
+                      placeholder="Blank = all users"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block font-bold text-zinc-500 dark:text-zinc-400 mb-1">
+                      Coupon Code (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={notifCouponCode}
+                      onChange={(e) => setNotifCouponCode(e.target.value)}
+                      placeholder="e.g. WELCOME10"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white font-mono uppercase"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block font-bold text-zinc-500 dark:text-zinc-400 mb-1">Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={notifTitle}
+                    onChange={(e) => setNotifTitle(e.target.value)}
+                    placeholder="e.g. Weekend Offer: 15% Off Sensors"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-bold text-zinc-500 dark:text-zinc-400 mb-1">Message *</label>
+                  <textarea
+                    rows={3}
+                    required
+                    value={notifMessage}
+                    onChange={(e) => setNotifMessage(e.target.value)}
+                    placeholder="Write details for users..."
+                    className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+                    {notifFeedback}
+                  </span>
+                  <button
+                    type="submit"
+                    disabled={notifSending}
+                    className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold rounded-xl flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <Send className="w-3.5 h-3.5" />
+                    <span>{notifSending ? 'Sending…' : 'Send Notification'}</span>
+                  </button>
+                </div>
+              </form>
+
+              <div className="space-y-3">
+                <h4 className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Sent History ({notifications.length})
+                </h4>
+                {notifications.length === 0 ? (
+                  <div className="p-8 text-center rounded-2xl bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-500 dark:text-zinc-400">
+                    No notifications sent yet. New products, offers, and order cancellations also send automatically.
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    {notifications.map((n) => (
+                      <div
+                        key={n.id}
+                        className="p-4 rounded-xl bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 flex items-start justify-between gap-3 text-xs"
+                      >
+                        <div className="space-y-1 min-w-0">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="font-bold text-zinc-900 dark:text-white">{n.title}</span>
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-mono uppercase">
+                              {n.type}
+                            </span>
+                            <span className="text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
+                              {n.targetEmail ? `→ ${n.targetEmail}` : '→ All Users'}
+                            </span>
+                          </div>
+                          <p className="text-zinc-600 dark:text-zinc-300">{n.message}</p>
+                          <p className="text-[10px] font-mono text-zinc-400">
+                            {new Date(n.createdAt).toLocaleString()}
+                          </p>
+                        </div>
+                        {onDeleteNotification && (
+                          <button
+                            type="button"
+                            onClick={() => onDeleteNotification(n.id)}
+                            className="p-1.5 text-zinc-400 hover:text-rose-500 cursor-pointer shrink-0"
+                            aria-label="Delete notification"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
             </div>
           )}
 

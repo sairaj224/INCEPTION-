@@ -50,6 +50,12 @@ service cloud.firestore {
       allow create, update, delete: if isAdmin();
     }
 
+    // Notifications (broadcast offers/new products + targeted order alerts): public read, admin write
+    match /notifications/{notificationId} {
+      allow read: if true;
+      allow create, update, delete: if isAdmin();
+    }
+
     // Verified component knowledge base: public read, admin write
     match /components/{componentId} {
       allow read: if true;

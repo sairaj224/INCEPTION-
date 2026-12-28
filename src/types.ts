@@ -652,5 +652,18 @@ export interface ComponentAIQueryResponse {
   safetyWarning?: string;
 }
 
+export interface AppNotification {
+  id: string;
+  title: string;
+  message: string;
+  type: 'order' | 'new_product' | 'offer' | 'general';
+  targetEmail?: string; // omitted/empty = broadcast to all users
+  orderId?: string;
+  productId?: string;
+  couponCode?: string;
+  createdAt: string;
+  sentBy?: string;
+}
+
 
 

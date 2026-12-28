@@ -14,7 +14,7 @@ import {
   type User
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
-import { Product, Project, UserProfile, PlacedOrder, OrderStatus, VerifiedComponent } from '../types';
+import { Product, Project, UserProfile, PlacedOrder, OrderStatus, VerifiedComponent, AppNotification } from '../types';
 
 let appInstance: any = null;
 let firestoreDb: any = null;
@@ -881,6 +881,66 @@ export async function seedComponentsToFirestoreIfEmpty(initialComponents: Verifi
     }
   } catch (err) {
     console.warn('Error checking/seeding Firestore components:', err);
+  }
+}
+
+// ==========================================
+// USER & BROADCAST NOTIFICATIONS
+// ==========================================
+export const NOTIFICATIONS_COLLECTION = 'notifications';
+
+export function subscribeToNotifications(onUpdate: (notifications: AppNotification[]) => void) {
+  try {
+    if (!db) return () => {};
+    const colRef = collection(db, NOTIFICATIONS_COLLECTION);
+    return onSnapshot(
+      colRef,
+      (snapshot) => {
+        const list: AppNotification[] = [];
+        snapshot.forEach((docSnap) => {
+          list.push({ ...(docSnap.data() as AppNotification), id: docSnap.id });
+        });
+        list.sort((a, b) => (b.createdAt || '').localeCompare(a.createdAt || ''));
+        onUpdate(list);
+      },
+      (err) => {
+        console.warn('Firestore notifications listener error:', err);
+      }
+    );
+  } catch (e) {
+    console.warn('Failed to attach notifications listener:', e);
+    return () => {};
+  }
+}
+
+export async function sendNotificationToFirestore(
+  notification: Omit<AppNotification, 'id' | 'createdAt'> & { id?: string; createdAt?: string }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    if (!db) return { ok: false, error: 'Firestore is not initialized.' };
+    const id = notification.id || `notif-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
+    const payload: AppNotification = {
+      ...notification,
+      id,
+      ...(notification.targetEmail ? { targetEmail: notification.targetEmail.trim().toLowerCase() } : {}),
+      createdAt: notification.createdAt || new Date().toISOString(),
+    };
+    await setDoc(doc(db, NOTIFICATIONS_COLLECTION, id), stripUndefined(payload));
+    return { ok: true };
+  } catch (err: any) {
+    console.error('Error sending notification to Firestore:', err);
+    return { ok: false, error: err?.message || 'Failed to send notification.' };
+  }
+}
+
+export async function deleteNotificationFromFirestore(id: string): Promise<boolean> {
+  try {
+    if (!db || !id) return false;
+    await deleteDoc(doc(db, NOTIFICATIONS_COLLECTION, id));
+    return true;
+  } catch (err) {
+    console.error('Error deleting notification from Firestore:', err);
+    return false;
   }
 }
 

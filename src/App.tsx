@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Sun, Moon } from 'lucide-react';
 import { MOCK_PRODUCTS, MOCK_PROJECTS, MOCK_COMMUNITY_POSTS } from './data/mockData';
-import { Project, Product, CartItem, AIRecommendation, CommunityPost, UserProfile, PlacedOrder, OrderStatus } from './types';
+import { Project, Product, CartItem, AIRecommendation, CommunityPost, UserProfile, PlacedOrder, OrderStatus, AppNotification } from './types';
 import { Header } from './components/Header';
 import { ProjectCard } from './components/ProjectCard';
 import { ProjectDetailView } from './components/ProjectDetailView';
@@ -55,6 +55,9 @@ import {
   deleteOrderFromFirestore,
   subscribeToAdminAuth,
   signOutFirebaseAuth,
+  subscribeToNotifications,
+  sendNotificationToFirestore,
+  deleteNotificationFromFirestore,
 } from './lib/firebase';
 import { isSupabaseConfigured, fetchSupabaseProducts, fetchSupabaseProjects, saveSupabaseProduct, saveSupabaseProject, createSupabaseOrder, saveSupabaseUserProfile } from './lib/supabase';
 import { Search, Sparkles, Filter, IndianRupee, Cpu, ShieldAlert, User, LogIn, UserCheck, Database, Compass } from 'lucide-react';
@@ -69,6 +72,7 @@ const CART_STORAGE_KEY = 'inception_cart_items';
 const ADMIN_AUTH_STORAGE_KEY = 'inception_admin_authenticated';
 const COOKIES_STORAGE_KEY = 'inception_cookie_preferences';
 const THEME_STORAGE_KEY = 'inception_theme_preference';
+const READ_NOTIFS_STORAGE_KEY = 'inception_read_notifications';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<'projects' | 'marketplace' | 'learn'>('projects');
@@ -426,6 +430,71 @@ export default function App() {
     AppLogger.initializeGlobalErrorListeners();
     updateProductSchemaJsonLd(products);
   }, [products]);
+
+  // Real-time Notifications (order updates, new products, offers, admin broadcasts)
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [readNotificationIds, setReadNotificationIds] = useState<Set<string>>(() => {
+    try {
+      const saved = localStorage.getItem(READ_NOTIFS_STORAGE_KEY);
+      if (saved) return new Set(JSON.parse(saved));
+    } catch {}
+    return new Set();
+  });
+
+  useEffect(() => {
+    const unsub = subscribeToNotifications((list) => {
+      setNotifications(list);
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, []);
+
+  const visibleNotifications = notifications.filter((n) => {
+    if (!n.targetEmail) return true;
+    const myEmail = (userProfile.email || '').trim().toLowerCase();
+    return Boolean(myEmail && n.targetEmail.trim().toLowerCase() === myEmail);
+  });
+
+  const handleMarkNotificationRead = (id: string) => {
+    setReadNotificationIds((prev) => {
+      const next = new Set(prev);
+      next.add(id);
+      try {
+        localStorage.setItem(READ_NOTIFS_STORAGE_KEY, JSON.stringify(Array.from(next)));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleMarkAllNotificationsRead = () => {
+    setReadNotificationIds((prev) => {
+      const next = new Set(prev);
+      visibleNotifications.forEach((n) => next.add(n.id));
+      try {
+        localStorage.setItem(READ_NOTIFS_STORAGE_KEY, JSON.stringify(Array.from(next)));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleClickNotification = (notif: AppNotification) => {
+    handleMarkNotificationRead(notif.id);
+    if (notif.type === 'order') {
+      openAccountModal('orders');
+    } else if (notif.productId) {
+      const targetProd = products.find((p) => p.id === notif.productId);
+      if (targetProd) {
+        setSelectedProject(null);
+        setSelectedProduct(targetProd);
+        setActiveTab('marketplace');
+      } else {
+        setActiveTab('marketplace');
+      }
+    } else if (notif.type === 'offer') {
+      setActiveTab('marketplace');
+    }
+  };
 
   // Real-time sync for products and projects from Firestore
   useEffect(() => {
@@ -1022,13 +1091,42 @@ export default function App() {
   };
 
   const handleUpdateOrderStatus = (orderId: string, newStatus: OrderStatus, notes?: string) => {
+    const targetOrder = orders.find((o) => o.orderId === orderId);
     const updated = orders.map((o) =>
       o.orderId === orderId
-        ? { ...o, status: newStatus, ownerNotes: notes !== undefined ? notes : o.ownerNotes, updatedAt: new Date().toISOString() }
+        ? {
+            ...o,
+            status: newStatus,
+            ownerNotes: notes !== undefined ? notes : o.ownerNotes,
+            ...(newStatus === 'Cancelled' && notes ? { cancellationReason: notes, cancelledBy: 'owner' as const } : {}),
+            updatedAt: new Date().toISOString(),
+          }
         : o
     );
     updateAndPersistOrders(updated);
     updateOrderStatusInFirestore(orderId, newStatus, notes);
+    if (newStatus === 'Cancelled' && notes) {
+      cancelOrderInFirestore(orderId, notes, 'owner');
+    }
+    const buyerEmail = (targetOrder?.buyer?.email || targetOrder?.userEmail || '').trim().toLowerCase();
+    if (buyerEmail) {
+      const statusLabel = newStatus === 'Completed' ? 'Delivered' : newStatus;
+      sendNotificationToFirestore({
+        title: `Order #${orderId}: ${statusLabel}`,
+        message:
+          newStatus === 'Cancelled'
+            ? notes
+              ? `Your order was cancelled. Reason: ${notes}`
+              : 'Your order was cancelled by the store. Contact support if you have questions.'
+            : notes
+            ? `Status updated to ${statusLabel}. Note: ${notes}`
+            : `Your order status has been updated to ${statusLabel}.`,
+        type: 'order',
+        targetEmail: buyerEmail,
+        orderId,
+        sentBy: 'Store Admin',
+      });
+    }
   };
 
   const handleDeleteOrder = (orderId: string) => {
@@ -1074,6 +1172,13 @@ export default function App() {
     const next = [finalProd, ...products];
     persistProductsLocal(next);
     saveProductToFirestore(finalProd);
+    sendNotificationToFirestore({
+      title: `New Component Added: ${finalProd.name}`,
+      message: `Now available in ${finalProd.category} for ₹${finalProd.price}.`,
+      type: 'new_product',
+      productId: finalProd.id,
+      sentBy: 'Store Admin',
+    });
   };
 
   const handleDeleteProduct = (prodId: string) => {
@@ -1281,6 +1386,9 @@ export default function App() {
             onUpdateProject={handleUpdateProject}
             onAddProject={handleAddProject}
             onDeleteProject={handleDeleteProject}
+            notifications={notifications}
+            onSendNotification={sendNotificationToFirestore}
+            onDeleteNotification={deleteNotificationFromFirestore}
           />
         ) : (
           <AdminLoginModal
@@ -1328,6 +1436,10 @@ export default function App() {
           onOpenSupport={() => handleOpenSupport()}
           watchlistCount={watchlistProjectIds.size + watchlistProductIds.size}
           onOpenWatchlist={() => setIsWatchlistOpen(true)}
+          notifications={visibleNotifications}
+          readNotificationIds={readNotificationIds}
+          onMarkAllNotificationsRead={handleMarkAllNotificationsRead}
+          onClickNotification={handleClickNotification}
           theme={theme}
           onToggleTheme={handleToggleTheme}
         />
@@ -1754,6 +1866,9 @@ export default function App() {
         onUpdateProject={handleUpdateProject}
         onAddProject={handleAddProject}
         onDeleteProject={handleDeleteProject}
+        notifications={notifications}
+        onSendNotification={sendNotificationToFirestore}
+        onDeleteNotification={deleteNotificationFromFirestore}
       />
 
       {/* Buyer Account & College Profile Modal */}
