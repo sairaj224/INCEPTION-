@@ -139,8 +139,12 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
     if (!buyerPhone.trim()) missing.push('phone number');
     if (!buyerEmail.trim()) missing.push('email address');
     if (!hostelAddress.trim()) missing.push('delivery address');
+    if (!city.trim()) missing.push('city');
+    if (!stateName.trim()) missing.push('state');
+    if (!pinCode.trim()) missing.push('PIN / postal code');
+    if (!landmark.trim()) missing.push('landmark');
     if (missing.length > 0) {
-      setContactError(`Please enter your ${missing.join(', ')}.`);
+      setContactError(`Please fill all required fields: ${missing.join(', ')}.`);
       setStep('contact');
       return;
     }
@@ -575,8 +579,12 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               if (!buyerPhone.trim()) missing.push('phone number');
               if (!buyerEmail.trim()) missing.push('email address');
               if (!hostelAddress.trim()) missing.push('delivery address');
+              if (!city.trim()) missing.push('city');
+              if (!stateName.trim()) missing.push('state');
+              if (!pinCode.trim()) missing.push('PIN / postal code');
+              if (!landmark.trim()) missing.push('landmark');
               if (missing.length > 0) {
-                setContactError(`Please enter your ${missing.join(', ')}.`);
+                setContactError(`Please fill all required fields: ${missing.join(', ')}.`);
                 return;
               }
               setContactError('');
@@ -615,7 +623,14 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                     <button
                       key={saved.id}
                       type="button"
-                      onClick={() => setHostelAddress(saved.address)}
+                      onClick={() => {
+                        setHostelAddress(saved.address);
+                        if (saved.city) setCity(saved.city);
+                        if (saved.state) setStateName(saved.state);
+                        if (saved.pinCode) setPinCode(saved.pinCode);
+                        if (saved.landmark) setLandmark(saved.landmark);
+                        if (saved.phone) setBuyerPhone(saved.phone);
+                      }}
                       className="px-3 py-1.5 bg-zinc-100 dark:bg-[#141821] hover:bg-amber-50 dark:bg-amber-500/10 border border-zinc-200 dark:border-zinc-800 hover:border-amber-500 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs flex items-center space-x-1 transition-all"
                     >
                       <span>📍 {saved.label}</span>
@@ -731,9 +746,10 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">City</label>
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">City *</label>
                 <input
                   type="text"
+                  required
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Enter city"
@@ -742,9 +758,10 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">State</label>
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">State *</label>
                 <input
                   type="text"
+                  required
                   value={stateName}
                   onChange={(e) => setStateName(e.target.value)}
                   placeholder="Enter state"
@@ -753,9 +770,10 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               </div>
 
               <div>
-                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">PIN / Postal Code</label>
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">PIN / Postal Code *</label>
                 <input
                   type="text"
+                  required
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value)}
                   placeholder="Enter PIN code"
@@ -765,12 +783,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
             </div>
 
             <div>
-              <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Landmark / Delivery Instructions</label>
+              <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Landmark / Delivery Instructions *</label>
               <input
                 type="text"
+                required
                 value={landmark}
                 onChange={(e) => setLandmark(e.target.value)}
-                placeholder="Enter landmark (optional)"
+                placeholder="Enter landmark / delivery instructions"
                 className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
               />
             </div>

@@ -173,6 +173,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   );
   const [newAddrLabel, setNewAddrLabel] = useState<string>('');
   const [newAddrText, setNewAddrText] = useState<string>('');
+  const [newAddrCity, setNewAddrCity] = useState<string>('');
+  const [newAddrState, setNewAddrState] = useState<string>('');
+  const [newAddrPin, setNewAddrPin] = useState<string>('');
+  const [newAddrLandmark, setNewAddrLandmark] = useState<string>('');
+  const [newAddrPhone, setNewAddrPhone] = useState<string>('');
+  const [newAddrError, setNewAddrError] = useState<string>('');
 
   // Return/Refund Request State
   const [returnOrderId, setReturnOrderId] = useState<string | null>(null);
@@ -221,20 +227,46 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   if (!isOpen) return null;
 
   const handleAddAddress = () => {
-    if (!newAddrLabel.trim() || !newAddrText.trim()) return;
+    const missing: string[] = [];
+    if (!newAddrLabel.trim()) missing.push('label');
+    if (!newAddrText.trim()) missing.push('delivery address');
+    if (!newAddrLandmark.trim()) missing.push('landmark');
+    if (!newAddrCity.trim()) missing.push('city');
+    if (!newAddrState.trim()) missing.push('state');
+    if (!newAddrPin.trim()) missing.push('PIN code');
+    if (!newAddrPhone.trim()) missing.push('contact phone');
+    if (missing.length > 0) {
+      setNewAddrError(`Please fill all address fields: ${missing.join(', ')}.`);
+      return;
+    }
+    setNewAddrError('');
     const newEntry: SavedAddress = {
       id: 'addr-' + Date.now(),
       label: newAddrLabel.trim(),
       address: newAddrText.trim(),
+      landmark: newAddrLandmark.trim(),
+      city: newAddrCity.trim(),
+      state: newAddrState.trim(),
+      pinCode: newAddrPin.trim(),
+      phone: newAddrPhone.trim(),
       isDefault: savedAddressesList.length === 0,
     };
     const updated = [...savedAddressesList, newEntry];
     setSavedAddressesList(updated);
     setNewAddrLabel('');
     setNewAddrText('');
+    setNewAddrCity('');
+    setNewAddrState('');
+    setNewAddrPin('');
+    setNewAddrLandmark('');
+    setNewAddrPhone('');
     onUpdateProfile({
       ...userProfile,
       hostelAddress: newEntry.isDefault ? newEntry.address : userProfile.hostelAddress,
+      city: newEntry.isDefault ? newEntry.city : userProfile.city,
+      state: newEntry.isDefault ? newEntry.state : userProfile.state,
+      pinCode: newEntry.isDefault ? newEntry.pinCode : userProfile.pinCode,
+      landmark: newEntry.isDefault ? newEntry.landmark : userProfile.landmark,
       savedAddresses: updated,
     });
   };
@@ -249,6 +281,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     onUpdateProfile({
       ...userProfile,
       hostelAddress: addr.address,
+      ...(addr.city ? { city: addr.city } : {}),
+      ...(addr.state ? { state: addr.state } : {}),
+      ...(addr.pinCode ? { pinCode: addr.pinCode } : {}),
+      ...(addr.landmark ? { landmark: addr.landmark } : {}),
+      ...(addr.phone ? { phone: addr.phone } : {}),
       savedAddresses: updated,
     });
   };
@@ -307,12 +344,19 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   };
 
   const handleConfirmAddressChange = async (ord: PlacedOrder) => {
-    if (!editAddrStreet.trim()) {
-      setAddrFeedback({ type: 'err', text: 'Please enter a delivery address.' });
-      return;
-    }
-    if (!editAddrPhone.trim()) {
-      setAddrFeedback({ type: 'err', text: 'Please enter a contact phone number.' });
+    const missing: string[] = [];
+    if (!editAddrStreet.trim()) missing.push('delivery address');
+    if (!editAddrLandmark.trim()) missing.push('landmark');
+    if (!editAddrPhone.trim()) missing.push('contact phone');
+    if (!editAddrCity.trim()) missing.push('city');
+    if (!editAddrState.trim()) missing.push('state');
+    if (!editAddrPin.trim()) missing.push('PIN code');
+    if (alsoSaveToAddressBook && !saveNewAddrLabel.trim()) missing.push('address label');
+    if (missing.length > 0) {
+      setAddrFeedback({
+        type: 'err',
+        text: `Please fill all required address fields: ${missing.join(', ')}.`,
+      });
       return;
     }
     setAddrSaving(true);
@@ -339,19 +383,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
       }
 
       if (alsoSaveToAddressBook && saveNewAddrLabel.trim()) {
-        const fullAddrText = [
-          editAddrStreet.trim(),
-          editAddrLandmark.trim(),
-          editAddrCity.trim(),
-          editAddrState.trim(),
-          editAddrPin.trim(),
-        ]
-          .filter(Boolean)
-          .join(', ');
         const newEntry: SavedAddress = {
           id: 'addr-' + Date.now(),
           label: saveNewAddrLabel.trim(),
-          address: fullAddrText,
+          address: editAddrStreet.trim(),
+          landmark: editAddrLandmark.trim(),
+          city: editAddrCity.trim(),
+          state: editAddrState.trim(),
+          pinCode: editAddrPin.trim(),
+          phone: editAddrPhone.trim(),
         };
         const updatedList = [...savedAddressesList, newEntry];
         setSavedAddressesList(updatedList);
@@ -869,10 +909,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                         type="button"
                         onClick={() => {
                           setEditAddrStreet(sa.address);
-                          setEditAddrCity('');
-                          setEditAddrState('');
-                          setEditAddrPin('');
-                          setEditAddrLandmark('');
+                          setEditAddrCity(sa.city || '');
+                          setEditAddrState(sa.state || '');
+                          setEditAddrPin(sa.pinCode || '');
+                          setEditAddrLandmark(sa.landmark || '');
+                          if (sa.phone) setEditAddrPhone(sa.phone);
                         }}
                         className="px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#090b10] hover:border-amber-500 text-left text-[11px] cursor-pointer transition-colors"
                       >
@@ -903,13 +944,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    Landmark
+                    Landmark *
                   </label>
                   <input
                     type="text"
+                    required
                     value={editAddrLandmark}
                     onChange={(e) => setEditAddrLandmark(e.target.value)}
-                    placeholder="Optional landmark"
+                    placeholder="Enter landmark"
                     className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
@@ -919,6 +961,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   </label>
                   <input
                     type="tel"
+                    required
                     value={editAddrPhone}
                     onChange={(e) => setEditAddrPhone(e.target.value)}
                     placeholder="Enter phone number"
@@ -927,38 +970,41 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </div>
                 <div>
                   <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                    City
+                    City *
                   </label>
                   <input
                     type="text"
+                    required
                     value={editAddrCity}
                     onChange={(e) => setEditAddrCity(e.target.value)}
-                    placeholder="City"
+                    placeholder="Enter city"
                     className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
                   />
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                      State
+                      State *
                     </label>
                     <input
                       type="text"
+                      required
                       value={editAddrState}
                       onChange={(e) => setEditAddrState(e.target.value)}
-                      placeholder="State"
+                      placeholder="Enter state"
                       className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
                   <div>
                     <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
-                      PIN Code
+                      PIN Code *
                     </label>
                     <input
                       type="text"
+                      required
                       value={editAddrPin}
                       onChange={(e) => setEditAddrPin(e.target.value)}
-                      placeholder="PIN"
+                      placeholder="Enter PIN"
                       className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
                     />
                   </div>
@@ -1512,7 +1558,16 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                             </div>
                             <p className="text-[11px] text-zinc-500 dark:text-zinc-400 break-words">
                               {addr.address}
+                              {addr.landmark ? `, ${addr.landmark}` : ''}
+                              {addr.city ? `, ${addr.city}` : ''}
+                              {addr.state ? `, ${addr.state}` : ''}
+                              {addr.pinCode ? ` - ${addr.pinCode}` : ''}
                             </p>
+                            {addr.phone && (
+                              <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                                Phone: {addr.phone}
+                              </p>
+                            )}
                           </div>
                           <button
                             type="button"
@@ -1537,23 +1592,63 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   </div>
                 )}
 
-                <div className="p-3 bg-zinc-50 dark:bg-[#131722] border border-zinc-200 dark:border-zinc-800 rounded-xl space-y-2">
+                <div className="p-3 bg-zinc-50 dark:bg-[#131722] border border-zinc-200 dark:border-zinc-800 rounded-xl space-y-2.5">
                   <span className="font-semibold text-zinc-800 dark:text-zinc-200 block text-[11px]">
-                    Add New Saved Address
+                    Add New Saved Address (all fields required)
                   </span>
+                  {newAddrError && (
+                    <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-[11px] font-medium">
+                      {newAddrError}
+                    </div>
+                  )}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
                       type="text"
-                      placeholder="Label (e.g. Home, Lab, Office)"
+                      placeholder="Label * (e.g. Home, Lab, Office)"
                       value={newAddrLabel}
                       onChange={(e) => setNewAddrLabel(e.target.value)}
                       className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
                     />
                     <input
+                      type="tel"
+                      placeholder="Contact phone *"
+                      value={newAddrPhone}
+                      onChange={(e) => setNewAddrPhone(e.target.value)}
+                      className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                    />
+                    <input
                       type="text"
-                      placeholder="Enter the address"
+                      placeholder="Enter the address *"
                       value={newAddrText}
                       onChange={(e) => setNewAddrText(e.target.value)}
+                      className="sm:col-span-2 px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Landmark *"
+                      value={newAddrLandmark}
+                      onChange={(e) => setNewAddrLandmark(e.target.value)}
+                      className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                    />
+                    <input
+                      type="text"
+                      placeholder="City *"
+                      value={newAddrCity}
+                      onChange={(e) => setNewAddrCity(e.target.value)}
+                      className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                    />
+                    <input
+                      type="text"
+                      placeholder="State *"
+                      value={newAddrState}
+                      onChange={(e) => setNewAddrState(e.target.value)}
+                      className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                    />
+                    <input
+                      type="text"
+                      placeholder="PIN / Postal code *"
+                      value={newAddrPin}
+                      onChange={(e) => setNewAddrPin(e.target.value)}
                       className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
                     />
                   </div>

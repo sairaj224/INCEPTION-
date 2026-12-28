@@ -162,8 +162,13 @@ export interface AIRecommendation {
 
 export interface SavedAddress {
   id: string;
-  label: string; // e.g. "Hostel 14 Room 208", "Robotics Lab", "Home"
+  label: string; // e.g. "Home", "Robotics Lab", "Hostel"
   address: string;
+  city?: string;
+  state?: string;
+  pinCode?: string;
+  landmark?: string;
+  phone?: string;
   isDefault?: boolean;
 }
 
