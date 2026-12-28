@@ -1605,6 +1605,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   placeholder="Enter your delivery address"
                   className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
                 />
+                <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-1">
+                  Updates your account address in real time. To change the address on an existing order (while Pending Confirmation), use <strong>Change address</strong> in <strong>Your Orders</strong>.
+                </p>
               </div>
 
               {/* Saved Addresses Manager */}

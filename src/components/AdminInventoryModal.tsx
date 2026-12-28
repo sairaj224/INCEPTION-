@@ -15,6 +15,7 @@ import {
   CategoryData,
   ReturnRequest,
   UserProfile,
+  SavedAddress,
   AppNotification,
 } from '../types';
 import {
@@ -529,34 +530,63 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const totalOrdersCount = orders.length;
   const averageOrderValue = completedOrders.length > 0 ? Math.round(totalRevenue / completedOrders.length) : 0;
   
-  // Unique Customers calculation
+  // Unique Customers calculation (keyed by normalized email first so profile updates always merge)
   const customerMap = new Map<string, {
     name: string;
     email: string;
     phone: string;
     collegeName: string;
     department: string;
+    hostelAddress: string;
+    landmark: string;
+    city: string;
+    state: string;
+    pinCode: string;
+    savedAddresses: SavedAddress[];
+    updatedAt?: string;
     totalOrders: number;
     totalSpent: number;
     lastOrderDate: string;
   }>();
 
+  const normalizeCustomerKey = (email?: string, phone?: string, name?: string, fallback?: string) => {
+    const cleanEmail = (email || '').trim().toLowerCase();
+    if (cleanEmail) return `email:${cleanEmail}`;
+    const cleanPhone = (phone || '').replace(/\D/g, '');
+    if (cleanPhone) return `phone:${cleanPhone}`;
+    const cleanName = (name || '').trim().toLowerCase();
+    if (cleanName) return `name:${cleanName}`;
+    return fallback || 'unknown';
+  };
+
   orders.forEach((o) => {
-    const key = o.buyer?.phone || o.buyer?.email || o.buyer?.name || o.userEmail || o.orderId;
+    const email = o.buyer?.email || o.userEmail || '';
+    const key = normalizeCustomerKey(email, o.buyer?.phone, o.buyer?.name, o.orderId);
     const existing = customerMap.get(key);
     if (existing) {
       existing.totalOrders += 1;
       if (o.status !== 'Cancelled') existing.totalSpent += o.grandTotal || 0;
-      if (new Date(o.createdAt) > new Date(existing.lastOrderDate)) {
+      if (new Date(o.createdAt) >= new Date(existing.lastOrderDate)) {
         existing.lastOrderDate = o.createdAt;
+        if (o.buyer?.hostelAddress) existing.hostelAddress = o.buyer.hostelAddress;
+        if (o.buyer?.landmark) existing.landmark = o.buyer.landmark;
+        if (o.buyer?.city) existing.city = o.buyer.city;
+        if (o.buyer?.state) existing.state = o.buyer.state;
+        if (o.buyer?.pinCode) existing.pinCode = o.buyer.pinCode;
       }
     } else {
       customerMap.set(key, {
         name: o.buyer?.name || o.userEmail || 'Buyer',
-        email: o.buyer?.email || o.userEmail || '',
+        email,
         phone: o.buyer?.phone || '',
         collegeName: o.buyer?.collegeName || '',
         department: o.buyer?.department || '',
+        hostelAddress: o.buyer?.hostelAddress || '',
+        landmark: o.buyer?.landmark || '',
+        city: o.buyer?.city || '',
+        state: o.buyer?.state || '',
+        pinCode: o.buyer?.pinCode || '',
+        savedAddresses: [],
         totalOrders: 1,
         totalSpent: o.status !== 'Cancelled' ? (o.grandTotal || 0) : 0,
         lastOrderDate: o.createdAt || new Date().toISOString(),
@@ -564,19 +594,47 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     }
   });
 
-  // Merge registered users from Firestore database
-  registeredUsers.forEach((u) => {
-    const key = u.phone || u.email || u.name;
-    if (key && !customerMap.has(key)) {
+  // Merge latest registered user profiles from Firestore (always overwrites with live profile address/contact!)
+  const sortedRegisteredUsers = [...registeredUsers].sort((a, b) =>
+    (a.updatedAt || a.createdAt || '').localeCompare(b.updatedAt || b.createdAt || '')
+  );
+
+  sortedRegisteredUsers.forEach((u) => {
+    const key = normalizeCustomerKey(u.email, u.phone, u.name, u.id);
+    if (!key) return;
+    const existing = customerMap.get(key);
+    if (existing) {
+      if (u.name) existing.name = u.name;
+      if (u.email) existing.email = u.email;
+      if (u.phone) existing.phone = u.phone;
+      if (u.collegeName !== undefined && u.collegeName !== '') existing.collegeName = u.collegeName;
+      if (u.department !== undefined && u.department !== '') existing.department = u.department;
+      if (u.hostelAddress) existing.hostelAddress = u.hostelAddress;
+      if (u.landmark !== undefined) existing.landmark = u.landmark || existing.landmark;
+      if (u.city !== undefined) existing.city = u.city || existing.city;
+      if (u.state !== undefined) existing.state = u.state || existing.state;
+      if (u.pinCode !== undefined) existing.pinCode = u.pinCode || existing.pinCode;
+      if (Array.isArray(u.savedAddresses) && u.savedAddresses.length > 0) {
+        existing.savedAddresses = u.savedAddresses;
+      }
+      if (u.updatedAt) existing.updatedAt = u.updatedAt;
+    } else {
       customerMap.set(key, {
-        name: u.name || 'Student Buyer',
+        name: u.name || 'Buyer',
         email: u.email || '',
         phone: u.phone || '',
-        collegeName: u.collegeName || 'Campus Student',
-        department: u.department || 'Engineering',
+        collegeName: u.collegeName || '',
+        department: u.department || '',
+        hostelAddress: u.hostelAddress || '',
+        landmark: u.landmark || '',
+        city: u.city || '',
+        state: u.state || '',
+        pinCode: u.pinCode || '',
+        savedAddresses: Array.isArray(u.savedAddresses) ? u.savedAddresses : [],
+        updatedAt: u.updatedAt,
         totalOrders: 0,
         totalSpent: 0,
-        lastOrderDate: u.createdAt || new Date().toISOString(),
+        lastOrderDate: u.updatedAt || u.createdAt || new Date().toISOString(),
       });
     }
   });
@@ -3070,9 +3128,47 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                       </div>
                     </div>
 
-                    <div className="space-y-1 text-xs text-zinc-600 dark:text-zinc-300 bg-white dark:bg-[#090b10] p-3 rounded-xl border border-zinc-200 dark:border-zinc-800">
-                      <p className="flex items-center"><Phone className="w-3.5 h-3.5 mr-1.5 text-emerald-600 dark:text-emerald-400" />{cust.phone}</p>
-                      <p className="flex items-center"><Mail className="w-3.5 h-3.5 mr-1.5 text-amber-600 dark:text-amber-400" />{cust.email}</p>
+                    <div className="space-y-1.5 text-xs text-zinc-600 dark:text-zinc-300 bg-white dark:bg-[#090b10] p-3 rounded-xl border border-zinc-200 dark:border-zinc-800">
+                      <p className="flex items-center"><Phone className="w-3.5 h-3.5 mr-1.5 text-emerald-600 dark:text-emerald-400 shrink-0" />{cust.phone || 'No phone'}</p>
+                      <p className="flex items-center truncate"><Mail className="w-3.5 h-3.5 mr-1.5 text-amber-600 dark:text-amber-400 shrink-0" />{cust.email || 'No email'}</p>
+                      <div className="flex items-start pt-1 border-t border-zinc-100 dark:border-zinc-800/80">
+                        <MapPin className="w-3.5 h-3.5 mr-1.5 mt-0.5 text-amber-500 shrink-0" />
+                        <div className="min-w-0">
+                          <span className="font-semibold text-zinc-800 dark:text-zinc-200 block text-[10px] uppercase tracking-wider">Default Delivery Address</span>
+                          <span className="text-[11px] break-words">
+                            {cust.hostelAddress
+                              ? [
+                                  cust.hostelAddress,
+                                  cust.landmark,
+                                  cust.city,
+                                  cust.state,
+                                  cust.pinCode,
+                                ]
+                                  .filter(Boolean)
+                                  .join(', ')
+                              : 'Not provided yet'}
+                          </span>
+                        </div>
+                      </div>
+                      {cust.savedAddresses && cust.savedAddresses.length > 0 && (
+                        <div className="pt-1.5 border-t border-zinc-100 dark:border-zinc-800/80 space-y-1">
+                          <span className="font-semibold text-zinc-500 dark:text-zinc-400 block text-[10px] uppercase tracking-wider">
+                            Saved Addresses ({cust.savedAddresses.length})
+                          </span>
+                          <div className="space-y-1">
+                            {cust.savedAddresses.map((sa) => (
+                              <div key={sa.id} className="text-[11px] text-zinc-600 dark:text-zinc-400">
+                                <span className="font-semibold text-zinc-800 dark:text-zinc-200">{sa.label}</span>
+                                {sa.isDefault && (
+                                  <span className="ml-1 px-1 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-bold uppercase">Default</span>
+                                )}
+                                : {[sa.address, sa.landmark, sa.city, sa.state, sa.pinCode].filter(Boolean).join(', ')}
+                                {sa.phone ? ` (${sa.phone})` : ''}
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
 
                     <div className="flex items-center justify-between text-xs pt-1">
