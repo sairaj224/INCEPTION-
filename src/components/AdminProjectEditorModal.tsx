@@ -286,20 +286,20 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
-      <div className="relative w-full max-w-5xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-zinc-50 dark:bg-[#090b10] backdrop-blur-md">
+      <div className="relative w-full max-w-5xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-2xl flex flex-col max-h-[92vh] overflow-hidden text-zinc-900 dark:text-white">
         
         {/* Header */}
-        <div className="p-4 sm:p-6 border-b border-slate-800 bg-slate-950/80 flex items-center justify-between shrink-0">
+        <div className="p-4 sm:p-6 border-b border-zinc-200 dark:border-zinc-800 bg-black/60 dark:bg-black/75 flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-2xl">
+            <div className="p-2.5 bg-amber-500/20 text-amber-600 dark:text-amber-400 border border-amber-500/30 rounded-2xl">
               <Sparkles className="w-5 h-5" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-white">
+              <h2 className="text-base sm:text-lg font-extrabold text-zinc-900 dark:text-white">
                 {project ? `Admin Edit: ${project.title}` : 'Create New Inception Project Idea'}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 Configure all 7 project sections: Overview, Required Quiz, Smart BOM, Wiring, C++ Code, Simulation & Troubleshooter.
               </p>
             </div>
@@ -307,18 +307,18 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
 
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-all"
+            className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-xl hover:bg-zinc-100 dark:bg-[#141821] transition-all"
           >
             <X className="w-6 h-6" />
           </button>
         </div>
 
         {/* Section Navigation Tabs */}
-        <div className="flex items-center space-x-1.5 p-3 bg-slate-950 border-b border-slate-800 overflow-x-auto no-scrollbar shrink-0 text-xs font-bold">
+        <div className="flex items-center space-x-1.5 p-3 bg-zinc-50 dark:bg-[#090b10] border-b border-zinc-200 dark:border-zinc-800 overflow-x-auto no-scrollbar shrink-0 text-xs font-bold">
           <button
             onClick={() => setActiveTab('overview')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'overview' ? 'bg-amber-500 text-slate-950 font-extrabold' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              activeTab === 'overview' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <BookOpen className="w-4 h-4" />
@@ -328,7 +328,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('quiz')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'quiz' ? 'bg-amber-500 text-slate-950 font-extrabold' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              activeTab === 'quiz' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <HelpCircle className="w-4 h-4" />
@@ -339,7 +339,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('bom')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'bom' ? 'bg-amber-500 text-slate-950 font-extrabold' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              activeTab === 'bom' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -349,7 +349,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('wiring')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'wiring' ? 'bg-amber-500 text-slate-950 font-extrabold' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              activeTab === 'wiring' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <Zap className="w-4 h-4" />
@@ -359,7 +359,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('code')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'code' ? 'bg-amber-500 text-slate-950 font-extrabold' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              activeTab === 'code' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <FileCode className="w-4 h-4" />
@@ -369,7 +369,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('simulation')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'simulation' ? 'bg-amber-500 text-slate-950 font-extrabold' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              activeTab === 'simulation' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <Play className="w-4 h-4" />
@@ -379,7 +379,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('troubleshoot')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'troubleshoot' ? 'bg-amber-500 text-slate-950 font-extrabold' : 'text-slate-400 hover:bg-slate-800 hover:text-white'
+              activeTab === 'troubleshoot' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <Cpu className="w-4 h-4" />
@@ -388,43 +388,43 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
         </div>
 
         {/* Tab Content Body */}
-        <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6 text-xs text-slate-200">
+        <div className="p-4 sm:p-6 overflow-y-auto flex-1 space-y-6 text-xs text-zinc-800 dark:text-zinc-200">
           
           {/* TAB 1: OVERVIEW & LEARNING */}
           {activeTab === 'overview' && (
             <div className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Project Title *</label>
+                  <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Project Title *</label>
                   <input
                     type="text"
                     required
                     value={title}
                     onChange={(e) => setTitle(e.target.value)}
                     placeholder="e.g. Smart IoT Weather Station with ESP32"
-                    className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                    className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Subtitle / One-Line Teaser</label>
+                  <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Subtitle / One-Line Teaser</label>
                   <input
                     type="text"
                     value={subtitle}
                     onChange={(e) => setSubtitle(e.target.value)}
                     placeholder="e.g. Monitor temperature, humidity, and rainfall live on mobile dashboard."
-                    className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs"
+                    className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-600 dark:text-zinc-300 text-xs"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Domain Category</label>
+                  <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Domain Category</label>
                   <select
                     value={domain}
                     onChange={(e) => setDomain(e.target.value as any)}
-                    className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                    className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                   >
                     <option value="Sensors">Sensors</option>
                     <option value="IoT & Cloud">IoT & Cloud</option>
@@ -435,11 +435,11 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                 </div>
 
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Difficulty Level</label>
+                  <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Difficulty Level</label>
                   <select
                     value={difficulty}
                     onChange={(e) => setDifficulty(e.target.value as any)}
-                    className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                    className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                   >
                     <option value="Beginner">Beginner</option>
                     <option value="Intermediate">Intermediate</option>
@@ -448,47 +448,47 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                 </div>
 
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Est. Hours</label>
+                  <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Est. Hours</label>
                   <input
                     type="number"
                     value={estimatedHours}
                     onChange={(e) => setEstimatedHours(Number(e.target.value))}
-                    className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                    className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Target Budget (₹)</label>
+                  <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Target Budget (₹)</label>
                   <input
                     type="number"
                     value={estimatedBudget}
                     onChange={(e) => setEstimatedBudget(Number(e.target.value))}
-                    className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                    className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                   />
                 </div>
               </div>
 
               {/* Hero Image */}
               <div>
-                <label className="text-[10px] uppercase font-bold text-slate-400">Hero Image URL</label>
+                <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Hero Image URL</label>
                 <div className="flex space-x-2 mt-1">
                   <input
                     type="text"
                     value={heroImage}
                     onChange={(e) => setHeroImage(e.target.value)}
-                    className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs"
+                    className="flex-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-600 dark:text-zinc-300 text-xs"
                   />
                   <button
                     type="button"
                     onClick={() => setIsImagePickerOpen(true)}
-                    className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold rounded-xl border border-slate-700 flex items-center space-x-1"
+                    className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-amber-700 dark:text-amber-300 font-bold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center space-x-1"
                   >
-                    <ImageIcon className="w-4 h-4 text-amber-400" />
+                    <ImageIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>Upload / Pick Image</span>
                   </button>
                 </div>
                 {heroImage && (
-                  <div className="mt-2 h-28 w-48 rounded-xl overflow-hidden bg-slate-950 border border-slate-800">
+                  <div className="mt-2 h-28 w-48 rounded-xl overflow-hidden bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800">
                     <img src={heroImage} alt="Hero Preview" className="w-full h-full object-cover" />
                   </div>
                 )}
@@ -496,27 +496,27 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
 
               {/* Detailed Description */}
               <div>
-                <label className="text-[10px] uppercase font-bold text-slate-400">Full Project Overview Description</label>
+                <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Full Project Overview Description</label>
                 <textarea
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
                   placeholder="Explain what the project builds, real-world application, and hardware design concepts..."
-                  className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-200 text-xs"
+                  className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 text-zinc-800 dark:text-zinc-200 text-xs"
                 />
               </div>
 
               {/* Learning Objectives List */}
-              <div className="space-y-2 p-4 rounded-2xl bg-slate-950 border border-slate-800">
-                <h4 className="font-extrabold text-white text-xs flex items-center space-x-1.5">
-                  <Award className="w-4 h-4 text-amber-400" />
+              <div className="space-y-2 p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800">
+                <h4 className="font-extrabold text-zinc-900 dark:text-white text-xs flex items-center space-x-1.5">
+                  <Award className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>Key Learning Objectives (Student Skills Acquired)</span>
                 </h4>
 
                 <div className="space-y-2">
                   {learningObjectives.map((obj, i) => (
                     <div key={i} className="flex items-center space-x-2">
-                      <span className="w-5 h-5 rounded-full bg-slate-800 text-amber-400 font-bold text-[10px] flex items-center justify-center shrink-0">
+                      <span className="w-5 h-5 rounded-full bg-zinc-100 dark:bg-[#141821] text-amber-600 dark:text-amber-400 font-bold text-[10px] flex items-center justify-center shrink-0">
                         {i + 1}
                       </span>
                       <input
@@ -527,12 +527,12 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                           next[i] = e.target.value;
                           setLearningObjectives(next);
                         }}
-                        className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-slate-200 text-xs"
+                        className="flex-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-1.5 text-zinc-800 dark:text-zinc-200 text-xs"
                       />
                       <button
                         type="button"
                         onClick={() => handleRemoveObjective(i)}
-                        className="p-1.5 text-rose-400 hover:text-rose-300 hover:bg-slate-900 rounded-lg"
+                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300 hover:bg-white dark:bg-[#0e1118] rounded-lg"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -547,12 +547,12 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                     value={newObjInput}
                     onChange={(e) => setNewObjInput(e.target.value)}
                     onKeyDown={(e) => e.key === 'Enter' && (e.preventDefault(), handleAddObjective())}
-                    className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-white"
+                    className="flex-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-900 dark:text-white"
                   />
                   <button
                     type="button"
                     onClick={handleAddObjective}
-                    className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-extrabold rounded-xl text-xs flex items-center space-x-1"
+                    className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-extrabold rounded-xl text-xs flex items-center space-x-1"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add Objective</span>
@@ -565,20 +565,20 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           {/* TAB 2: SKILL QUIZ (3 Qs Required) */}
           {activeTab === 'quiz' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between bg-slate-950 p-4 rounded-2xl border border-slate-800">
+              <div className="flex items-center justify-between bg-zinc-50 dark:bg-[#090b10] p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div>
-                  <h3 className="font-extrabold text-sm text-white flex items-center space-x-2">
-                    <HelpCircle className="w-4 h-4 text-amber-400" />
+                  <h3 className="font-extrabold text-sm text-zinc-900 dark:text-white flex items-center space-x-2">
+                    <HelpCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>Skill Quiz Questions (3 Qs Required)</span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Students must complete and pass this quiz to verify their understanding before unlocking completion badges.
                   </p>
                 </div>
 
                 <div className="flex items-center space-x-3">
                   <span className={`px-2.5 py-1 rounded-lg text-xs font-extrabold border ${
-                    quizList.length >= 3 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40' : 'bg-amber-500/20 text-amber-300 border-amber-500/40'
+                    quizList.length >= 3 ? 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/40' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/40'
                   }`}>
                     {quizList.length} / 3 Required Qs
                   </span>
@@ -586,7 +586,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                   <button
                     type="button"
                     onClick={handleAddQuizQuestion}
-                    className="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold rounded-xl text-xs flex items-center space-x-1"
+                    className="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold rounded-xl text-xs flex items-center space-x-1"
                   >
                     <Plus className="w-4 h-4" />
                     <span>Add Quiz Question</span>
@@ -595,13 +595,13 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
               </div>
 
               {quizList.map((q, idx) => (
-                <div key={q.id || idx} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                    <span className="font-extrabold text-amber-400 text-xs">Question #{idx + 1}</span>
+                <div key={q.id || idx} className="p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-3">
+                  <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+                    <span className="font-extrabold text-amber-600 dark:text-amber-400 text-xs">Question #{idx + 1}</span>
                     <button
                       type="button"
                       onClick={() => handleRemoveQuiz(idx)}
-                      className="p-1 text-rose-400 hover:text-rose-300"
+                      className="p-1 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300"
                       title="Remove Question"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -609,12 +609,12 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                   </div>
 
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-400">Question Text</label>
+                    <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Question Text</label>
                     <input
                       type="text"
                       value={q.question}
                       onChange={(e) => handleUpdateQuiz(idx, { ...q, question: e.target.value })}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                      className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                     />
                   </div>
 
@@ -628,7 +628,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                           onChange={() => handleUpdateQuiz(idx, { ...q, correctIndex: optIdx })}
                           className="text-amber-500 focus:ring-amber-500"
                         />
-                        <span className="text-[10px] font-bold text-slate-400 uppercase">Opt {optIdx + 1}:</span>
+                        <span className="text-[10px] font-bold text-zinc-500 dark:text-zinc-400 uppercase">Opt {optIdx + 1}:</span>
                         <input
                           type="text"
                           value={opt}
@@ -637,19 +637,19 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                             newOpts[optIdx] = e.target.value;
                             handleUpdateQuiz(idx, { ...q, options: newOpts });
                           }}
-                          className="flex-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"
+                          className="flex-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-800 dark:text-zinc-200"
                         />
                       </div>
                     ))}
                   </div>
 
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-400">Explanation / Feedback on Answer</label>
+                    <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Explanation / Feedback on Answer</label>
                     <input
                       type="text"
                       value={q.explanation}
                       onChange={(e) => handleUpdateQuiz(idx, { ...q, explanation: e.target.value })}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-1.5 text-xs text-slate-300"
+                      className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-zinc-600 dark:text-zinc-300"
                     />
                   </div>
                 </div>
@@ -660,13 +660,13 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           {/* TAB 3: SMART BOM & BUDGET */}
           {activeTab === 'bom' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between bg-slate-950 p-4 rounded-2xl border border-slate-800">
+              <div className="flex items-center justify-between bg-zinc-50 dark:bg-[#090b10] p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div>
-                  <h3 className="font-extrabold text-sm text-white flex items-center space-x-2">
-                    <Layers className="w-4 h-4 text-blue-400" />
+                  <h3 className="font-extrabold text-sm text-zinc-900 dark:text-white flex items-center space-x-2">
+                    <Layers className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>Smart BOM & Budget Configuration</span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Map hardware components required from the store catalog. Students can swap or deduct owned parts to save up to ₹200+.
                   </p>
                 </div>
@@ -674,7 +674,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                 <button
                   type="button"
                   onClick={handleAddBomItem}
-                  className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white font-extrabold rounded-xl text-xs flex items-center space-x-1"
+                  className="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-extrabold rounded-xl text-xs flex items-center space-x-1"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add Component to BOM</span>
@@ -686,13 +686,13 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                   const currentProd = allProducts.find((p) => p.id === item.productId);
 
                   return (
-                    <div key={idx} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
+                    <div key={idx} className="p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 grid grid-cols-1 md:grid-cols-12 gap-3 items-center">
                       <div className="md:col-span-5">
-                        <label className="text-[10px] uppercase font-bold text-slate-400">Select Component</label>
+                        <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Select Component</label>
                         <select
                           value={item.productId}
                           onChange={(e) => handleUpdateBomItem(idx, { ...item, productId: e.target.value })}
-                          className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                          className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                         >
                           {allProducts.map((p) => (
                             <option key={p.id} value={p.id}>
@@ -703,22 +703,22 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                       </div>
 
                       <div className="md:col-span-2">
-                        <label className="text-[10px] uppercase font-bold text-slate-400">Quantity</label>
+                        <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Quantity</label>
                         <input
                           type="number"
                           min={1}
                           value={item.quantity}
                           onChange={(e) => handleUpdateBomItem(idx, { ...item, quantity: Number(e.target.value) })}
-                          className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                          className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                         />
                       </div>
 
                       <div className="md:col-span-4">
-                        <label className="text-[10px] uppercase font-bold text-slate-400">Optional Swappable Alternative</label>
+                        <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Optional Swappable Alternative</label>
                         <select
                           value={item.alternativeProductId || ''}
                           onChange={(e) => handleUpdateBomItem(idx, { ...item, alternativeProductId: e.target.value || undefined })}
-                          className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-slate-300 text-xs"
+                          className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-600 dark:text-zinc-300 text-xs"
                         >
                           <option value="">-- None (Standard Part) --</option>
                           {allProducts.map((p) => (
@@ -733,7 +733,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                         <button
                           type="button"
                           onClick={() => handleRemoveBomItem(idx)}
-                          className="p-2 text-rose-400 hover:text-rose-300 hover:bg-slate-900 rounded-xl"
+                          className="p-2 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300 hover:bg-white dark:bg-[#0e1118] rounded-xl"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -748,13 +748,13 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           {/* TAB 4: PINOUT & WIRING */}
           {activeTab === 'wiring' && (
             <div className="space-y-4">
-              <div className="flex items-center justify-between bg-slate-950 p-4 rounded-2xl border border-slate-800">
+              <div className="flex items-center justify-between bg-zinc-50 dark:bg-[#090b10] p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
                 <div>
-                  <h3 className="font-extrabold text-sm text-white flex items-center space-x-2">
-                    <Zap className="w-4 h-4 text-amber-400" />
+                  <h3 className="font-extrabold text-sm text-zinc-900 dark:text-white flex items-center space-x-2">
+                    <Zap className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>Pinout & Hardware Wiring Connections</span>
                   </h3>
-                  <p className="text-xs text-slate-400 mt-0.5">
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
                     Define step-by-step breadboard and microcontroller pin routing tables.
                   </p>
                 </div>
@@ -762,7 +762,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                 <button
                   type="button"
                   onClick={handleAddPinoutRow}
-                  className="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold rounded-xl text-xs flex items-center space-x-1"
+                  className="px-3 py-2 bg-amber-500 hover:bg-amber-400 text-zinc-950 font-extrabold rounded-xl text-xs flex items-center space-x-1"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Add Wiring Connection</span>
@@ -771,54 +771,54 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
 
               <div className="space-y-3">
                 {pinoutList.map((pin, idx) => (
-                  <div key={idx} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                  <div key={idx} className="p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
                     <div className="sm:col-span-3">
-                      <label className="text-[10px] uppercase font-bold text-slate-400">Component Name</label>
+                      <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Component Name</label>
                       <input
                         type="text"
                         value={pin.componentName}
                         onChange={(e) => handleUpdatePinout(idx, { ...pin, componentName: e.target.value })}
-                        className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                        className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-900 dark:text-white"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="text-[10px] uppercase font-bold text-slate-400">Module Pin</label>
+                      <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Module Pin</label>
                       <input
                         type="text"
                         value={pin.componentPin}
                         onChange={(e) => handleUpdatePinout(idx, { ...pin, componentPin: e.target.value })}
-                        className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-amber-300 font-mono"
+                        className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-amber-700 dark:text-amber-300 font-mono"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="text-[10px] uppercase font-bold text-slate-400">Board Pin</label>
+                      <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Board Pin</label>
                       <input
                         type="text"
                         value={pin.boardPin}
                         onChange={(e) => handleUpdatePinout(idx, { ...pin, boardPin: e.target.value })}
-                        className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-cyan-300 font-mono"
+                        className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-cyan-700 dark:text-cyan-300 font-mono"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="text-[10px] uppercase font-bold text-slate-400">Wire Color</label>
+                      <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Wire Color</label>
                       <input
                         type="text"
                         value={pin.wireColor}
                         onChange={(e) => handleUpdatePinout(idx, { ...pin, wireColor: e.target.value })}
-                        className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-200"
+                        className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-800 dark:text-zinc-200"
                       />
                     </div>
 
                     <div className="sm:col-span-2">
-                      <label className="text-[10px] uppercase font-bold text-slate-400">Notes</label>
+                      <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Notes</label>
                       <input
                         type="text"
                         value={pin.note || ''}
                         onChange={(e) => handleUpdatePinout(idx, { ...pin, note: e.target.value })}
-                        className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-slate-400"
+                        className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-500 dark:text-zinc-400"
                       />
                     </div>
 
@@ -826,7 +826,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                       <button
                         type="button"
                         onClick={() => handleRemovePinout(idx)}
-                        className="p-1.5 text-rose-400 hover:text-rose-300"
+                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -842,43 +842,43 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Filename</label>
+                  <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Filename</label>
                   <input
                     type="text"
                     value={codeFilename}
                     onChange={(e) => setCodeFilename(e.target.value)}
-                    className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-mono text-xs"
+                    className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-mono text-xs"
                   />
                 </div>
 
                 <div>
-                  <label className="text-[10px] uppercase font-bold text-slate-400">Language</label>
+                  <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Language</label>
                   <input
                     type="text"
                     value={codeLanguage}
                     onChange={(e) => setCodeLanguage(e.target.value)}
-                    className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-white font-bold text-xs"
+                    className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-zinc-900 dark:text-white font-bold text-xs"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-[10px] uppercase font-bold text-slate-400">C++ / Arduino Firmware Source Code</label>
+                <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">C++ / Arduino Firmware Source Code</label>
                 <textarea
                   rows={12}
                   value={codeText}
                   onChange={(e) => setCodeText(e.target.value)}
-                  className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-2xl p-4 text-emerald-400 font-mono text-xs leading-relaxed"
+                  className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 text-emerald-600 dark:text-emerald-400 font-mono text-xs leading-relaxed"
                 />
               </div>
 
               <div>
-                <label className="text-[10px] uppercase font-bold text-slate-400">Code Explanation & Libraries Used</label>
+                <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Code Explanation & Libraries Used</label>
                 <textarea
                   rows={3}
                   value={codeExplanation}
                   onChange={(e) => setCodeExplanation(e.target.value)}
-                  className="w-full mt-1 bg-slate-950 border border-slate-800 rounded-xl p-3 text-slate-300 text-xs"
+                  className="w-full mt-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 text-zinc-600 dark:text-zinc-300 text-xs"
                 />
               </div>
             </div>
@@ -887,20 +887,20 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           {/* TAB 6: INTERACTIVE SIMULATION */}
           {activeTab === 'simulation' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-                <h4 className="font-extrabold text-white text-xs flex items-center space-x-1.5">
-                  <Play className="w-4 h-4 text-emerald-400" />
+              <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2">
+                <h4 className="font-extrabold text-zinc-900 dark:text-white text-xs flex items-center space-x-1.5">
+                  <Play className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Virtual Circuit Simulation Sliders & Inputs</span>
                 </h4>
-                <p className="text-slate-400 text-xs">
+                <p className="text-zinc-500 dark:text-zinc-400 text-xs">
                   Configure real-time simulation controls for students to test signal values prior to ordering hardware.
                 </p>
               </div>
 
               {simInputsList.map((inp, idx) => (
-                <div key={idx} className="p-4 rounded-2xl bg-slate-950 border border-slate-800 grid grid-cols-1 sm:grid-cols-5 gap-3">
+                <div key={idx} className="p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-5 gap-3">
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-400">Input Label</label>
+                    <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Input Label</label>
                     <input
                       type="text"
                       value={inp.label}
@@ -909,12 +909,12 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                         next[idx].label = e.target.value;
                         setSimInputsList(next);
                       }}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                      className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-900 dark:text-white"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-400">Min</label>
+                    <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Min</label>
                     <input
                       type="number"
                       value={inp.min}
@@ -923,12 +923,12 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                         next[idx].min = Number(e.target.value);
                         setSimInputsList(next);
                       }}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                      className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-900 dark:text-white"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-400">Max</label>
+                    <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Max</label>
                     <input
                       type="number"
                       value={inp.max}
@@ -937,12 +937,12 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                         next[idx].max = Number(e.target.value);
                         setSimInputsList(next);
                       }}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                      className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-900 dark:text-white"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-400">Default Value</label>
+                    <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Default Value</label>
                     <input
                       type="number"
                       value={inp.defaultValue}
@@ -951,12 +951,12 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                         next[idx].defaultValue = Number(e.target.value);
                         setSimInputsList(next);
                       }}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                      className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-900 dark:text-white"
                     />
                   </div>
 
                   <div>
-                    <label className="text-[10px] uppercase font-bold text-slate-400">Unit</label>
+                    <label className="text-[10px] uppercase font-bold text-zinc-500 dark:text-zinc-400">Unit</label>
                     <input
                       type="text"
                       value={inp.unit}
@@ -965,7 +965,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                         next[idx].unit = e.target.value;
                         setSimInputsList(next);
                       }}
-                      className="w-full mt-1 bg-slate-900 border border-slate-800 rounded-xl px-2.5 py-1.5 text-xs text-white"
+                      className="w-full mt-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-900 dark:text-white"
                     />
                   </div>
                 </div>
@@ -976,19 +976,19 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           {/* TAB 7: AI TROUBLESHOOTER */}
           {activeTab === 'troubleshoot' && (
             <div className="space-y-4">
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
-                <h4 className="font-extrabold text-white text-xs flex items-center space-x-1.5">
-                  <Cpu className="w-4 h-4 text-blue-400" />
+              <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2">
+                <h4 className="font-extrabold text-zinc-900 dark:text-white text-xs flex items-center space-x-1.5">
+                  <Cpu className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>AI Troubleshooter Diagnostics & Presets</span>
                 </h4>
-                <p className="text-slate-400 text-xs">
+                <p className="text-zinc-500 dark:text-zinc-400 text-xs">
                   Preset common hardware error symptoms, missing library fixes, or pinout checks used by Gemini AI when helping students debug.
                 </p>
               </div>
 
               {troubleshooterTips.map((tip, idx) => (
                 <div key={idx} className="flex items-center space-x-2">
-                  <span className="w-5 h-5 rounded-full bg-slate-800 text-blue-400 font-bold text-[10px] flex items-center justify-center shrink-0">
+                  <span className="w-5 h-5 rounded-full bg-zinc-100 dark:bg-[#141821] text-amber-600 dark:text-amber-400 font-bold text-[10px] flex items-center justify-center shrink-0">
                     {idx + 1}
                   </span>
                   <input
@@ -999,12 +999,12 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                       next[idx] = e.target.value;
                       setTroubleshooterTips(next);
                     }}
-                    className="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200"
+                    className="flex-1 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl px-3 py-2 text-xs text-zinc-800 dark:text-zinc-200"
                   />
                   <button
                     type="button"
                     onClick={() => setTroubleshooterTips(troubleshooterTips.filter((_, i) => i !== idx))}
-                    className="p-2 text-rose-400 hover:text-rose-300"
+                    className="p-2 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1014,7 +1014,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
               <button
                 type="button"
                 onClick={() => setTroubleshooterTips([...troubleshooterTips, 'Check GND continuity and power rail voltages.'])}
-                className="px-3 py-2 bg-blue-600 hover:bg-blue-500 text-white font-extrabold rounded-xl text-xs flex items-center space-x-1"
+                className="px-3 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-extrabold rounded-xl text-xs flex items-center space-x-1"
               >
                 <Plus className="w-4 h-4" />
                 <span>Add Diagnostic Tip</span>
@@ -1024,22 +1024,22 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 sm:p-6 border-t border-slate-800 bg-slate-950/90 flex items-center justify-between shrink-0">
-          <div className="text-xs text-slate-400 hidden sm:block">
-            {quizList.length < 3 && <span className="text-amber-400 font-bold">⚠️ Quiz needs {3 - quizList.length} more question(s) for completion requirement.</span>}
+        <div className="p-4 sm:p-6 border-t border-zinc-200 dark:border-zinc-800 bg-black/60 dark:bg-black/75 flex items-center justify-between shrink-0">
+          <div className="text-xs text-zinc-500 dark:text-zinc-400 hidden sm:block">
+            {quizList.length < 3 && <span className="text-amber-600 dark:text-amber-400 font-bold">⚠️ Quiz needs {3 - quizList.length} more question(s) for completion requirement.</span>}
           </div>
 
           <div className="flex items-center space-x-3 w-full sm:w-auto justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-2xl text-xs transition-all"
+              className="px-4 py-2.5 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded-2xl text-xs transition-all"
             >
               Cancel
             </button>
 
             <button
               onClick={handleSave}
-              className="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-extrabold rounded-2xl text-xs shadow-lg flex items-center space-x-1.5 transition-all active:scale-95"
+              className="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-zinc-950 font-extrabold rounded-2xl text-xs shadow-lg flex items-center space-x-1.5 transition-all active:scale-95"
             >
               <Check className="w-4 h-4" />
               <span>Save & Publish Project</span>

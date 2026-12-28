@@ -181,7 +181,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {(userRole === 'owner' || isAdminAuthenticated || onUpdateProject) && (
         <div className="bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-slate-900 border border-amber-500/40 p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3 text-amber-200 text-xs shadow-lg">
           <div className="flex items-center space-x-2">
-            <Settings className="w-4 h-4 text-amber-400" />
+            <Settings className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span>
               <strong>Store Owner & Admin Portal Active:</strong> Full edit access for project Overview, Skill Quiz (3 Qs), Smart BOM, Wiring, Code, Simulation & Troubleshooter.
             </span>
@@ -193,7 +193,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               setAdminEditorTab(activeTab);
               setIsAdminEditorOpen(true);
             }}
-            className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-slate-950 font-extrabold rounded-xl shadow-md flex items-center space-x-1.5 transition-all active:scale-95 shrink-0"
+            className="px-4 py-2 bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-600 hover:to-amber-700 text-zinc-950 font-extrabold rounded-xl shadow-md flex items-center space-x-1.5 transition-all active:scale-95 shrink-0"
           >
             <Edit2 className="w-3.5 h-3.5" />
             <span>Edit This Project (Admin)</span>
@@ -205,7 +205,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       <div className="flex items-center justify-between">
         <button
           onClick={onBack}
-          className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold shadow-sm transition-all"
+          className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0e1118] hover:bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-semibold shadow-sm transition-all"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Projects Workspace</span>
@@ -214,12 +214,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         {/* Quick Quiz Status Banner */}
         <div className="flex items-center space-x-2">
           {quizPassed ? (
-            <span className="flex items-center space-x-1 px-3 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 font-bold text-xs rounded-lg shadow-sm">
+            <span className="flex items-center space-x-1 px-3 py-1 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-bold text-xs rounded-lg shadow-sm">
               <Award className="w-4 h-4 text-emerald-600" />
               <span>Verified Scholar Unlocked</span>
             </span>
           ) : (
-            <span className="flex items-center space-x-1 px-3 py-1 bg-amber-50 border border-amber-200 text-amber-800 font-bold text-xs rounded-lg shadow-sm">
+            <span className="flex items-center space-x-1 px-3 py-1 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 text-amber-800 dark:text-amber-300 font-bold text-xs rounded-lg shadow-sm">
               <AlertCircle className="w-4 h-4 text-amber-600" />
               <span>Skill Quiz Pending (Score ≥60% to unlock verification)</span>
             </span>
@@ -228,8 +228,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       </div>
 
       {/* Hero Header Card */}
-      <div className="relative rounded-2xl bg-slate-900 border border-slate-800 overflow-hidden shadow-sm text-white">
-        <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-slate-950">
+      <div className="relative rounded-2xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-sm text-zinc-900 dark:text-white">
+        <div className="relative h-64 sm:h-80 w-full overflow-hidden bg-zinc-50 dark:bg-[#090b10]">
           <img
             src={project.heroImage}
             alt={project.title}
@@ -243,35 +243,35 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => setIsImageModalOpen(true)}
-              className="absolute top-4 right-4 px-3 py-1.5 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-white font-bold text-xs backdrop-blur-md border border-slate-700 shadow-md flex items-center space-x-1.5 transition-all z-20"
+              className="absolute top-4 right-4 px-3 py-1.5 rounded-xl bg-white dark:bg-[#0e1118] hover:bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white font-bold text-xs backdrop-blur-md border border-zinc-200 dark:border-zinc-800 shadow-md flex items-center space-x-1.5 transition-all z-20"
             >
-              <ImageIcon className="w-4 h-4 text-blue-400" />
+              <ImageIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Change Project Hero Photo</span>
             </button>
           )}
 
           <div className="absolute bottom-6 left-6 right-6 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="px-2.5 py-1 text-xs font-bold rounded bg-blue-500/20 text-blue-300 border border-blue-400/30 uppercase">
+              <span className="px-2.5 py-1 text-xs font-bold rounded bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30 uppercase">
                 {project.difficulty}
               </span>
-              <span className="px-2.5 py-1 text-xs font-semibold rounded bg-slate-800 text-slate-300 border border-slate-700">
+              <span className="px-2.5 py-1 text-xs font-semibold rounded bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800">
                 {project.domain}
               </span>
 
             </div>
 
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-zinc-900 dark:text-white tracking-tight">
               {project.title}
             </h1>
-            <p className="text-sm text-slate-300 max-w-3xl leading-relaxed">
+            <p className="text-sm text-zinc-600 dark:text-zinc-300 max-w-3xl leading-relaxed">
               {project.subtitle}
             </p>
           </div>
         </div>
 
         {/* Tab Navigation Ribbon */}
-        <div className="flex items-center space-x-1 overflow-x-auto p-2 bg-slate-800/80 border-t border-slate-800 no-scrollbar">
+        <div className="flex items-center space-x-1 overflow-x-auto p-2 bg-zinc-100 dark:bg-[#141821] border-t border-zinc-200 dark:border-zinc-800 no-scrollbar">
           {[
             { id: 'overview', label: 'Overview & Learning' },
             { id: 'quiz', label: `Skill Quiz (${project.quiz.length} Qs)`, badge: quizPassed ? '✅' : 'Required' },
@@ -286,13 +286,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               onClick={() => setActiveTab(tab.id as any)}
               className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === tab.id
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-300 hover:text-white hover:bg-slate-700/50'
+                  ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 shadow-sm'
+                  : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:bg-zinc-800'
               }`}
             >
               <span>{tab.label}</span>
               {tab.badge && (
-                <span className="px-1.5 py-0.5 text-[10px] bg-slate-900 text-blue-300 rounded border border-slate-700">
+                <span className="px-1.5 py-0.5 text-[10px] bg-white dark:bg-[#0e1118] text-amber-600 dark:text-amber-400 rounded border border-zinc-200 dark:border-zinc-800">
                   {tab.badge}
                 </span>
               )}
@@ -305,15 +305,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       {activeTab === 'overview' && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">
-            <div className="p-6 rounded-xl bg-white border border-slate-200 shadow-sm space-y-4 text-slate-800">
-              <h3 className="text-lg font-bold text-slate-900">Project Description</h3>
-              <p className="text-sm text-slate-600 leading-relaxed">{project.description}</p>
+            <div className="p-6 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-4 text-zinc-800 dark:text-zinc-200">
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Project Description</h3>
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed">{project.description}</p>
 
-              <h4 className="text-sm font-bold text-blue-600 pt-2">Core Learning Objectives</h4>
+              <h4 className="text-sm font-bold text-amber-600 dark:text-amber-400 pt-2">Core Learning Objectives</h4>
               <ul className="space-y-2">
                 {project.learningObjectives.map((obj, i) => (
-                  <li key={i} className="flex items-start space-x-2 text-xs text-slate-700">
-                    <CheckCircle2 className="w-4 h-4 text-blue-600 flex-shrink-0 mt-0.5" />
+                  <li key={i} className="flex items-start space-x-2 text-xs text-zinc-700 dark:text-zinc-300">
+                    <CheckCircle2 className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
                     <span>{obj}</span>
                   </li>
                 ))}
@@ -321,28 +321,28 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             </div>
 
             {/* E-Waste & Sustainability Score */}
-            <div className="p-6 rounded-xl bg-emerald-50 border border-emerald-200 shadow-sm space-y-3 text-slate-800">
+            <div className="p-6 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 shadow-sm space-y-3 text-zinc-800 dark:text-zinc-200">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 flex items-center space-x-1">
+                <span className="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300 flex items-center space-x-1">
                   <Sparkles className="w-4 h-4 text-emerald-600" />
                   <span>🌱 E-Waste Impact Score</span>
                 </span>
-                <span className="px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-200 rounded">
+                <span className="px-2.5 py-1 text-xs font-bold bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 rounded">
                   {project.eWasteScore.reusablePercent}% Reusable
                 </span>
               </div>
               <div className="grid grid-cols-3 gap-3 text-xs">
-                <div className="p-3 rounded-lg bg-white border border-emerald-200 shadow-sm">
-                  <div className="text-slate-500">Reusable Parts</div>
-                  <div className="font-bold text-slate-900 text-sm">{project.eWasteScore.reusablePercent}%</div>
+                <div className="p-3 rounded-lg bg-white dark:bg-[#0e1118] border border-emerald-200 dark:border-emerald-500/30 shadow-sm">
+                  <div className="text-zinc-500 dark:text-zinc-400">Reusable Parts</div>
+                  <div className="font-bold text-zinc-900 dark:text-white text-sm">{project.eWasteScore.reusablePercent}%</div>
                 </div>
-                <div className="p-3 rounded-lg bg-white border border-emerald-200 shadow-sm">
-                  <div className="text-slate-500">Packaging</div>
-                  <div className="font-bold text-slate-900 text-sm">Recyclable</div>
+                <div className="p-3 rounded-lg bg-white dark:bg-[#0e1118] border border-emerald-200 dark:border-emerald-500/30 shadow-sm">
+                  <div className="text-zinc-500 dark:text-zinc-400">Packaging</div>
+                  <div className="font-bold text-zinc-900 dark:text-white text-sm">Recyclable</div>
                 </div>
-                <div className="p-3 rounded-lg bg-white border border-emerald-200 shadow-sm">
-                  <div className="text-slate-500">Carbon Footprint</div>
-                  <div className="font-bold text-slate-900 text-sm">{project.eWasteScore.carbonFootprint}</div>
+                <div className="p-3 rounded-lg bg-white dark:bg-[#0e1118] border border-emerald-200 dark:border-emerald-500/30 shadow-sm">
+                  <div className="text-zinc-500 dark:text-zinc-400">Carbon Footprint</div>
+                  <div className="font-bold text-zinc-900 dark:text-white text-sm">{project.eWasteScore.carbonFootprint}</div>
                 </div>
               </div>
             </div>
@@ -350,27 +350,27 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
           {/* Right Action Panel */}
           <div className="space-y-4">
-            <div className="p-6 rounded-xl bg-white border border-slate-200 shadow-sm space-y-4 text-slate-800">
-              <h3 className="text-base font-bold text-slate-900">Project Specs</h3>
+            <div className="p-6 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-4 text-zinc-800 dark:text-zinc-200">
+              <h3 className="text-base font-bold text-zinc-900 dark:text-white">Project Specs</h3>
               
               <div className="space-y-3 text-xs">
-                <div className="flex justify-between py-2 border-b border-slate-100">
-                  <span className="text-slate-500">Total Net Budget</span>
-                  <span className="font-bold text-blue-600 text-sm font-mono">₹{netCostWithOwned}</span>
+                <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                  <span className="text-zinc-500 dark:text-zinc-400">Total Net Budget</span>
+                  <span className="font-bold text-amber-600 dark:text-amber-400 text-sm font-mono">₹{netCostWithOwned}</span>
                 </div>
-                <div className="flex justify-between py-2 border-b border-slate-100">
-                  <span className="text-slate-500">Estimated Build Time</span>
-                  <span className="font-bold text-slate-800">{project.estimatedHours} Hours</span>
+                <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                  <span className="text-zinc-500 dark:text-zinc-400">Estimated Build Time</span>
+                  <span className="font-bold text-zinc-800 dark:text-zinc-200">{project.estimatedHours} Hours</span>
                 </div>
-                <div className="flex justify-between py-2 border-b border-slate-100">
-                  <span className="text-slate-500">BOM Parts Count</span>
-                  <span className="font-bold text-slate-800">{project.bom.length} Components</span>
+                <div className="flex justify-between py-2 border-b border-zinc-200 dark:border-zinc-800">
+                  <span className="text-zinc-500 dark:text-zinc-400">BOM Parts Count</span>
+                  <span className="font-bold text-zinc-800 dark:text-zinc-200">{project.bom.length} Components</span>
                 </div>
               </div>
 
               <button
                 onClick={() => setActiveTab('quiz')}
-                className="w-full py-2.5 px-4 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
+                className="w-full py-2.5 px-4 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
               >
                 <span>Take Skill Quiz & Unlock BOM</span>
               </button>
@@ -383,9 +383,9 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       .map((i) => ({ product: i.product, quantity: i.quantity }))
                   );
                 }}
-                className="w-full py-2.5 px-4 rounded-lg bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
+                className="w-full py-2.5 px-4 rounded-lg bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
               >
-                <ShoppingCart className="w-4 h-4 text-blue-400" />
+                <ShoppingCart className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Add Filtered BOM to Cart (₹{netCostWithOwned})</span>
               </button>
 
@@ -395,11 +395,11 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   onClick={() => onToggleWatchlist(project.id)}
                   className={`w-full py-2.5 px-4 rounded-lg border font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-xs ${
                     isWatched
-                      ? 'bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100'
-                      : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                      ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 border-rose-200 dark:border-rose-500/30 hover:bg-rose-100 dark:bg-rose-500/15'
+                      : 'bg-white dark:bg-[#0e1118] text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:bg-[#121620]'
                   }`}
                 >
-                  <Heart className={`w-4 h-4 ${isWatched ? 'fill-rose-600 text-rose-600' : 'text-slate-500'}`} />
+                  <Heart className={`w-4 h-4 ${isWatched ? 'fill-rose-600 text-rose-600' : 'text-zinc-500 dark:text-zinc-400'}`} />
                   <span>{isWatched ? 'Saved in Watchlist' : 'Save to Watchlist'}</span>
                 </button>
               )}
@@ -410,16 +410,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Tab 2: Skill Assessment Quiz */}
       {activeTab === 'quiz' && (
-        <div className="max-w-3xl mx-auto p-6 rounded-xl bg-white border border-slate-200 shadow-sm space-y-6 text-slate-800">
-          <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+        <div className="max-w-3xl mx-auto p-6 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-6 text-zinc-800 dark:text-zinc-200">
+          <div className="flex items-center justify-between pb-4 border-b border-zinc-200 dark:border-zinc-800">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Skill Assessment Quiz</h3>
-              <p className="text-xs text-slate-500">Test your understanding before ordering components (Score ≥60% to unlock)</p>
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Skill Assessment Quiz</h3>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Test your understanding before ordering components (Score ≥60% to unlock)</p>
             </div>
             {quizSubmitted && (
               <span
                 className={`px-3 py-1.5 rounded-lg font-bold text-xs ${
-                  quizPassed ? 'bg-emerald-100 text-emerald-800 border border-emerald-200' : 'bg-rose-100 text-rose-800 border border-rose-200'
+                  quizPassed ? 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30' : 'bg-rose-100 dark:bg-rose-500/15 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-500/30'
                 }`}
               >
                 Score: {quizScore}% {quizPassed ? '(Passed)' : '(Retry Needed)'}
@@ -429,12 +429,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
           <div className="space-y-6">
             {project.quiz.map((q, idx) => (
-              <div key={q.id} className="p-4 rounded-lg bg-slate-50 border border-slate-200 space-y-3">
+              <div key={q.id} className="p-4 rounded-lg bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 space-y-3">
                 <div className="flex items-start space-x-2">
-                  <span className="w-6 h-6 rounded-full bg-blue-100 text-blue-700 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
+                  <span className="w-6 h-6 rounded-full bg-blue-100 text-amber-700 dark:text-amber-300 text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
-                  <h4 className="text-sm font-semibold text-slate-900 leading-snug">{q.question}</h4>
+                  <h4 className="text-sm font-semibold text-zinc-900 dark:text-white leading-snug">{q.question}</h4>
                 </div>
 
                 <div className="grid gap-2 pl-8">
@@ -468,8 +468,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                 </div>
 
                 {quizSubmitted && (
-                  <div className="ml-8 p-3 rounded-lg bg-white border border-slate-200 text-xs text-slate-600 space-y-1">
-                    <span className="font-bold text-blue-600">Explanation:</span>
+                  <div className="ml-8 p-3 rounded-lg bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-600 dark:text-zinc-400 space-y-1">
+                    <span className="font-bold text-amber-600 dark:text-amber-400">Explanation:</span>
                     <p>{q.explanation}</p>
                   </div>
                 )}
@@ -477,14 +477,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             ))}
           </div>
 
-          <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+          <div className="flex items-center justify-between pt-4 border-t border-zinc-200 dark:border-zinc-800">
             {quizSubmitted ? (
               <button
                 onClick={() => {
                   setQuizSubmitted(false);
                   setQuizAnswers({});
                 }}
-                className="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 hover:bg-slate-200 text-xs font-semibold flex items-center space-x-1"
+                className="px-4 py-2 rounded-lg bg-zinc-100 dark:bg-[#141821] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold flex items-center space-x-1"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Retry Quiz</span>
@@ -493,7 +493,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               <button
                 onClick={handleQuizSubmit}
                 disabled={Object.keys(quizAnswers).length < project.quiz.length}
-                className="px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold text-xs transition-all shadow-sm"
+                className="px-6 py-2.5 rounded-lg bg-blue-600 hover:bg-amber-500/20 disabled:opacity-50 text-white font-bold text-xs transition-all shadow-sm"
               >
                 Submit Quiz Answers
               </button>
@@ -517,23 +517,23 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
         <div className="space-y-6">
           
           {/* Header Banner for Savings */}
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
+          <div className="p-4 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 text-zinc-900 dark:text-white flex flex-col sm:flex-row items-center justify-between gap-4 shadow-sm">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center space-x-2">
+              <h3 className="text-base font-bold text-zinc-900 dark:text-white flex items-center space-x-2">
                 <span>Smart Bill of Materials (BOM)</span>
-                <span className="px-2 py-0.5 text-xs bg-blue-500/20 text-blue-300 rounded border border-blue-400/30">
+                <span className="px-2 py-0.5 text-xs bg-amber-500/15 text-amber-600 dark:text-amber-400 rounded border border-amber-500/30">
                   Interactive
                 </span>
               </h3>
-              <p className="text-xs text-slate-300 mt-0.5">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300 mt-0.5">
                 Check off components you already own to recalculate your net cost.
               </p>
             </div>
 
             <div className="flex items-center space-x-4">
               <div className="text-right">
-                <div className="text-xs text-slate-400">Original Total: <span className="line-through">₹{rawTotalCost}</span></div>
-                <div className="text-lg font-extrabold text-blue-400 font-mono">Net Cost: ₹{netCostWithOwned}</div>
+                <div className="text-xs text-zinc-500 dark:text-zinc-400">Original Total: <span className="line-through">₹{rawTotalCost}</span></div>
+                <div className="text-lg font-extrabold text-amber-600 dark:text-amber-400 font-mono">Net Cost: ₹{netCostWithOwned}</div>
               </div>
 
               <button
@@ -544,7 +544,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       .map((i) => ({ product: i.product, quantity: i.quantity }))
                   );
                 }}
-                className="px-5 py-2.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center space-x-2 shadow-sm transition-all"
+                className="px-5 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold text-xs flex items-center space-x-2 shadow-sm transition-all"
               >
                 <ShoppingCart className="w-4 h-4" />
                 <span>Add Needed Parts to Cart</span>
@@ -553,10 +553,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           </div>
 
           {/* BOM Itemized Table */}
-          <div className="bg-white border border-slate-200 rounded-xl overflow-hidden shadow-sm text-slate-800">
+          <div className="bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden shadow-sm text-zinc-800 dark:text-zinc-200">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+                <thead className="bg-zinc-50 dark:bg-[#121620] text-zinc-500 dark:text-zinc-400 font-semibold border-b border-zinc-200 dark:border-zinc-800">
                   <tr>
                     <th className="p-4">I Already Have This</th>
                     <th className="p-4">Component</th>
@@ -566,14 +566,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     <th className="p-4 text-right">Educational Guide</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                   {currentBomItems.map((item, idx) => {
                     const subtotal = item.product.price * item.quantity;
                     return (
                       <tr
                         key={idx}
                         className={`transition-colors ${
-                          item.isOwned ? 'bg-emerald-50/60 text-slate-400' : 'hover:bg-slate-50 text-slate-800'
+                          item.isOwned ? 'bg-emerald-50 dark:bg-emerald-500/10 text-zinc-500 dark:text-zinc-400' : 'hover:bg-zinc-50 dark:bg-[#121620] text-zinc-800 dark:text-zinc-200'
                         }`}
                       >
                         {/* "Own Components" Checkbox */}
@@ -583,7 +583,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                               type="checkbox"
                               checked={item.isOwned}
                               onChange={() => onToggleOwnedProduct(item.product.id)}
-                              className="w-4 h-4 rounded text-blue-600 bg-slate-100 border-slate-300 focus:ring-blue-500"
+                              className="w-4 h-4 rounded text-amber-600 dark:text-amber-400 bg-zinc-100 dark:bg-[#141821] border-zinc-200 dark:border-zinc-800 focus:ring-blue-500"
                             />
                             <span className={item.isOwned ? 'line-through text-emerald-700 font-semibold' : ''}>
                               {item.isOwned ? 'Owned (Deducted)' : 'Need to Buy'}
@@ -597,10 +597,10 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                             <img
                               src={item.product.image}
                               alt={item.product.name}
-                              className="w-10 h-10 rounded-lg object-cover border border-slate-200"
+                              className="w-10 h-10 rounded-lg object-cover border border-zinc-200 dark:border-zinc-800"
                             />
                             <div>
-                              <div className="font-bold text-slate-900 text-xs">{item.product.name}</div>
+                              <div className="font-bold text-zinc-900 dark:text-white text-xs">{item.product.name}</div>
                               {item.alternativeProduct && (
                                 <button
                                   onClick={() => {
@@ -608,7 +608,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                                     const nextId = currentSwapped ? '' : item.alternativeProduct!.id;
                                     setSwappedAlternatives({ ...swappedAlternatives, [item.product.id]: nextId });
                                   }}
-                                  className="text-[11px] text-blue-600 hover:underline flex items-center space-x-1 mt-0.5 font-medium"
+                                  className="text-[11px] text-amber-600 dark:text-amber-400 hover:underline flex items-center space-x-1 mt-0.5 font-medium"
                                 >
                                   <Sparkles className="w-3 h-3" />
                                   <span>
@@ -620,16 +620,16 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                           </div>
                         </td>
 
-                        <td className="p-4 font-mono text-slate-700">₹{item.product.price}</td>
-                        <td className="p-4 font-mono text-slate-700">{item.quantity}</td>
-                        <td className="p-4 font-mono font-bold text-blue-600">
-                          {item.isOwned ? <span className="line-through text-slate-400">₹{subtotal}</span> : `₹${subtotal}`}
+                        <td className="p-4 font-mono text-zinc-700 dark:text-zinc-300">₹{item.product.price}</td>
+                        <td className="p-4 font-mono text-zinc-700 dark:text-zinc-300">{item.quantity}</td>
+                        <td className="p-4 font-mono font-bold text-amber-600 dark:text-amber-400">
+                          {item.isOwned ? <span className="line-through text-zinc-500 dark:text-zinc-400">₹{subtotal}</span> : `₹${subtotal}`}
                         </td>
 
                         <td className="p-4 text-right">
                           <button
                             onClick={() => setSelectedProductForGuide(item.product)}
-                            className="px-3 py-1.5 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-[11px] font-semibold transition-all inline-flex items-center space-x-1"
+                            className="px-3 py-1.5 rounded-lg bg-amber-50 dark:bg-amber-500/10 hover:bg-blue-100 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30 text-[11px] font-semibold transition-all inline-flex items-center space-x-1"
                           >
                             <HelpCircle className="w-3.5 h-3.5" />
                             <span>Why do I need this?</span>
@@ -647,17 +647,17 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Tab 4: Pinout & Wiring Table */}
       {activeTab === 'wiring' && (
-        <div className="p-6 rounded-xl bg-white border border-slate-200 shadow-sm space-y-6 text-slate-800">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="p-6 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-6 text-zinc-800 dark:text-zinc-200">
+          <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
             <div>
-              <h3 className="text-lg font-bold text-slate-900">Circuit Pinout & Wiring Table</h3>
-              <p className="text-xs text-slate-500">Follow wire color coding to avoid short circuits or reversed polarity</p>
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white">Circuit Pinout & Wiring Table</h3>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Follow wire color coding to avoid short circuits or reversed polarity</p>
             </div>
           </div>
 
-          <div className="overflow-x-auto rounded-xl border border-slate-200">
+          <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-200">
+              <thead className="bg-zinc-50 dark:bg-[#121620] text-zinc-500 dark:text-zinc-400 font-semibold border-b border-zinc-200 dark:border-zinc-800">
                 <tr>
                   <th className="p-3.5">Component Module</th>
                   <th className="p-3.5">Component Pin</th>
@@ -666,14 +666,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   <th className="p-3.5">Wiring Note</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {project.pinoutTable.map((p, idx) => (
-                  <tr key={idx} className="hover:bg-slate-50 text-slate-800">
-                    <td className="p-3.5 font-bold text-slate-900">{p.componentName}</td>
-                    <td className="p-3.5 font-mono text-blue-600 font-semibold">{p.componentPin}</td>
-                    <td className="p-3.5 font-mono text-slate-700 font-semibold">{p.boardPin}</td>
+                  <tr key={idx} className="hover:bg-zinc-50 dark:bg-[#121620] text-zinc-800 dark:text-zinc-200">
+                    <td className="p-3.5 font-bold text-zinc-900 dark:text-white">{p.componentName}</td>
+                    <td className="p-3.5 font-mono text-amber-600 dark:text-amber-400 font-semibold">{p.componentPin}</td>
+                    <td className="p-3.5 font-mono text-zinc-700 dark:text-zinc-300 font-semibold">{p.boardPin}</td>
                     <td className="p-3.5">
-                      <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-slate-50 text-slate-700 border border-slate-200 font-mono">
+                      <span className="inline-flex items-center space-x-1.5 px-2.5 py-1 rounded-md bg-zinc-50 dark:bg-[#121620] text-zinc-700 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800 font-mono">
                         <span
                           className="w-2.5 h-2.5 rounded-full"
                           style={{
@@ -694,7 +694,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                         <span>{p.wireColor}</span>
                       </span>
                     </td>
-                    <td className="p-3.5 text-slate-500 text-[11px]">{p.note || 'Standard connection'}</td>
+                    <td className="p-3.5 text-zinc-500 dark:text-zinc-400 text-[11px]">{p.note || 'Standard connection'}</td>
                   </tr>
                 ))}
               </tbody>
@@ -705,30 +705,30 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Tab 5: Embedded C++ Code Studio */}
       {activeTab === 'code' && (
-        <div className="p-6 rounded-xl bg-white border border-slate-200 shadow-sm space-y-4 text-slate-800">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="p-6 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-4 text-zinc-800 dark:text-zinc-200">
+          <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
             <div>
-              <h3 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-                <Terminal className="w-5 h-5 text-blue-600" />
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center space-x-2">
+                <Terminal className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                 <span>{project.codeSnippet.filename}</span>
               </h3>
-              <p className="text-xs text-slate-500">Arduino IDE / PlatformIO C++ firmware code</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Arduino IDE / PlatformIO C++ firmware code</p>
             </div>
 
             <button
               onClick={handleCopyCode}
-              className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold shadow-sm transition-all"
+              className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white text-xs font-semibold shadow-sm transition-all"
             >
-              {codeCopied ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+              {codeCopied ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
               <span>{codeCopied ? 'Code Copied!' : 'Copy Code'}</span>
             </button>
           </div>
 
-          <p className="text-xs text-slate-700 bg-slate-50 p-3 rounded-lg border border-slate-200">
-            <span className="font-bold text-blue-600">Code Logic Breakdown:</span> {project.codeSnippet.explanation}
+          <p className="text-xs text-zinc-700 dark:text-zinc-300 bg-zinc-50 dark:bg-[#121620] p-3 rounded-lg border border-zinc-200 dark:border-zinc-800">
+            <span className="font-bold text-amber-600 dark:text-amber-400">Code Logic Breakdown:</span> {project.codeSnippet.explanation}
           </p>
 
-          <pre className="p-4 rounded-xl bg-slate-900 border border-slate-800 font-mono text-xs text-blue-300 overflow-x-auto leading-relaxed shadow-sm">
+          <pre className="p-4 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 font-mono text-xs text-amber-600 dark:text-amber-400 overflow-x-auto leading-relaxed shadow-sm">
             {project.codeSnippet.code}
           </pre>
         </div>
@@ -736,17 +736,17 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Tab 6: Interactive Wokwi Simulation Sandbox */}
       {activeTab === 'simulation' && (
-        <div className="p-6 rounded-xl bg-white border border-slate-200 shadow-sm space-y-6 text-slate-800">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="p-6 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-6 text-zinc-800 dark:text-zinc-200">
+          <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
             <div>
-              <h3 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-                <Play className="w-5 h-5 text-blue-600 fill-blue-600" />
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center space-x-2">
+                <Play className="w-5 h-5 text-amber-600 dark:text-amber-400 fill-blue-600" />
                 <span>Interactive Hardware Simulator</span>
               </h3>
-              <p className="text-xs text-slate-500">Simulate sensor inputs before buying components to test logic response</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Simulate sensor inputs before buying components to test logic response</p>
             </div>
 
-            <span className="px-3 py-1 bg-emerald-50 text-emerald-800 text-xs font-bold rounded-md border border-emerald-200">
+            <span className="px-3 py-1 bg-emerald-50 dark:bg-emerald-500/10 text-emerald-800 dark:text-emerald-300 text-xs font-bold rounded-md border border-emerald-200 dark:border-emerald-500/30">
               ● Live Engine Running
             </span>
           </div>
@@ -754,13 +754,13 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             
             {/* Input Sliders */}
-            <div className="space-y-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
-              <h4 className="text-sm font-bold text-slate-900">Hardware Inputs (Adjust Controls)</h4>
+            <div className="space-y-4 p-5 rounded-xl bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800">
+              <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Hardware Inputs (Adjust Controls)</h4>
               {project.simulationConfig.inputs.map((inp) => (
                 <div key={inp.id} className="space-y-2">
                   <div className="flex justify-between text-xs font-medium">
-                    <span className="text-slate-700">{inp.label}</span>
-                    <span className="text-blue-600 font-bold font-mono">
+                    <span className="text-zinc-700 dark:text-zinc-300">{inp.label}</span>
+                    <span className="text-amber-600 dark:text-amber-400 font-bold font-mono">
                       {simInputs[inp.id]} {inp.unit}
                     </span>
                   </div>
@@ -770,15 +770,15 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                     max={inp.max}
                     value={simInputs[inp.id]}
                     onChange={(e) => handleSimInputChange(inp.id, Number(e.target.value))}
-                    className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600"
+                    className="w-full h-2 bg-zinc-200 dark:bg-zinc-800 rounded-lg appearance-none cursor-pointer accent-blue-600"
                   />
                 </div>
               ))}
             </div>
 
             {/* Output State Views */}
-            <div className="space-y-4 p-5 rounded-xl bg-slate-50 border border-slate-200">
-              <h4 className="text-sm font-bold text-slate-900">Live Hardware Actuator Outputs</h4>
+            <div className="space-y-4 p-5 rounded-xl bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800">
+              <h4 className="text-sm font-bold text-zinc-900 dark:text-white">Live Hardware Actuator Outputs</h4>
               <div className="space-y-3">
                 {project.simulationConfig.outputs.map((out) => {
                   const stateVal = simResult.outputsState[out.id];
@@ -789,8 +789,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       key={out.id}
                       className={`p-3 rounded-xl border flex items-center justify-between text-xs transition-all ${
                         isActive
-                          ? 'bg-blue-50 border-blue-300 text-blue-900 font-semibold'
-                          : 'bg-white border-slate-200 text-slate-500'
+                          ? 'bg-amber-50 dark:bg-amber-500/10 border-amber-200 dark:border-amber-500/30 text-zinc-900 dark:text-zinc-100 font-semibold'
+                          : 'bg-white dark:bg-[#0e1118] border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400'
                       }`}
                     >
                       <span className="font-semibold">{out.label}</span>
@@ -805,12 +805,12 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
           </div>
 
           {/* Serial Monitor Log Stream */}
-          <div className="p-4 rounded-xl bg-slate-900 border border-slate-800 font-mono text-xs text-slate-300 space-y-2 shadow-sm">
-            <div className="flex items-center justify-between text-slate-400 text-[11px]">
+          <div className="p-4 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 font-mono text-xs text-zinc-600 dark:text-zinc-300 space-y-2 shadow-sm">
+            <div className="flex items-center justify-between text-zinc-500 dark:text-zinc-400 text-[11px]">
               <span>SERIAL MONITOR LOG STREAM (115200 BAUD)</span>
-              <button onClick={() => setSimLogs([])} className="hover:text-white">Clear</button>
+              <button onClick={() => setSimLogs([])} className="hover:text-zinc-900 dark:hover:text-white">Clear</button>
             </div>
-            <div className="space-y-1 max-h-36 overflow-y-auto font-mono text-[11px] text-blue-400">
+            <div className="space-y-1 max-h-36 overflow-y-auto font-mono text-[11px] text-amber-600 dark:text-amber-400">
               {simLogs.map((log, i) => (
                 <div key={i}>{log}</div>
               ))}
@@ -821,14 +821,14 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
       {/* Tab 7: AI Troubleshooting Assistant */}
       {activeTab === 'troubleshoot' && (
-        <div className="p-6 rounded-xl bg-white border border-slate-200 shadow-sm space-y-6 text-slate-800">
-          <div className="flex items-center justify-between border-b border-slate-100 pb-4">
+        <div className="p-6 rounded-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 shadow-sm space-y-6 text-zinc-800 dark:text-zinc-200">
+          <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
             <div>
-              <h3 className="text-lg font-bold text-slate-900 flex items-center space-x-2">
-                <Sparkles className="w-5 h-5 text-blue-600" />
+              <h3 className="text-lg font-bold text-zinc-900 dark:text-white flex items-center space-x-2">
+                <Sparkles className="w-5 h-5 text-amber-600 dark:text-amber-400" />
                 <span>AI Circuit & Code Troubleshooter</span>
               </h3>
-              <p className="text-xs text-slate-500">Describe what is going wrong (e.g., "LED isn't blinking", "Serial monitor printing junk")</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Describe what is going wrong (e.g., "LED isn't blinking", "Serial monitor printing junk")</p>
             </div>
           </div>
 
@@ -838,50 +838,50 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               value={problemInput}
               onChange={(e) => setProblemInput(e.target.value)}
               placeholder='e.g., "My OLED screen remains blank even when plugged in", "I get error compiling for board ESP32"'
-              className="w-full p-4 rounded-xl bg-slate-50 border border-slate-200 text-xs text-slate-800 placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:bg-white"
+              className="w-full p-4 rounded-xl bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-800 dark:text-zinc-200 placeholder-slate-400 focus:outline-none focus:border-amber-500 focus:bg-white dark:bg-[#0e1118]"
             />
 
             <button
               onClick={handleTroubleshoot}
               disabled={loadingTroubleshoot || !problemInput.trim()}
-              className="py-2.5 px-6 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
+              className="py-2.5 px-6 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
             >
               {loadingTroubleshoot ? (
                 <>
-                  <Loader2 className="w-4 h-4 animate-spin text-white" />
+                  <Loader2 className="w-4 h-4 animate-spin text-zinc-900 dark:text-white" />
                   <span>Diagnosing Hardware Logic & Code...</span>
                 </>
               ) : (
                 <>
-                  <Zap className="w-4 h-4 text-white fill-white" />
+                  <Zap className="w-4 h-4 text-zinc-900 dark:text-white fill-white" />
                   <span>Diagnose Problem with AI</span>
                 </>
               )}
             </button>
 
             {troubleshootResult && (
-              <div className="p-5 rounded-xl bg-slate-50 border border-slate-200 space-y-4 text-xs">
-                <div className="font-bold text-blue-700 text-sm">
+              <div className="p-5 rounded-xl bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 space-y-4 text-xs">
+                <div className="font-bold text-amber-700 dark:text-amber-300 text-sm">
                   Diagnosis: {troubleshootResult.diagnosis}
                 </div>
 
                 <div className="grid gap-3">
                   {troubleshootResult.checks?.map((chk: any, i: number) => (
-                    <div key={i} className="p-3 rounded-lg bg-white border border-slate-200 space-y-1 shadow-sm">
-                      <div className="font-bold text-slate-900 flex items-center space-x-1.5">
-                        <span className="w-5 h-5 rounded-full bg-blue-100 text-blue-800 text-[10px] flex items-center justify-center font-bold">
+                    <div key={i} className="p-3 rounded-lg bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 space-y-1 shadow-sm">
+                      <div className="font-bold text-zinc-900 dark:text-white flex items-center space-x-1.5">
+                        <span className="w-5 h-5 rounded-full bg-blue-100 text-amber-700 dark:text-amber-300 text-[10px] flex items-center justify-center font-bold">
                           {i + 1}
                         </span>
                         <span>{chk.title}</span>
                       </div>
-                      <p className="text-slate-600 text-[11px] pl-6">{chk.detail}</p>
+                      <p className="text-zinc-600 dark:text-zinc-400 text-[11px] pl-6">{chk.detail}</p>
                     </div>
                   ))}
                 </div>
 
                 {troubleshootResult.codeFixSuggestion && (
-                  <div className="p-3 rounded-lg bg-slate-900 text-emerald-300 font-mono text-[11px] overflow-x-auto space-y-1">
-                    <span className="font-bold text-emerald-400">Suggested Fix:</span>
+                  <div className="p-3 rounded-lg bg-white dark:bg-[#0e1118] text-emerald-700 dark:text-emerald-300 font-mono text-[11px] overflow-x-auto space-y-1">
+                    <span className="font-bold text-emerald-600 dark:text-emerald-400">Suggested Fix:</span>
                     <pre>{troubleshootResult.codeFixSuggestion}</pre>
                   </div>
                 )}

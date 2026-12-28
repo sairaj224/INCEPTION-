@@ -77,20 +77,20 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-sm overflow-hidden">
-      <div className="relative w-full max-w-3xl max-h-[92vh] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden my-auto text-slate-800 flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm overflow-hidden">
+      <div className="relative w-full max-w-3xl max-h-[92vh] bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden my-auto text-zinc-800 dark:text-zinc-200 flex flex-col">
         
         {/* Header */}
-        <div className="flex-shrink-0 flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-900 text-white">
+        <div className="flex-shrink-0 flex items-center justify-between p-4 sm:p-5 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-400/30">
+            <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
               <HelpCircle className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
                 Customer Support & Help Center
               </h2>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300">
                 Get instant assistance with orders, hardware testing, or component returns
               </p>
             </div>
@@ -98,14 +98,14 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 sm:p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all"
+            className="p-1.5 sm:p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] transition-all"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Quick Contact Buttons Row */}
-        <div className="flex-shrink-0 p-3 bg-slate-100 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+        <div className="flex-shrink-0 p-3 bg-zinc-100 dark:bg-[#141821] border-b border-zinc-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
           <a
             href={whatsappUrl}
             target="_blank"
@@ -118,7 +118,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
 
           <a
             href="tel:+919876543210"
-            className="p-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl flex items-center justify-center space-x-2 transition-all shadow-sm"
+            className="p-2.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold rounded-xl flex items-center justify-center space-x-2 transition-all shadow-sm"
           >
             <Phone className="w-4 h-4" />
             <span>Call +91 98765 43210</span>
@@ -126,7 +126,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
 
           <a
             href="mailto:support@inception-hardware.in"
-            className="p-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl flex items-center justify-center space-x-2 transition-all shadow-sm"
+            className="p-2.5 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl flex items-center justify-center space-x-2 transition-all shadow-sm"
           >
             <Mail className="w-4 h-4" />
             <span>Email Campus Store</span>
@@ -137,24 +137,24 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-6 text-xs">
           
           {/* Form Section */}
-          <div className="bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 space-y-4">
+          <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Send Support Ticket / Inquiry</h3>
-                <p className="text-[11px] text-slate-500">Our campus store team responds within 15 minutes.</p>
+                <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Send Support Ticket / Inquiry</h3>
+                <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Our campus store team responds within 15 minutes.</p>
               </div>
-              <span className="px-2.5 py-1 bg-blue-100 text-blue-700 font-bold rounded-full text-[10px] uppercase">
+              <span className="px-2.5 py-1 bg-blue-100 text-amber-700 dark:text-amber-300 font-bold rounded-full text-[10px] uppercase">
                 Active Priority Support
               </span>
             </div>
 
             {isSubmitted ? (
-              <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl text-center space-y-2">
+              <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-center space-y-2">
                 <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-                <h4 className="font-bold text-slate-900 text-sm">Support Ticket Received!</h4>
-                <p className="text-slate-600 text-xs">
+                <h4 className="font-bold text-zinc-900 dark:text-white text-sm">Support Ticket Received!</h4>
+                <p className="text-zinc-600 dark:text-zinc-400 text-xs">
                   Ticket #TKT-{(Math.random() * 10000).toFixed(0)} generated. Our store manager will call you back at{' '}
-                  <span className="font-bold text-slate-900">{userProfile.phone}</span> shortly.
+                  <span className="font-bold text-zinc-900 dark:text-white">{userProfile.phone}</span> shortly.
                 </p>
                 <button
                   type="button"
@@ -162,7 +162,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
                     setIsSubmitted(false);
                     setMessage('');
                   }}
-                  className="mt-2 px-4 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs"
+                  className="mt-2 px-4 py-1.5 bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold rounded-lg text-xs"
                 >
                   Submit Another Ticket
                 </button>
@@ -171,11 +171,11 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
               <form onSubmit={handleSubmitInquiry} className="space-y-3">
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Select Order (Optional):</label>
+                    <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Select Order (Optional):</label>
                     <select
                       value={selectedOrderId}
                       onChange={(e) => setSelectedOrderId(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
                     >
                       <option value="">General Query (No Order)</option>
                       {orders.map((ord) => (
@@ -187,11 +187,11 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
                   </div>
 
                   <div>
-                    <label className="block font-semibold text-slate-700 mb-1">Issue Topic:</label>
+                    <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Issue Topic:</label>
                     <select
                       value={topic}
                       onChange={(e) => setTopic(e.target.value)}
-                      className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
                     >
                       <option value="Order Status / Delivery">Order Status & Delivery Delay</option>
                       <option value="Order Cancellation">Request Order Cancellation</option>
@@ -203,21 +203,21 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1">Message / Details:</label>
+                  <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Message / Details:</label>
                   <textarea
                     rows={3}
                     required
                     value={message}
                     onChange={(e) => setMessage(e.target.value)}
                     placeholder="Describe your issue or component requirement..."
-                    className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 focus:outline-none focus:border-blue-500"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-amber-500"
                   />
                 </div>
 
                 {/* Secure Attachment File Upload */}
                 <div>
-                  <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1.5">
-                    <Paperclip className="w-3.5 h-3.5 text-blue-600" />
+                  <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1 flex items-center space-x-1.5">
+                    <Paperclip className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                     <span>Attach Photo / Circuit Screenshot / Bill (Optional):</span>
                   </label>
                   <div className="flex items-center space-x-3">
@@ -225,18 +225,18 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
                       type="file"
                       accept="image/*,application/pdf"
                       onChange={handleFileUploadChange}
-                      className="block w-full text-xs text-slate-500 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100 cursor-pointer"
+                      className="block w-full text-xs text-zinc-500 dark:text-zinc-400 file:mr-4 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-semibold file:bg-amber-50 dark:bg-amber-500/10 file:text-amber-700 dark:text-amber-300 hover:file:bg-blue-100 cursor-pointer"
                     />
                   </div>
                   {uploadError && (
                     <p className="text-xs text-rose-600 font-semibold mt-1">{uploadError}</p>
                   )}
                   {attachment && attachment.dataUrl && (
-                    <div className="mt-2 p-2 bg-blue-50 border border-blue-200 rounded-xl flex items-center justify-between text-xs text-blue-800">
+                    <div className="mt-2 p-2 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl flex items-center justify-between text-xs text-amber-700 dark:text-amber-300">
                       <div className="flex items-center space-x-2 truncate">
-                        <FileText className="w-4 h-4 text-blue-600 shrink-0" />
+                        <FileText className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
                         <span className="font-bold truncate">{attachment.fileName}</span>
-                        <span className="text-[10px] text-slate-500">({attachment.fileSizeKb} KB)</span>
+                        <span className="text-[10px] text-zinc-500 dark:text-zinc-400">({attachment.fileSizeKb} KB)</span>
                       </div>
                       <button
                         type="button"
@@ -252,7 +252,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
                 <div className="flex justify-end">
                   <button
                     type="submit"
-                    className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-sm flex items-center space-x-1.5 transition-all"
+                    className="px-5 py-2.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold rounded-xl shadow-sm flex items-center space-x-1.5 transition-all"
                   >
                     <Send className="w-4 h-4" />
                     <span>Submit Support Ticket</span>
@@ -264,8 +264,8 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
 
           {/* Frequently Asked Questions */}
           <div className="space-y-3">
-            <h3 className="text-sm font-bold text-slate-900 flex items-center gap-1.5">
-              <ShieldCheck className="w-4 h-4 text-blue-600" />
+            <h3 className="text-sm font-bold text-zinc-900 dark:text-white flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Frequently Asked Questions</span>
             </h3>
 
@@ -275,22 +275,22 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
                 return (
                   <div
                     key={idx}
-                    className="border border-slate-200 rounded-xl bg-white overflow-hidden transition-all"
+                    className="border border-zinc-200 dark:border-zinc-800 rounded-xl bg-white dark:bg-[#0e1118] overflow-hidden transition-all"
                   >
                     <button
                       type="button"
                       onClick={() => setExpandedFaq(isExpanded ? null : idx)}
-                      className="w-full p-3.5 text-left font-bold text-slate-800 flex items-center justify-between bg-slate-50/50 hover:bg-slate-100/50 transition-colors"
+                      className="w-full p-3.5 text-left font-bold text-zinc-800 dark:text-zinc-200 flex items-center justify-between bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-100 dark:bg-[#141821] transition-colors"
                     >
                       <span>{faq.q}</span>
                       {isExpanded ? (
-                        <ChevronUp className="w-4 h-4 text-slate-500" />
+                        <ChevronUp className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
                       ) : (
-                        <ChevronDown className="w-4 h-4 text-slate-500" />
+                        <ChevronDown className="w-4 h-4 text-zinc-500 dark:text-zinc-400" />
                       )}
                     </button>
                     {isExpanded && (
-                      <div className="p-3.5 border-t border-slate-100 text-slate-600 text-xs bg-white leading-relaxed">
+                      <div className="p-3.5 border-t border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 text-xs bg-white dark:bg-[#0e1118] leading-relaxed">
                         {faq.a}
                       </div>
                     )}
@@ -303,11 +303,11 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex-shrink-0 p-3 sm:p-4 bg-slate-50 border-t border-slate-200 flex justify-between items-center text-xs">
-          <span className="text-slate-500">Inception Hardware Store • Campus Tech Support</span>
+        <div className="flex-shrink-0 p-3 sm:p-4 bg-zinc-50 dark:bg-[#121620] border-t border-zinc-200 dark:border-zinc-800 flex justify-between items-center text-xs">
+          <span className="text-zinc-500 dark:text-zinc-400">Inception Hardware Store • Campus Tech Support</span>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg shadow-sm"
+            className="px-4 py-2 bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold rounded-lg shadow-sm"
           >
             Close Support
           </button>

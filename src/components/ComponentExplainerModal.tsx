@@ -88,25 +88,25 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden my-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 dark:bg-black/75 backdrop-blur-md overflow-y-auto">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden my-6">
         
         {/* Header */}
-        <div className="flex items-center justify-between p-5 border-b border-slate-800 bg-slate-950/80">
+        <div className="flex items-center justify-between p-5 border-b border-zinc-200 dark:border-zinc-800 bg-black/60 dark:bg-black/75">
           <div className="flex items-center space-x-3">
             <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-400">
               <Cpu className="w-6 h-6" />
             </div>
             <div>
               <div className="flex items-center space-x-2">
-                <h2 className="text-base sm:text-lg font-bold text-white">{product.name}</h2>
-                <span className="px-2 py-0.5 text-[10px] font-bold bg-slate-800 text-slate-300 rounded-md">
+                <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white">{product.name}</h2>
+                <span className="px-2 py-0.5 text-[10px] font-bold bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 rounded-md">
                   ₹{product.price}
                 </span>
               </div>
-              <div className="flex items-center space-x-2 mt-0.5 text-xs text-slate-400">
-                <div className="flex items-center text-amber-400 font-bold">
-                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400 mr-1" />
+              <div className="flex items-center space-x-2 mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
+                <div className="flex items-center text-amber-600 dark:text-amber-400 font-bold">
+                  <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-600 dark:text-amber-400 mr-1" />
                   <span>{avgRating}</span>
                 </div>
                 <span>•</span>
@@ -116,20 +116,20 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all"
+            className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] transition-all"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab Switcher */}
-        <div className="flex border-b border-slate-800 bg-slate-950/40 text-xs font-bold">
+        <div className="flex border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] text-xs font-bold">
           <button
             onClick={() => setActiveTab('guide')}
             className={`flex-1 py-3 text-center transition-colors flex items-center justify-center space-x-1.5 ${
               activeTab === 'guide'
-                ? 'text-cyan-400 border-b-2 border-cyan-400 bg-slate-800/40'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'text-cyan-700 dark:text-cyan-400 border-b-2 border-cyan-400 bg-zinc-100 dark:bg-[#141821]'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200'
             }`}
           >
             <Cpu className="w-4 h-4" />
@@ -139,8 +139,8 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
             onClick={() => setActiveTab('reviews')}
             className={`flex-1 py-3 text-center transition-colors flex items-center justify-center space-x-1.5 ${
               activeTab === 'reviews'
-                ? 'text-cyan-400 border-b-2 border-cyan-400 bg-slate-800/40'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'text-cyan-700 dark:text-cyan-400 border-b-2 border-cyan-400 bg-zinc-100 dark:bg-[#141821]'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200'
             }`}
           >
             <MessageSquare className="w-4 h-4" />
@@ -154,41 +154,41 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
           {activeTab === 'guide' ? (
             <>
               {/* 1. Why Do I Need This? */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                <div className="flex items-center space-x-2 text-cyan-400 font-bold">
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+                <div className="flex items-center space-x-2 text-cyan-700 dark:text-cyan-400 font-bold">
                   <HelpCircle className="w-4 h-4" />
                   <span>Why do I need this?</span>
                 </div>
-                <p className="text-slate-300 text-xs leading-relaxed">{guide.whyDoINeedThis}</p>
+                <p className="text-zinc-600 dark:text-zinc-300 text-xs leading-relaxed">{guide.whyDoINeedThis}</p>
               </div>
 
               {/* 2. How Does It Work Inside? */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-1.5">
                 <div className="flex items-center space-x-2 text-indigo-400 font-bold">
                   <Cpu className="w-4 h-4" />
                   <span>How does it work inside?</span>
                 </div>
-                <p className="text-slate-300 text-xs leading-relaxed">{guide.howDoesItWork}</p>
+                <p className="text-zinc-600 dark:text-zinc-300 text-xs leading-relaxed">{guide.howDoesItWork}</p>
               </div>
 
               {/* 3. What if I Don't Use It? */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-1.5">
-                <div className="flex items-center space-x-2 text-amber-400 font-bold">
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-1.5">
+                <div className="flex items-center space-x-2 text-amber-600 dark:text-amber-400 font-bold">
                   <AlertTriangle className="w-4 h-4" />
                   <span>What if I don't use it?</span>
                 </div>
-                <p className="text-slate-300 text-xs leading-relaxed">{guide.whatIfIDontUseIt}</p>
+                <p className="text-zinc-600 dark:text-zinc-300 text-xs leading-relaxed">{guide.whatIfIDontUseIt}</p>
               </div>
 
               {/* 4. Real Life Applications */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
-                <div className="flex items-center space-x-2 text-emerald-400 font-bold">
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2">
+                <div className="flex items-center space-x-2 text-emerald-600 dark:text-emerald-400 font-bold">
                   <Lightbulb className="w-4 h-4" />
                   <span>Applications in real life</span>
                 </div>
                 <ul className="space-y-1">
                   {guide.realLifeApplications?.map((app: string, idx: number) => (
-                    <li key={idx} className="flex items-center space-x-2 text-xs text-slate-300">
+                    <li key={idx} className="flex items-center space-x-2 text-xs text-zinc-600 dark:text-zinc-300">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500 flex-shrink-0" />
                       <span>{app}</span>
                     </li>
@@ -198,13 +198,13 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
 
               {/* Alternative Swaps */}
               {guide.alternativeComponents && guide.alternativeComponents.length > 0 && (
-                <div className="pt-2 border-t border-slate-800">
-                  <span className="text-xs font-semibold text-slate-400 block mb-2">Alternative Component Swaps:</span>
+                <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800">
+                  <span className="text-xs font-semibold text-zinc-500 dark:text-zinc-400 block mb-2">Alternative Component Swaps:</span>
                   <div className="flex flex-wrap gap-2">
                     {guide.alternativeComponents.map((alt: string, i: number) => (
                       <span
                         key={i}
-                        className="px-2.5 py-1 bg-slate-800 text-cyan-300 border border-slate-700 text-xs rounded-lg font-mono"
+                        className="px-2.5 py-1 bg-zinc-100 dark:bg-[#141821] text-cyan-700 dark:text-cyan-300 border border-zinc-200 dark:border-zinc-800 text-xs rounded-lg font-mono"
                       >
                         {alt}
                       </span>
@@ -217,12 +217,12 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
               <button
                 onClick={handleFetchDetailedAiExplanation}
                 disabled={loadingAi}
-                className="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-xl border border-slate-700 flex items-center justify-center space-x-2 transition-all"
+                className="w-full py-2.5 px-4 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-semibold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center space-x-2 transition-all"
               >
                 {loadingAi ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-cyan-400" />
+                  <Loader2 className="w-4 h-4 animate-spin text-cyan-700 dark:text-cyan-400" />
                 ) : (
-                  <RefreshCw className="w-4 h-4 text-cyan-400" />
+                  <RefreshCw className="w-4 h-4 text-cyan-700 dark:text-cyan-400" />
                 )}
                 <span>Generate Extended Physics & Datasheet Insight via AI</span>
               </button>
@@ -231,39 +231,39 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
             <div className="space-y-5 text-xs">
               
               {/* Ratings Summary Banner */}
-              <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+              <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
                 <div>
-                  <div className="text-2xl font-black text-white flex items-center gap-1.5">
+                  <div className="text-2xl font-black text-zinc-900 dark:text-white flex items-center gap-1.5">
                     <span>{avgRating}</span>
-                    <span className="text-slate-500 text-sm font-normal">/ 5.0</span>
+                    <span className="text-zinc-500 dark:text-zinc-400 text-sm font-normal">/ 5.0</span>
                   </div>
-                  <div className="flex items-center text-amber-400 space-x-1 mt-1">
+                  <div className="flex items-center text-amber-600 dark:text-amber-400 space-x-1 mt-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <Star
                         key={star}
-                        className={`w-4 h-4 ${star <= Math.round(Number(avgRating)) ? 'fill-amber-400 text-amber-400' : 'text-slate-600'}`}
+                        className={`w-4 h-4 ${star <= Math.round(Number(avgRating)) ? 'fill-amber-400 text-amber-600 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'}`}
                       />
                     ))}
                   </div>
-                  <p className="text-[11px] text-slate-400 mt-1">Based on verified campus builder testing</p>
+                  <p className="text-[11px] text-zinc-500 dark:text-zinc-400 mt-1">Based on verified campus builder testing</p>
                 </div>
 
                 <div className="text-right">
-                  <span className="px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 font-bold rounded-lg text-[11px]">
+                  <span className="px-3 py-1 bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-bold rounded-lg text-[11px]">
                     100% Verified Quality
                   </span>
                 </div>
               </div>
 
               {/* Submit Review Form */}
-              <form onSubmit={handleReviewSubmit} className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
-                <h4 className="font-bold text-white text-xs flex items-center gap-1.5">
-                  <MessageSquare className="w-3.5 h-3.5 text-cyan-400" />
+              <form onSubmit={handleReviewSubmit} className="p-4 rounded-xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-3">
+                <h4 className="font-bold text-zinc-900 dark:text-white text-xs flex items-center gap-1.5">
+                  <MessageSquare className="w-3.5 h-3.5 text-cyan-700 dark:text-cyan-400" />
                   <span>Write a Student Review</span>
                 </h4>
 
                 {reviewSubmitted && (
-                  <div className="p-2.5 bg-emerald-500/20 border border-emerald-500/40 rounded-lg text-emerald-300 font-bold text-[11px] flex items-center space-x-1.5">
+                  <div className="p-2.5 bg-emerald-500/20 border border-emerald-500/40 rounded-lg text-emerald-700 dark:text-emerald-300 font-bold text-[11px] flex items-center space-x-1.5">
                     <CheckCircle2 className="w-4 h-4" />
                     <span>Thank you! Your review has been published.</span>
                   </div>
@@ -271,19 +271,19 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
-                    <label className="text-slate-400 text-[11px] block mb-1">Your Name / Handle</label>
+                    <label className="text-zinc-500 dark:text-zinc-400 text-[11px] block mb-1">Your Name / Handle</label>
                     <input
                       type="text"
                       required
                       value={reviewerName}
                       onChange={(e) => setReviewerName(e.target.value)}
                       placeholder="e.g. Rahul Sharma"
-                      className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-white text-xs"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white text-xs"
                     />
                   </div>
 
                   <div>
-                    <label className="text-slate-400 text-[11px] block mb-1">Star Rating</label>
+                    <label className="text-zinc-500 dark:text-zinc-400 text-[11px] block mb-1">Star Rating</label>
                     <div className="flex items-center space-x-1.5 pt-1">
                       {[1, 2, 3, 4, 5].map((s) => (
                         <button
@@ -293,7 +293,7 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
                           className="p-1 hover:scale-110 transition-transform"
                         >
                           <Star
-                            className={`w-5 h-5 ${s <= newRating ? 'fill-amber-400 text-amber-400' : 'text-slate-600'}`}
+                            className={`w-5 h-5 ${s <= newRating ? 'fill-amber-400 text-amber-600 dark:text-amber-400' : 'text-zinc-600 dark:text-zinc-400'}`}
                           />
                         </button>
                       ))}
@@ -302,14 +302,14 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
                 </div>
 
                 <div>
-                  <label className="text-slate-400 text-[11px] block mb-1">Your Hardware Review & Feedback</label>
+                  <label className="text-zinc-500 dark:text-zinc-400 text-[11px] block mb-1">Your Hardware Review & Feedback</label>
                   <textarea
                     rows={2}
                     required
                     value={newComment}
                     onChange={(e) => setNewComment(e.target.value)}
                     placeholder="Describe pin compatibility, build quality, or performance in your lab project..."
-                    className="w-full px-3 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white text-xs"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white text-xs"
                   />
                 </div>
 
@@ -326,31 +326,31 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
 
               {/* Reviews List */}
               <div className="space-y-3">
-                <h4 className="font-bold text-slate-300 text-xs">Recent Reviews</h4>
+                <h4 className="font-bold text-zinc-600 dark:text-zinc-300 text-xs">Recent Reviews</h4>
                 {reviewsList.map((rev) => (
-                  <div key={rev.id} className="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2">
+                  <div key={rev.id} className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center space-x-2">
-                        <span className="font-bold text-white text-xs">{rev.reviewerName}</span>
+                        <span className="font-bold text-zinc-900 dark:text-white text-xs">{rev.reviewerName}</span>
                         {rev.verifiedBuyer && (
-                          <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-400 text-[10px] rounded-md font-bold">
+                          <span className="px-2 py-0.5 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] rounded-md font-bold">
                             ✓ Verified Campus Buyer
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-slate-500">{rev.date}</span>
+                      <span className="text-[10px] text-zinc-500 dark:text-zinc-400">{rev.date}</span>
                     </div>
 
-                    <div className="flex items-center text-amber-400 space-x-1">
+                    <div className="flex items-center text-amber-600 dark:text-amber-400 space-x-1">
                       {[1, 2, 3, 4, 5].map((s) => (
                         <Star
                           key={s}
-                          className={`w-3.5 h-3.5 ${s <= rev.rating ? 'fill-amber-400 text-amber-400' : 'text-slate-700'}`}
+                          className={`w-3.5 h-3.5 ${s <= rev.rating ? 'fill-amber-400 text-amber-600 dark:text-amber-400' : 'text-zinc-700 dark:text-zinc-300'}`}
                         />
                       ))}
                     </div>
 
-                    <p className="text-slate-300 text-xs leading-relaxed">{rev.comment}</p>
+                    <p className="text-zinc-600 dark:text-zinc-300 text-xs leading-relaxed">{rev.comment}</p>
                   </div>
                 ))}
               </div>

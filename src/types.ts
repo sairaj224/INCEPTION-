@@ -39,7 +39,9 @@ export interface Product {
   inStock: boolean;
   stockQuantity?: number;
   specs: Record<string, string>;
+  highlights?: string[];
   pinout?: string[];
+  datasheetUrl?: string;
   detailGuide: ComponentDetail;
   videoTutorial?: ProductVideoLesson;
   isPopular?: boolean;

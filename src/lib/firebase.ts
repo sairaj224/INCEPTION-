@@ -83,6 +83,30 @@ export async function uploadImageDataUrlToStorageIfNeeded(
   }
 }
 
+/**
+ * Upload a product datasheet PDF (or document) directly to Firebase Storage and return its URL.
+ */
+export async function uploadDatasheetToStorage(
+  file: File,
+  itemId: string
+): Promise<{ ok: boolean; url?: string; error?: string }> {
+  if (!storage) {
+    return { ok: false, error: 'Firebase Storage is not initialized.' };
+  }
+  try {
+    const safeId = (itemId || 'product').replace(/[^a-zA-Z0-9_-]/g, '_');
+    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+    const storagePath = `datasheets/${safeId}-${Date.now()}-${safeName}`;
+    const downloadUrl = await uploadFileToFirebaseStorage(storagePath, file);
+    if (!downloadUrl) {
+      return { ok: false, error: 'Upload failed. Check Firebase Storage permissions.' };
+    }
+    return { ok: true, url: downloadUrl };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Datasheet upload failed.' };
+  }
+}
+
 // Admin email allowlist (UX gate; real enforcement lives in firestore.rules & storage.rules
 // via Firebase Auth custom claim `admin: true` or the matching allowlisted email list).
 const envAdminEmails = (((import.meta as any).env?.VITE_ADMIN_EMAILS as string) || '')

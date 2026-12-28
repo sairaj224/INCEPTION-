@@ -183,7 +183,7 @@ export const LearningHubMain: React.FC<LearningHubMainProps> = ({
                   className={`group text-left p-3 rounded-xl border transition-all duration-150 cursor-pointer flex flex-col justify-between gap-2 ${
                     isActive
                       ? 'bg-white dark:bg-[#141923] border-amber-500 dark:border-amber-400 shadow-md ring-1 ring-amber-500/20'
-                      : 'bg-white/70 dark:bg-[#0f131b]/80 border-zinc-200 dark:border-zinc-800/90 hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-[#131823]'
+                      : 'bg-white/70 dark:bg-[#0f131b]/80 border-zinc-200 dark:border-zinc-800/90 hover:border-zinc-300 dark:hover:border-zinc-700 hover:bg-white dark:hover:bg-white dark:bg-[#10131a]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
@@ -207,7 +207,7 @@ export const LearningHubMain: React.FC<LearningHubMainProps> = ({
                       className={`text-xs font-bold leading-snug ${
                         isActive
                           ? 'text-zinc-900 dark:text-white'
-                          : 'text-zinc-800 dark:text-zinc-200 group-hover:text-amber-600 dark:group-hover:text-amber-400'
+                          : 'text-zinc-800 dark:text-zinc-200 group-hover:text-amber-600 dark:group-hover:text-amber-600 dark:text-amber-400'
                       }`}
                     >
                       {tab.label}
@@ -321,7 +321,7 @@ export const LearningHubMain: React.FC<LearningHubMainProps> = ({
             <div className="px-5 py-3.5 bg-zinc-50 dark:bg-[#0b0d12] border-t border-zinc-200 dark:border-zinc-800 flex justify-end">
               <button
                 onClick={() => setActiveVideoModal(null)}
-                className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white text-white dark:text-zinc-950 font-mono text-xs font-semibold transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-100 dark:hover:bg-white dark:bg-[#0e1118] text-white dark:text-zinc-950 font-mono text-xs font-semibold transition-colors cursor-pointer"
               >
                 Close Lesson
               </button>

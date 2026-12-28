@@ -137,37 +137,37 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
-      <div className="relative w-full max-w-xl bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden my-auto text-slate-100 flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 dark:bg-black/75 backdrop-blur-md animate-fadeIn">
+      <div className="relative w-full max-w-xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden my-auto text-zinc-900 dark:text-zinc-100 flex flex-col">
         
         {/* Header */}
-        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-slate-800 bg-slate-950/80">
+        <div className="flex items-center justify-between p-4 sm:p-5 border-b border-zinc-200 dark:border-zinc-800 bg-black/60 dark:bg-black/75">
           <div className="flex items-center space-x-2.5">
-            <div className="p-2 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-500/30">
+            <div className="p-2 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
               <ImageIcon className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-white leading-tight">{title}</h3>
-              <p className="text-xs text-slate-400">Upload a device photo, enter a web link, or choose a preset.</p>
+              <h3 className="text-base font-bold text-zinc-900 dark:text-white leading-tight">{title}</h3>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Upload a device photo, enter a web link, or choose a preset.</p>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-all"
+            className="p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] rounded-lg transition-all"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Tab Selection */}
-        <div className="flex items-center border-b border-slate-800 bg-slate-950/40 px-4 pt-2 space-x-2 text-xs font-bold">
+        <div className="flex items-center border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] px-4 pt-2 space-x-2 text-xs font-bold">
           <button
             onClick={() => setActiveTab('upload')}
             className={`py-2 px-3.5 border-b-2 transition-all flex items-center space-x-1.5 ${
               activeTab === 'upload'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
+                ? 'border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-500/15 rounded-t-lg'
+                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:bg-[#141821] rounded-t-lg'
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
@@ -178,8 +178,8 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
             onClick={() => setActiveTab('url')}
             className={`py-2 px-3.5 border-b-2 transition-all flex items-center space-x-1.5 ${
               activeTab === 'url'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
+                ? 'border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-500/15 rounded-t-lg'
+                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:bg-[#141821] rounded-t-lg'
             }`}
           >
             <LinkIcon className="w-3.5 h-3.5" />
@@ -190,8 +190,8 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
             onClick={() => setActiveTab('presets')}
             className={`py-2 px-3.5 border-b-2 transition-all flex items-center space-x-1.5 ${
               activeTab === 'presets'
-                ? 'border-blue-500 text-blue-400 bg-blue-500/10 rounded-t-lg'
-                : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/50 rounded-t-lg'
+                ? 'border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-500/15 rounded-t-lg'
+                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:bg-[#141821] rounded-t-lg'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -204,8 +204,8 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
           
           {/* Error Banner */}
           {uploadError && (
-            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center space-x-2 text-rose-300 text-xs">
-              <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center space-x-2 text-rose-700 dark:text-rose-300 text-xs">
+              <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
               <span>{uploadError}</span>
             </div>
           )}
@@ -219,19 +219,19 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
                 onDrop={handleDrop}
                 className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all flex flex-col items-center justify-center space-y-3 cursor-pointer ${
                   isDragOver
-                    ? 'border-blue-400 bg-blue-500/10 scale-[1.01]'
-                    : 'border-slate-700 bg-slate-950/50 hover:border-slate-500 hover:bg-slate-800/50'
+                    ? 'border-amber-500 bg-amber-500/15 scale-[1.01]'
+                    : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] hover:border-slate-500 hover:bg-zinc-100 dark:bg-[#141821]'
                 }`}
               >
-                <div className="p-3 bg-blue-500/20 text-blue-400 rounded-full border border-blue-500/30">
+                <div className="p-3 bg-amber-500/15 text-amber-600 dark:text-amber-400 rounded-full border border-amber-500/30">
                   <Upload className="w-6 h-6" />
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-white">Drag & drop photo here or click to browse</p>
-                  <p className="text-xs text-slate-400 mt-1">Supports PNG, JPG, WebP, GIF, SVG up to 5MB</p>
+                  <p className="text-sm font-bold text-zinc-900 dark:text-white">Drag & drop photo here or click to browse</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">Supports PNG, JPG, WebP, GIF, SVG up to 5MB</p>
                 </div>
 
-                <label className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold rounded-xl cursor-pointer shadow-xs transition-all flex items-center space-x-1.5">
+                <label className="px-4 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 text-xs font-bold rounded-xl cursor-pointer shadow-xs transition-all flex items-center space-x-1.5">
                   <Upload className="w-3.5 h-3.5" />
                   <span>Choose Local Photo File</span>
                   <input
@@ -248,19 +248,19 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
           {/* Tab 2: URL Input */}
           {activeTab === 'url' && (
             <div className="space-y-3 text-xs">
-              <label className="block text-slate-300 font-bold">Image Web Address (URL)</label>
+              <label className="block text-zinc-600 dark:text-zinc-300 font-bold">Image Web Address (URL)</label>
               <div className="flex items-center space-x-2">
                 <input
                   type="url"
                   placeholder="https://images.unsplash.com/... or image link"
                   value={imageUrlInput}
                   onChange={(e) => setImageUrlInput(e.target.value)}
-                  className="flex-1 px-3 py-2 bg-slate-950 border border-slate-700 rounded-xl text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+                  className="flex-1 px-3 py-2 bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500 focus:outline-none focus:border-amber-500"
                 />
                 <button
                   type="button"
                   onClick={handleApplyUrl}
-                  className="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl border border-slate-700"
+                  className="px-3.5 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl border border-zinc-200 dark:border-zinc-800"
                 >
                   Preview
                 </button>
@@ -271,7 +271,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
           {/* Tab 3: Presets Gallery */}
           {activeTab === 'presets' && (
             <div className="space-y-3">
-              <p className="text-xs text-slate-400">Click any high-resolution stock hardware image to use:</p>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">Click any high-resolution stock hardware image to use:</p>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                 {SAMPLE_HARDWARE_IMAGES.map((img, idx) => (
                   <button
@@ -280,18 +280,18 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
                     onClick={() => handleSelectPreset(img.url)}
                     className={`group relative rounded-xl overflow-hidden border p-1 text-left transition-all ${
                       previewUrl === img.url
-                        ? 'border-blue-500 bg-blue-500/20 ring-2 ring-blue-500/50'
-                        : 'border-slate-800 bg-slate-950 hover:border-slate-700'
+                        ? 'border-amber-500 bg-amber-500/15 ring-2 ring-blue-500/50'
+                        : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] hover:border-zinc-200 dark:border-zinc-800'
                     }`}
                   >
                     <img
                       src={img.url}
                       alt={img.name}
-                      className="w-full h-16 object-cover rounded-lg bg-slate-900 group-hover:scale-105 transition-transform"
+                      className="w-full h-16 object-cover rounded-lg bg-white dark:bg-[#0e1118] group-hover:scale-105 transition-transform"
                     />
                     <div className="mt-1">
-                      <p className="text-[10px] font-bold text-white line-clamp-1">{img.name}</p>
-                      <p className="text-[9px] text-slate-400">{img.category}</p>
+                      <p className="text-[10px] font-bold text-zinc-900 dark:text-white line-clamp-1">{img.name}</p>
+                      <p className="text-[9px] text-zinc-500 dark:text-zinc-400">{img.category}</p>
                     </div>
                   </button>
                 ))}
@@ -301,15 +301,15 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
 
           {/* Live Preview Box */}
           {previewUrl && (
-            <div className="p-3 bg-slate-950/80 border border-slate-800 rounded-2xl space-y-2">
-              <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-                <span className="flex items-center space-x-1 text-blue-400">
+            <div className="p-3 bg-black/60 dark:bg-black/75 border border-zinc-200 dark:border-zinc-800 rounded-2xl space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                <span className="flex items-center space-x-1 text-amber-600 dark:text-amber-400">
                   <Check className="w-3.5 h-3.5" />
                   <span>Selected Image Preview</span>
                 </span>
-                <span className="text-[10px] text-slate-500">Live Render</span>
+                <span className="text-[10px] text-zinc-500 dark:text-zinc-400">Live Render</span>
               </div>
-              <div className="relative h-40 w-full rounded-xl overflow-hidden bg-slate-900 border border-slate-800 flex items-center justify-center">
+              <div className="relative h-40 w-full rounded-xl overflow-hidden bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 flex items-center justify-center">
                 <img
                   src={previewUrl}
                   alt="Preview"
@@ -325,11 +325,11 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 border-t border-slate-800 bg-slate-950/90 flex items-center justify-end space-x-2 text-xs">
+        <div className="p-4 border-t border-zinc-200 dark:border-zinc-800 bg-black/60 dark:bg-black/75 flex items-center justify-end space-x-2 text-xs">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold rounded-xl transition-all"
+            className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded-xl transition-all"
           >
             Cancel
           </button>
@@ -338,7 +338,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
             type="button"
             onClick={handleSave}
             disabled={isProcessing || !previewUrl}
-            className="px-5 py-2 bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white font-bold rounded-xl shadow-xs transition-all flex items-center space-x-1.5"
+            className="px-5 py-2 bg-blue-600 hover:bg-amber-500/20 disabled:opacity-50 text-white font-bold rounded-xl shadow-xs transition-all flex items-center space-x-1.5"
           >
             {isProcessing ? (
               <>

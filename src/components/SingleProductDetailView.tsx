@@ -291,21 +291,29 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
                 {product.description}
               </p>
 
-              {product.specs && Object.keys(product.specs).length > 0 && (
+              {((product.highlights && product.highlights.length > 0) ||
+                (product.specs && Object.keys(product.specs).length > 0)) && (
                 <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2">
                   <h4 className="text-[10px] uppercase tracking-wider font-mono font-bold text-zinc-500 dark:text-zinc-400 flex items-center space-x-1.5">
                     <Cpu className="w-3.5 h-3.5 text-amber-500" />
                     <span>Key Technical Highlights</span>
                   </h4>
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-700 dark:text-zinc-200">
-                    {Object.entries(product.specs).slice(0, 6).map(([key, val]) => (
-                      <li key={key} className="flex items-center space-x-2">
-                        <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
-                        <span>
-                          <strong className="text-zinc-900 dark:text-white">{key}:</strong> {val}
-                        </span>
-                      </li>
-                    ))}
+                    {product.highlights && product.highlights.length > 0
+                      ? product.highlights.map((hl, idx) => (
+                          <li key={idx} className="flex items-start space-x-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 mt-1.5" />
+                            <span>{hl}</span>
+                          </li>
+                        ))
+                      : Object.entries(product.specs).slice(0, 6).map(([key, val]) => (
+                          <li key={key} className="flex items-center space-x-2">
+                            <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0" />
+                            <span>
+                              <strong className="text-zinc-900 dark:text-white">{key}:</strong> {val}
+                            </span>
+                          </li>
+                        ))}
                   </ul>
                 </div>
               )}
@@ -446,13 +454,22 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
                 </p>
               </div>
 
-              <button
-                onClick={() => alert(`Downloading official PDF datasheet for ${product.name}...`)}
-                className="px-3.5 py-2 rounded-lg bg-zinc-200/80 hover:bg-zinc-300/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-semibold text-xs border border-zinc-300 dark:border-zinc-700 flex items-center space-x-1.5 transition-all cursor-pointer"
-              >
-                <Download className="w-4 h-4 text-amber-500" />
-                <span>Download Datasheet PDF</span>
-              </button>
+              {product.datasheetUrl ? (
+                <a
+                  href={product.datasheetUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-semibold text-xs flex items-center space-x-1.5 transition-all cursor-pointer"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download Datasheet PDF</span>
+                </a>
+              ) : (
+                <span className="px-3.5 py-2 rounded-lg bg-zinc-200/60 dark:bg-zinc-800/70 text-zinc-500 dark:text-zinc-400 font-medium text-xs border border-zinc-300/70 dark:border-zinc-700 flex items-center space-x-1.5">
+                  <Download className="w-4 h-4 opacity-60" />
+                  <span>No Datasheet Uploaded</span>
+                </span>
+              )}
             </div>
 
             <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10]">

@@ -161,29 +161,29 @@ CREATE POLICY "Allow public access on user_profiles" ON public.user_profiles FOR
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-slate-950/85 backdrop-blur-md">
-      <div className="relative w-full max-w-3xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-white">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-zinc-50 dark:bg-[#090b10] backdrop-blur-md">
+      <div className="relative w-full max-w-3xl bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[90vh] text-zinc-900 dark:text-white">
         
         {/* Header */}
-        <div className="p-5 border-b border-slate-800 bg-slate-950 flex items-center justify-between shrink-0">
+        <div className="p-5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] flex items-center justify-between shrink-0">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-2xl">
+            <div className="p-2.5 bg-emerald-500/20 text-emerald-600 dark:text-emerald-400 border border-emerald-500/30 rounded-2xl">
               <Database className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-extrabold text-white flex items-center space-x-2">
+              <h2 className="text-base sm:text-lg font-extrabold text-zinc-900 dark:text-white flex items-center space-x-2">
                 <span>Supabase Database Connection Guide</span>
                 {isConnected ? (
-                  <span className="px-2 py-0.5 bg-emerald-500/20 border border-emerald-500/30 text-emerald-300 rounded-full text-[10px] uppercase font-extrabold">
+                  <span className="px-2 py-0.5 bg-emerald-500/20 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 rounded-full text-[10px] uppercase font-extrabold">
                     Connected
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 bg-amber-500/20 border border-amber-500/30 text-amber-300 rounded-full text-[10px] uppercase font-extrabold">
+                  <span className="px-2 py-0.5 bg-amber-500/20 border border-amber-500/30 text-amber-700 dark:text-amber-300 rounded-full text-[10px] uppercase font-extrabold">
                     Needs Credentials
                   </span>
                 )}
               </h2>
-              <p className="text-xs text-slate-400">
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
                 How to integrate your hosted Vercel / Netlify website with Supabase PostgreSQL
               </p>
             </div>
@@ -191,26 +191,26 @@ CREATE POLICY "Allow public access on user_profiles" ON public.user_profiles FOR
 
           <button
             onClick={onClose}
-            className="p-2 text-slate-400 hover:text-white rounded-xl hover:bg-slate-800 transition-all"
+            className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-xl hover:bg-zinc-100 dark:bg-[#141821] transition-all"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Content Body */}
-        <div className="p-5 sm:p-6 overflow-y-auto space-y-6 text-xs text-slate-300">
+        <div className="p-5 sm:p-6 overflow-y-auto space-y-6 text-xs text-zinc-600 dark:text-zinc-300">
 
           {/* Connection Status Card */}
           <div className={`p-4 rounded-2xl border ${
             isConnected
-              ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
-              : 'bg-amber-950/40 border-amber-500/30 text-amber-200'
+              ? 'bg-emerald-50 dark:bg-emerald-500/10 dark:bg-emerald-950/40 border-emerald-500/30 text-emerald-200'
+              : 'bg-amber-50 dark:bg-amber-500/10 dark:bg-amber-950/40 border-amber-500/30 text-amber-200'
           }`}>
             <div className="flex items-start space-x-3">
               {isConnected ? (
-                <ShieldCheck className="w-5 h-5 text-emerald-400 shrink-0 mt-0.5" />
+                <ShieldCheck className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
               ) : (
-                <Server className="w-5 h-5 text-amber-400 shrink-0 mt-0.5" />
+                <Server className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
               )}
               <div className="space-y-1">
                 <h4 className="font-extrabold text-sm">
@@ -227,67 +227,67 @@ CREATE POLICY "Allow public access on user_profiles" ON public.user_profiles FOR
 
           {/* Steps list */}
           <div className="space-y-4">
-            <h3 className="font-extrabold text-white text-sm flex items-center space-x-2">
-              <Sparkles className="w-4 h-4 text-emerald-400" />
+            <h3 className="font-extrabold text-zinc-900 dark:text-white text-sm flex items-center space-x-2">
+              <Sparkles className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
               <span>3 Easy Steps to Connect Supabase</span>
             </h3>
 
             <div className="space-y-3">
               {/* Step 1 */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+              <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-emerald-400">Step 1: Set Environment Variables in Vercel</span>
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400">Step 1: Set Environment Variables in Vercel</span>
                   <a
                     href="https://vercel.com/dashboard"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-blue-400 hover:text-blue-300 flex items-center space-x-1 font-bold"
+                    className="text-amber-600 dark:text-amber-400 hover:text-amber-600 dark:text-amber-400 flex items-center space-x-1 font-bold"
                   >
                     <span>Vercel Dashboard</span>
                     <ExternalLink className="w-3 h-3" />
                   </a>
                 </div>
-                <p className="text-slate-400">
+                <p className="text-zinc-500 dark:text-zinc-400">
                   In your Vercel Project Settings &gt; Environment Variables, add:
                 </p>
-                <div className="p-3 bg-slate-900 border border-slate-800 rounded-xl font-mono text-[11px] text-emerald-300 space-y-1">
+                <div className="p-3 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl font-mono text-[11px] text-emerald-700 dark:text-emerald-300 space-y-1">
                   <div>VITE_SUPABASE_URL = https://your-project.supabase.co</div>
                   <div>VITE_SUPABASE_ANON_KEY = your-anon-key-here</div>
                 </div>
               </div>
 
               {/* Step 2 */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-2">
+              <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-emerald-400">Step 2: Run Database Schema SQL in Supabase</span>
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400">Step 2: Run Database Schema SQL in Supabase</span>
                   <button
                     onClick={handleCopySql}
-                    className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold rounded-xl flex items-center space-x-1 transition-all"
+                    className="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-extrabold rounded-xl flex items-center space-x-1 transition-all"
                   >
                     {copiedSql ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                     <span>{copiedSql ? 'SQL Schema Copied!' : 'Copy SQL Setup Script'}</span>
                   </button>
                 </div>
-                <p className="text-slate-400">
-                  Open your <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-blue-400 underline">Supabase Dashboard</a> &gt; SQL Editor, paste the SQL script, and click "Run" to create <code className="text-amber-300">products</code>, <code className="text-amber-300">projects</code>, and <code className="text-amber-300">orders</code> tables.
+                <p className="text-zinc-500 dark:text-zinc-400">
+                  Open your <a href="https://supabase.com/dashboard" target="_blank" rel="noreferrer" className="text-amber-600 dark:text-amber-400 underline">Supabase Dashboard</a> &gt; SQL Editor, paste the SQL script, and click "Run" to create <code className="text-amber-700 dark:text-amber-300">products</code>, <code className="text-amber-700 dark:text-amber-300">projects</code>, and <code className="text-amber-700 dark:text-amber-300">orders</code> tables.
                 </p>
               </div>
 
               {/* Step 3 */}
-              <div className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-3">
+              <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="font-extrabold text-emerald-400">Step 3: Sync Local Store Catalog to Supabase</span>
+                  <span className="font-extrabold text-emerald-600 dark:text-emerald-400">Step 3: Sync Local Store Catalog to Supabase</span>
                   <button
                     onClick={handlePushLocalDataToSupabase}
                     disabled={isSyncing || !isConnected}
-                    className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50 text-slate-950 font-extrabold rounded-xl flex items-center space-x-1.5 transition-all shadow-md"
+                    className="px-4 py-2 bg-gradient-to-r from-emerald-500 to-emerald-600 hover:from-emerald-600 hover:to-emerald-700 disabled:opacity-50 text-zinc-950 font-extrabold rounded-xl flex items-center space-x-1.5 transition-all shadow-md"
                   >
                     <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
                     <span>Upload Catalog to Supabase</span>
                   </button>
                 </div>
                 {syncStatus && (
-                  <p className="text-amber-300 font-mono text-[11px] bg-slate-900 p-2.5 rounded-xl border border-slate-800">
+                  <p className="text-amber-700 dark:text-amber-300 font-mono text-[11px] bg-white dark:bg-[#0e1118] p-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800">
                     {syncStatus}
                   </p>
                 )}
@@ -297,13 +297,13 @@ CREATE POLICY "Allow public access on user_profiles" ON public.user_profiles FOR
         </div>
 
         {/* Footer */}
-        <div className="p-4 border-t border-slate-800 bg-slate-950 flex items-center justify-between shrink-0">
-          <p className="text-[11px] text-slate-400">
+        <div className="p-4 border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] flex items-center justify-between shrink-0">
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
             Fallback active: If Supabase keys are not set, local browser storage is automatically used.
           </p>
           <button
             onClick={onClose}
-            className="px-5 py-2 bg-slate-800 hover:bg-slate-700 text-white font-bold rounded-xl"
+            className="px-5 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl"
           >
             Close Guide
           </button>

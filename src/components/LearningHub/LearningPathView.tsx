@@ -202,8 +202,8 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
         {/* Video Tutorial for this stage */}
         {activeStage.videos && activeStage.videos.length > 0 && (
           <div className="space-y-3 pt-2">
-            <h4 className="font-mono font-bold text-neutral-200 text-xs uppercase tracking-wider flex items-center space-x-2">
-              <Play className="w-4 h-4 text-amber-400 fill-amber-400" />
+            <h4 className="font-mono font-bold text-zinc-800 dark:text-zinc-200 text-xs uppercase tracking-wider flex items-center space-x-2">
+              <Play className="w-4 h-4 text-amber-600 dark:text-amber-400 fill-amber-400" />
               <span>Recommended Video Lesson for Stage {activeStage.stageNumber}</span>
             </h4>
 
@@ -211,28 +211,28 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
               {activeStage.videos.map((vid) => (
                 <div
                   key={vid.id}
-                  className="p-4 sm:p-5 rounded-md bg-[#0a0a0a] border border-neutral-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
+                  className="p-4 sm:p-5 rounded-md bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4"
                 >
                   <div className="space-y-1.5 flex-1">
                     <div className="flex items-center space-x-2">
-                      <span className="px-2 py-0.5 rounded-sm bg-neutral-900 text-amber-400 border border-neutral-800 text-[10px] font-mono font-bold uppercase tracking-wider">
+                      <span className="px-2 py-0.5 rounded-sm bg-white dark:bg-[#0e1118] text-amber-600 dark:text-amber-400 border border-zinc-200 dark:border-zinc-800 text-[10px] font-mono font-bold uppercase tracking-wider">
                         {vid.category}
                       </span>
-                      <span className="text-[10px] text-neutral-400 font-mono flex items-center space-x-1">
-                        <Clock className="w-3 h-3 text-neutral-500" />
+                      <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono flex items-center space-x-1">
+                        <Clock className="w-3 h-3 text-zinc-500 dark:text-zinc-400" />
                         <span>{vid.duration}</span>
                       </span>
                     </div>
-                    <h5 className="font-bold text-neutral-100 text-xs sm:text-sm">{vid.title}</h5>
-                    <p className="text-[11px] text-neutral-400 leading-relaxed font-sans">{vid.summary}</p>
-                    <div className="text-[10px] text-neutral-400 font-mono">
-                      Channel: <span className="text-neutral-200">{vid.channel}</span>
+                    <h5 className="font-bold text-zinc-900 dark:text-zinc-100 text-xs sm:text-sm">{vid.title}</h5>
+                    <p className="text-[11px] text-zinc-500 dark:text-zinc-400 leading-relaxed font-sans">{vid.summary}</p>
+                    <div className="text-[10px] text-zinc-500 dark:text-zinc-400 font-mono">
+                      Channel: <span className="text-zinc-800 dark:text-zinc-200">{vid.channel}</span>
                     </div>
                   </div>
 
                   <button
                     onClick={() => onOpenVideoModal && onOpenVideoModal(vid)}
-                    className="px-4 py-2 rounded-sm bg-amber-400 hover:bg-amber-300 text-neutral-950 font-mono text-xs uppercase tracking-wider font-bold flex items-center space-x-2 shrink-0 transition-all cursor-pointer shadow-xs active:scale-98"
+                    className="px-4 py-2 rounded-sm bg-amber-400 hover:bg-amber-300 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold flex items-center space-x-2 shrink-0 transition-all cursor-pointer shadow-xs active:scale-98"
                   >
                     <Play className="w-4 h-4 fill-neutral-950" />
                     <span>Watch Lesson</span>
@@ -244,15 +244,15 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
         )}
 
         {/* Interactive Knowledge Check Quiz */}
-        <div className="rounded-md bg-[#0a0a0a] border border-neutral-800 p-5 space-y-4">
+        <div className="rounded-md bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 p-5 space-y-4">
           <div className="flex items-center space-x-2">
-            <HelpCircle className="w-4 h-4 text-amber-400" />
-            <h4 className="font-mono font-bold text-neutral-200 text-xs uppercase tracking-wider">
+            <HelpCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+            <h4 className="font-mono font-bold text-zinc-800 dark:text-zinc-200 text-xs uppercase tracking-wider">
               Stage Knowledge Check Quiz
             </h4>
           </div>
 
-          <p className="text-xs sm:text-sm font-semibold text-neutral-200 font-sans">
+          <p className="text-xs sm:text-sm font-semibold text-zinc-800 dark:text-zinc-200 font-sans">
             {activeStage.quiz.question}
           </p>
 
@@ -263,7 +263,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
               const isSubmitted = quizSubmitted[activeStage.id];
               const isCorrect = optIdx === activeStage.quiz.correctIndex;
 
-              let btnStyle = 'bg-[#121212] hover:bg-neutral-800 border-neutral-800 text-neutral-300';
+              let btnStyle = 'bg-white dark:bg-[#10131a] hover:bg-zinc-200 dark:bg-[#141821] border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300';
               if (isSubmitted) {
                 if (isCorrect) {
                   btnStyle = 'bg-emerald-950/40 border-emerald-500 text-emerald-300 font-bold';
@@ -271,7 +271,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
                   btnStyle = 'bg-rose-950/40 border-rose-500 text-rose-300';
                 }
               } else if (isSelected) {
-                btnStyle = 'bg-neutral-800 border-amber-400 text-neutral-100 font-bold';
+                btnStyle = 'bg-zinc-200 dark:bg-[#141821] border-amber-400 text-zinc-900 dark:text-zinc-100 font-bold';
               }
 
               return (
@@ -282,7 +282,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
                   className={`w-full text-left p-3 rounded-sm border text-xs font-sans transition-all flex items-center justify-between cursor-pointer ${btnStyle}`}
                 >
                   <span>{opt}</span>
-                  {isSubmitted && isCorrect && <Check className="w-4 h-4 text-emerald-400" />}
+                  {isSubmitted && isCorrect && <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />}
                 </button>
               );
             })}
@@ -293,14 +293,14 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
             <button
               onClick={() => handleSubmitQuiz(activeStage)}
               disabled={quizAnswers[activeStage.id] === undefined || quizAnswers[activeStage.id] === null}
-              className="w-full sm:w-auto px-5 py-2.5 rounded-sm bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-neutral-950 font-mono text-xs uppercase tracking-wider font-bold shadow-xs transition-all cursor-pointer"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-sm bg-amber-400 hover:bg-amber-300 disabled:opacity-40 text-zinc-950 font-mono text-xs uppercase tracking-wider font-bold shadow-xs transition-all cursor-pointer"
             >
               Submit Answer & Unlock Stage
             </button>
           ) : (
-            <div className="p-3 rounded-sm bg-[#121212] border border-neutral-800 text-xs space-y-1">
-              <span className="font-mono font-bold text-amber-400">Explanation:</span>
-              <p className="text-neutral-300 text-[11px] leading-relaxed font-sans">
+            <div className="p-3 rounded-sm bg-white dark:bg-[#10131a] border border-zinc-200 dark:border-zinc-800 text-xs space-y-1">
+              <span className="font-mono font-bold text-amber-600 dark:text-amber-400">Explanation:</span>
+              <p className="text-zinc-600 dark:text-zinc-300 text-[11px] leading-relaxed font-sans">
                 {activeStage.quiz.explanation}
               </p>
             </div>

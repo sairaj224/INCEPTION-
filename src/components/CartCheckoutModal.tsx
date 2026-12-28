@@ -228,17 +228,17 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-sm overflow-hidden">
-      <div className="relative w-full max-w-4xl max-h-[92vh] bg-white border border-slate-200 rounded-2xl shadow-2xl overflow-hidden my-auto text-slate-800 flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm overflow-hidden">
+      <div className="relative w-full max-w-4xl max-h-[92vh] bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden my-auto text-zinc-800 dark:text-zinc-200 flex flex-col">
         
         {/* Flipkart / Amazon Style Header */}
-        <div className="flex-shrink-0 flex items-center justify-between p-4 sm:p-5 border-b border-slate-100 bg-slate-900 text-white">
+        <div className="flex-shrink-0 flex items-center justify-between p-4 sm:p-5 border-b border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white">
           <div className="flex items-center space-x-3">
-            <div className="p-2.5 rounded-xl bg-blue-500/20 text-blue-400 border border-blue-400/30">
+            <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/30">
               <CreditCard className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-white flex items-center gap-2">
                 {step === 'cart'
                   ? `My Shopping Cart (${totalCount} ${totalCount === 1 ? 'Item' : 'Items'})`
                   : step === 'contact'
@@ -247,7 +247,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   ? 'Cash on Delivery Handoff'
                   : 'Order Placed & Notified'}
               </h2>
-              <p className="text-xs text-slate-300">
+              <p className="text-xs text-zinc-600 dark:text-zinc-300">
                 {step === 'cart'
                   ? 'Verified hardware components & campus store pickup'
                   : step === 'contact'
@@ -261,7 +261,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
 
           <button
             onClick={handleCloseModal}
-            className="p-1.5 sm:p-2 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition-all"
+            className="p-1.5 sm:p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -269,19 +269,19 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
 
         {/* Step Progress Bar */}
         {step !== 'confirmation' && (
-          <div className="flex-shrink-0 bg-slate-100 border-b border-slate-200 px-4 py-2 flex items-center justify-around text-xs font-bold text-slate-600">
-            <span className={`flex items-center space-x-1 ${step === 'cart' ? 'text-blue-600 font-extrabold' : ''}`}>
-              <span className="w-5 h-5 rounded-full bg-blue-600 text-white flex items-center justify-center text-[10px]">1</span>
+          <div className="flex-shrink-0 bg-zinc-100 dark:bg-[#141821] border-b border-zinc-200 dark:border-zinc-800 px-4 py-2 flex items-center justify-around text-xs font-bold text-zinc-600 dark:text-zinc-400">
+            <span className={`flex items-center space-x-1 ${step === 'cart' ? 'text-amber-600 dark:text-amber-400 font-extrabold' : ''}`}>
+              <span className="w-5 h-5 rounded-full bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 flex items-center justify-center text-[10px]">1</span>
               <span>Cart & Items</span>
             </span>
             <span>&gt;</span>
-            <span className={`flex items-center space-x-1 ${step === 'contact' ? 'text-blue-600 font-extrabold' : ''}`}>
-              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${step === 'contact' || step === 'payment' ? 'bg-blue-600 text-white' : 'bg-slate-300 text-slate-700'}`}>2</span>
+            <span className={`flex items-center space-x-1 ${step === 'contact' ? 'text-amber-600 dark:text-amber-400 font-extrabold' : ''}`}>
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${step === 'contact' || step === 'payment' ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950' : 'bg-slate-300 text-zinc-700 dark:text-zinc-300'}`}>2</span>
               <span>Campus Address</span>
             </span>
             <span>&gt;</span>
-            <span className={`flex items-center space-x-1 ${step === 'payment' ? 'text-blue-600 font-extrabold' : ''}`}>
-              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${step === 'payment' ? 'bg-blue-600 text-white' : 'bg-slate-300 text-slate-700'}`}>3</span>
+            <span className={`flex items-center space-x-1 ${step === 'payment' ? 'text-amber-600 dark:text-amber-400 font-extrabold' : ''}`}>
+              <span className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] ${step === 'payment' ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950' : 'bg-slate-300 text-zinc-700 dark:text-zinc-300'}`}>3</span>
               <span>COD Payment</span>
             </span>
           </div>
@@ -292,16 +292,16 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
           <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0">
             {cartItems.length === 0 ? (
               <div className="text-center py-16 space-y-4">
-                <div className="w-16 h-16 mx-auto rounded-full bg-slate-100 flex items-center justify-center text-slate-400">
+                <div className="w-16 h-16 mx-auto rounded-full bg-zinc-100 dark:bg-[#141821] flex items-center justify-center text-zinc-500 dark:text-zinc-400">
                   <CreditCard className="w-8 h-8" />
                 </div>
-                <h3 className="text-base font-bold text-slate-800">Your Shopping Cart is Empty</h3>
-                <p className="text-slate-500 text-xs max-w-sm mx-auto">
+                <h3 className="text-base font-bold text-zinc-800 dark:text-zinc-200">Your Shopping Cart is Empty</h3>
+                <p className="text-zinc-500 dark:text-zinc-400 text-xs max-w-sm mx-auto">
                   Explore engineering projects or browse marketplace components to build your custom hardware kit.
                 </p>
                 <button
                   onClick={onClose}
-                  className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-md transition-all"
+                  className="px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold text-xs rounded-xl shadow-md transition-all"
                 >
                   Browse Hardware Store
                 </button>
@@ -311,8 +311,8 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                 
                 {/* Left 2 Cols: Scrollable Cart Items */}
                 <div className="lg:col-span-2 space-y-4">
-                  <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                    <span className="font-bold text-slate-800 text-xs uppercase tracking-wider">
+                  <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+                    <span className="font-bold text-zinc-800 dark:text-zinc-200 text-xs uppercase tracking-wider">
                       Selected Components ({totalCount})
                     </span>
                     <button
@@ -329,35 +329,35 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                     {cartItems.map((item) => (
                       <div
                         key={item.product.id}
-                        className="p-3.5 bg-slate-50 hover:bg-slate-100/80 border border-slate-200 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all"
+                        className="p-3.5 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-100 dark:bg-[#141821] border border-zinc-200 dark:border-zinc-800 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all"
                       >
                         <div className="flex items-start space-x-3 min-w-0 flex-1">
                           <img
                             src={item.product.image}
                             alt={item.product.name}
-                            className="w-14 h-14 rounded-xl object-cover border border-slate-200 flex-shrink-0"
+                            className="w-14 h-14 rounded-xl object-cover border border-zinc-200 dark:border-zinc-800 flex-shrink-0"
                             referrerPolicy="no-referrer"
                           />
                           <div className="min-w-0 space-y-1">
-                            <h4 className="font-bold text-slate-900 text-xs sm:text-sm truncate">
+                            <h4 className="font-bold text-zinc-900 dark:text-white text-xs sm:text-sm truncate">
                               {item.product.name}
                             </h4>
-                            <div className="flex items-center space-x-2 text-[11px] text-slate-500">
-                              <span className="px-2 py-0.5 bg-slate-200/80 text-slate-700 rounded-md font-medium">
+                            <div className="flex items-center space-x-2 text-[11px] text-zinc-500 dark:text-zinc-400">
+                              <span className="px-2 py-0.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-md font-medium">
                                 {item.product.category}
                               </span>
                               <span className="text-emerald-700 font-bold">In Stock at Campus Store</span>
                             </div>
-                            <div className="text-xs font-bold text-slate-900">
-                              ₹{item.product.price} <span className="text-[10px] text-slate-500 font-normal">/ unit</span>
+                            <div className="text-xs font-bold text-zinc-900 dark:text-white">
+                              ₹{item.product.price} <span className="text-[10px] text-zinc-500 dark:text-zinc-400 font-normal">/ unit</span>
                             </div>
                           </div>
                         </div>
 
                         {/* Quantity Adjusters & Item Subtotal */}
-                        <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-slate-200">
+                        <div className="flex items-center justify-between sm:justify-end w-full sm:w-auto gap-4 pt-2 sm:pt-0 border-t sm:border-t-0 border-zinc-200 dark:border-zinc-800">
                           {/* Quantity +/- Buttons */}
-                          <div className="flex items-center space-x-1 bg-white border border-slate-300 rounded-xl p-1 shadow-sm">
+                          <div className="flex items-center space-x-1 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl p-1 shadow-sm">
                             <button
                               type="button"
                               onClick={() => {
@@ -367,11 +367,11 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                                   if (item.quantity > 1) item.quantity--;
                                 }
                               }}
-                              className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 font-bold text-xs transition-colors"
+                              className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center text-zinc-700 dark:text-zinc-300 font-bold text-xs transition-colors"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
-                            <span className="w-8 text-center font-bold text-xs text-slate-900">{item.quantity}</span>
+                            <span className="w-8 text-center font-bold text-xs text-zinc-900 dark:text-white">{item.quantity}</span>
                             <button
                               type="button"
                               onClick={() => {
@@ -381,14 +381,14 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                                   item.quantity++;
                                 }
                               }}
-                              className="w-6 h-6 rounded-lg bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-700 font-bold text-xs transition-colors"
+                              className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center text-zinc-700 dark:text-zinc-300 font-bold text-xs transition-colors"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
                           </div>
 
                           <div className="text-right">
-                            <div className="font-mono font-extrabold text-blue-600 text-sm">
+                            <div className="font-mono font-extrabold text-amber-600 dark:text-amber-400 text-sm">
                               ₹{item.product.price * item.quantity}
                             </div>
                             <button
@@ -406,19 +406,19 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   </div>
 
                   {/* Pre-packaged Build Kit Upgrade */}
-                  <div className="p-3.5 rounded-2xl bg-blue-50 border border-blue-200 flex items-start space-x-3">
+                  <div className="p-3.5 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 flex items-start space-x-3">
                     <input
                       type="checkbox"
                       id="kitUpgrade"
                       checked={addPrintedKit}
                       onChange={(e) => setAddPrintedKit(e.target.checked)}
-                      className="w-4 h-4 mt-0.5 rounded text-blue-600 bg-white border-slate-300"
+                      className="w-4 h-4 mt-0.5 rounded text-amber-600 dark:text-amber-400 bg-white dark:bg-[#0e1118] border-zinc-200 dark:border-zinc-800"
                     />
-                    <label htmlFor="kitUpgrade" className="text-xs text-slate-700 space-y-0.5 cursor-pointer">
-                      <span className="font-bold text-slate-900 block">
+                    <label htmlFor="kitUpgrade" className="text-xs text-zinc-700 dark:text-zinc-300 space-y-0.5 cursor-pointer">
+                      <span className="font-bold text-zinc-900 dark:text-white block">
                         Include "Build in Progress" Physical Circuit Layout Kit (+₹99)
                       </span>
-                      <span className="text-slate-600 block text-[11px] leading-snug">
+                      <span className="text-zinc-600 dark:text-zinc-400 block text-[11px] leading-snug">
                         Includes printed circuit wiring diagram, breadboard placement sticker + QR code linked to step-by-step video!
                       </span>
                     </label>
@@ -427,15 +427,15 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                 </div>
 
                 {/* Right 1 Col: Flipkart / Amazon Style "PRICE DETAILS" Card */}
-                <div className="space-y-4 bg-slate-50 border border-slate-200 rounded-2xl p-4 sm:p-5 h-fit shadow-sm">
-                  <h3 className="font-extrabold text-xs text-slate-500 uppercase tracking-wider border-b border-slate-200 pb-2">
+                <div className="space-y-4 bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 h-fit shadow-sm">
+                  <h3 className="font-extrabold text-xs text-zinc-500 dark:text-zinc-400 uppercase tracking-wider border-b border-zinc-200 dark:border-zinc-800 pb-2">
                     PRICE DETAILS
                   </h3>
 
                   {/* Promo Code Input */}
                   <div className="space-y-1.5">
-                    <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1">
-                      <Tag className="w-3.5 h-3.5 text-blue-600" />
+                    <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1">
+                      <Tag className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                       <span>Apply Campus Coupon / Promo Code</span>
                     </label>
                     <div className="flex space-x-2">
@@ -444,19 +444,19 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value)}
                         placeholder="e.g. CAMPUS50, HARDWARE10"
-                        className="flex-1 px-3 py-1.5 bg-white border border-slate-300 rounded-lg text-xs uppercase font-mono text-slate-900 focus:outline-none focus:border-blue-500"
+                        className="flex-1 px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs uppercase font-mono text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
                       />
                       <button
                         type="button"
                         onClick={handleApplyCoupon}
-                        className="px-3 py-1.5 bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs rounded-lg transition-colors"
+                        className="px-3 py-1.5 bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold text-xs rounded-lg transition-colors"
                       >
                         Apply
                       </button>
                     </div>
 
                     {appliedCoupon && (
-                      <div className="p-2 bg-emerald-100 border border-emerald-300 rounded-lg flex items-center justify-between text-xs text-emerald-900 font-bold">
+                      <div className="p-2 bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 rounded-lg flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 font-bold">
                         <span>✓ Coupon {appliedCoupon.code} Applied</span>
                         <button
                           type="button"
@@ -476,16 +476,16 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                     )}
                   </div>
 
-                  <div className="space-y-2.5 text-xs border-t border-slate-200 pt-3">
-                    <div className="flex justify-between text-slate-700">
+                  <div className="space-y-2.5 text-xs border-t border-zinc-200 dark:border-zinc-800 pt-3">
+                    <div className="flex justify-between text-zinc-700 dark:text-zinc-300">
                       <span>Price ({totalCount} items)</span>
-                      <span className="font-mono font-bold text-slate-900">₹{rawSubtotal}</span>
+                      <span className="font-mono font-bold text-zinc-900 dark:text-white">₹{rawSubtotal}</span>
                     </div>
 
                     {addPrintedKit && (
-                      <div className="flex justify-between text-slate-700">
+                      <div className="flex justify-between text-zinc-700 dark:text-zinc-300">
                         <span>Printed Enclosure Layout Kit</span>
-                        <span className="font-mono font-bold text-slate-900">₹99</span>
+                        <span className="font-mono font-bold text-zinc-900 dark:text-white">₹99</span>
                       </div>
                     )}
 
@@ -496,31 +496,31 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                       </div>
                     )}
 
-                    <div className="flex justify-between text-slate-700">
+                    <div className="flex justify-between text-zinc-700 dark:text-zinc-300">
                       <span>Campus Delivery / Handoff</span>
                       <span className="text-emerald-700 font-bold">FREE (College Store)</span>
                     </div>
 
-                    <div className="border-t border-slate-200 pt-3 flex justify-between items-center text-sm font-extrabold text-slate-900">
+                    <div className="border-t border-zinc-200 dark:border-zinc-800 pt-3 flex justify-between items-center text-sm font-extrabold text-zinc-900 dark:text-white">
                       <span>Total Amount Payable:</span>
-                      <span className="font-mono text-base text-blue-600">₹{grandTotal}</span>
+                      <span className="font-mono text-base text-amber-600 dark:text-amber-400">₹{grandTotal}</span>
                     </div>
                   </div>
 
                   {(studentDiscount > 0 || couponDiscount > 0) && (
-                    <div className="p-2.5 rounded-xl bg-emerald-100/80 border border-emerald-200 text-emerald-900 font-bold text-[11px] text-center">
+                    <div className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-500/15/80 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 font-bold text-[11px] text-center">
                       🎉 You save ₹{studentDiscount + couponDiscount} on this order!
                     </div>
                   )}
 
                   {!userProfile.isLoggedIn ? (
                     <div className="space-y-2 pt-1">
-                      <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-xl text-slate-700 text-[11px] space-y-1">
-                        <span className="font-bold text-slate-900 block flex items-center gap-1">
-                          <User className="w-3.5 h-3.5 text-blue-600" />
+                      <div className="p-2.5 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl text-zinc-700 dark:text-zinc-300 text-[11px] space-y-1">
+                        <span className="font-bold text-zinc-900 dark:text-white block flex items-center gap-1">
+                          <User className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                           <span>Buyer Login Recommended</span>
                         </span>
-                        <p className="text-slate-600 leading-tight">
+                        <p className="text-zinc-600 dark:text-zinc-400 leading-tight">
                           Log in to get direct campus hostel delivery & save your orders.
                         </p>
                       </div>
@@ -534,7 +534,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                             setStep('contact');
                           }
                         }}
-                        className="w-full py-3 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs rounded-xl flex items-center justify-center space-x-2 shadow-md transition-all active:scale-95"
+                        className="w-full py-3 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-extrabold text-xs rounded-xl flex items-center justify-center space-x-2 shadow-md transition-all active:scale-95"
                       >
                         <User className="w-4 h-4" />
                         <span>LOG IN / SIGN UP TO BUY</span>
@@ -543,7 +543,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                       <button
                         type="button"
                         onClick={() => setStep('contact')}
-                        className="w-full py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold text-[11px] rounded-xl transition-colors"
+                        className="w-full py-2 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-bold text-[11px] rounded-xl transition-colors"
                       >
                         Continue as Guest Checkout
                       </button>
@@ -552,7 +552,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setStep('contact')}
-                      className="w-full py-3.5 bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs rounded-xl flex items-center justify-center space-x-2 shadow-md transition-all active:scale-95"
+                      className="w-full py-3.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-extrabold text-xs rounded-xl flex items-center justify-center space-x-2 shadow-md transition-all active:scale-95"
                     >
                       <span>PLACE ORDER / ENTER ADDRESS</span>
                       <ArrowRight className="w-4 h-4" />
@@ -585,20 +585,20 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
             className="p-4 sm:p-6 space-y-4 text-xs overflow-y-auto flex-1 min-h-0"
           >
             {contactError && (
-              <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 font-semibold text-xs">
+              <div className="p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/30 rounded-xl text-rose-700 font-semibold text-xs">
                 {contactError}
               </div>
             )}
-            <div className="p-3.5 bg-blue-50 border border-blue-200 rounded-xl text-slate-700 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
+            <div className="p-3.5 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/30 rounded-xl text-zinc-700 dark:text-zinc-300 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2">
               <div>
-                <span className="font-bold text-slate-900 block text-xs">Confirm Buyer Contact Info</span>
-                <p className="text-slate-600 text-[11px]">
+                <span className="font-bold text-zinc-900 dark:text-white block text-xs">Confirm Buyer Contact Info</span>
+                <p className="text-zinc-600 dark:text-zinc-400 text-[11px]">
                   {isGuest
                     ? 'Guest Checkout Mode: Your details will be saved for this order only.'
                     : 'Your college store owner will receive these details for hostel/lab component handoff.'}
                 </p>
               </div>
-              <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${isGuest ? 'bg-amber-100 text-amber-800 border border-amber-300' : 'bg-emerald-100 text-emerald-800 border border-emerald-300'}`}>
+              <span className={`px-2.5 py-1 rounded-md text-[10px] font-bold ${isGuest ? 'bg-amber-100 dark:bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-500/30' : 'bg-emerald-100 dark:bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'}`}>
                 {isGuest ? '👤 Guest Checkout' : '✓ Logged-in Profile'}
               </span>
             </div>
@@ -606,8 +606,8 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
             {/* Saved Address Shortcuts */}
             {userProfile?.savedAddresses && userProfile.savedAddresses.length > 0 && (
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-slate-700 flex items-center space-x-1">
-                  <MapPin className="w-3.5 h-3.5 text-blue-600" />
+                <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 flex items-center space-x-1">
+                  <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Select from Your Saved Addresses:</span>
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -616,7 +616,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                       key={saved.id}
                       type="button"
                       onClick={() => setHostelAddress(saved.address)}
-                      className="px-3 py-1.5 bg-slate-100 hover:bg-blue-50 border border-slate-200 hover:border-blue-400 text-slate-800 font-semibold rounded-lg text-xs flex items-center space-x-1 transition-all"
+                      className="px-3 py-1.5 bg-zinc-100 dark:bg-[#141821] hover:bg-amber-50 dark:bg-amber-500/10 border border-zinc-200 dark:border-zinc-800 hover:border-amber-500 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs flex items-center space-x-1 transition-all"
                     >
                       <span>📍 {saved.label}</span>
                     </button>
@@ -627,8 +627,8 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
-                  <User className="w-3.5 h-3.5 text-blue-600" />
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1 flex items-center space-x-1">
+                  <User className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Full Name *</span>
                 </label>
                 <input
@@ -637,13 +637,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   value={buyerName}
                   onChange={(e) => setBuyerName(e.target.value)}
                   placeholder="Enter your full name"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
-                  <Phone className="w-3.5 h-3.5 text-blue-600" />
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1 flex items-center space-x-1">
+                  <Phone className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Primary Phone (Call/WhatsApp) *</span>
                 </label>
                 <input
@@ -652,12 +652,12 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   value={buyerPhone}
                   onChange={(e) => setBuyerPhone(e.target.value)}
                   placeholder="Enter your phone number"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-bold"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200 font-bold"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1 flex items-center space-x-1">
                   <Phone className="w-3.5 h-3.5 text-amber-600" />
                   <span>Alternative Phone Number (Optional)</span>
                 </label>
@@ -666,13 +666,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   value={alternatePhone}
                   onChange={(e) => setAlternatePhone(e.target.value)}
                   placeholder="Enter alternate phone number"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800 font-bold"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200 font-bold"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
-                  <Mail className="w-3.5 h-3.5 text-blue-600" />
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1 flex items-center space-x-1">
+                  <Mail className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Email Address *</span>
                 </label>
                 <input
@@ -681,13 +681,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   value={buyerEmail}
                   onChange={(e) => setBuyerEmail(e.target.value)}
                   placeholder="Enter your Gmail address"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
-                  <Building className="w-3.5 h-3.5 text-blue-600" />
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1 flex items-center space-x-1">
+                  <Building className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>College Name</span>
                 </label>
                 <input
@@ -695,13 +695,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   value={collegeName}
                   onChange={(e) => setCollegeName(e.target.value)}
                   placeholder="Enter your college / university"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
-                  <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1 flex items-center space-x-1">
+                  <GraduationCap className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                   <span>Department & Year / Roll No (Optional)</span>
                 </label>
                 <input
@@ -709,14 +709,14 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   value={yearOrRollNo}
                   onChange={(e) => setYearOrRollNo(e.target.value)}
                   placeholder="Enter department or year (optional)"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1 flex items-center space-x-1">
-                <MapPin className="w-3.5 h-3.5 text-blue-600" />
+              <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1 flex items-center space-x-1">
+                <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
                 <span>Delivery Address *</span>
               </label>
               <input
@@ -725,68 +725,68 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                 value={hostelAddress}
                 onChange={(e) => setHostelAddress(e.target.value)}
                 placeholder="Enter the address"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">City</label>
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">City</label>
                 <input
                   type="text"
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   placeholder="Enter city"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">State</label>
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">State</label>
                 <input
                   type="text"
                   value={stateName}
                   onChange={(e) => setStateName(e.target.value)}
                   placeholder="Enter state"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
                 />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">PIN / Postal Code</label>
+                <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">PIN / Postal Code</label>
                 <input
                   type="text"
                   value={pinCode}
                   onChange={(e) => setPinCode(e.target.value)}
                   placeholder="Enter PIN code"
-                  className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">Landmark / Delivery Instructions</label>
+              <label className="block font-semibold text-zinc-700 dark:text-zinc-300 mb-1">Landmark / Delivery Instructions</label>
               <input
                 type="text"
                 value={landmark}
                 onChange={(e) => setLandmark(e.target.value)}
                 placeholder="Enter landmark (optional)"
-                className="w-full px-3 py-2 bg-white border border-slate-200 rounded-lg text-slate-800"
+                className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
               />
             </div>
 
-            <div className="flex justify-between items-center pt-3 border-t border-slate-200">
+            <div className="flex justify-between items-center pt-3 border-t border-zinc-200 dark:border-zinc-800">
               <button
                 type="button"
                 onClick={() => setStep('cart')}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg"
+                className="px-4 py-2 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold rounded-lg"
               >
                 Back to Cart
               </button>
 
               <button
                 type="submit"
-                className="px-6 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-xl shadow-md flex items-center space-x-1.5"
+                className="px-6 py-2.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold rounded-xl shadow-md flex items-center space-x-1.5"
               >
                 <span>Proceed to Payment</span>
                 <ArrowRight className="w-4 h-4" />
@@ -798,20 +798,20 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
         {/* STEP 3: PAYMENT METHOD */}
         {step === 'payment' && (
           <div className="p-4 sm:p-6 space-y-5 text-xs overflow-y-auto flex-1 min-h-0">
-            <div className="p-4 bg-emerald-50 border border-emerald-200 rounded-xl space-y-2 text-slate-800">
-              <div className="flex items-center space-x-2 font-bold text-emerald-900 text-sm">
+            <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl space-y-2 text-zinc-800 dark:text-zinc-200">
+              <div className="flex items-center space-x-2 font-bold text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 text-sm">
                 <Banknote className="w-5 h-5 text-emerald-600" />
                 <span>Cash on Delivery (COD) / Campus Store Handoff</span>
               </div>
-              <p className="text-slate-600 leading-relaxed text-[11px]">
+              <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed text-[11px]">
                 No upfront payment required! Your college store owner packs the exact requested components and hands them over to you at your campus hostel or hardware lab.
               </p>
             </div>
 
             {/* Total Summary Box */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2">
-              <div className="font-bold text-slate-900 text-xs">Final Order Amount:</div>
-              <div className="flex justify-between text-slate-700">
+            <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-2">
+              <div className="font-bold text-zinc-900 dark:text-white text-xs">Final Order Amount:</div>
+              <div className="flex justify-between text-zinc-700 dark:text-zinc-300">
                 <span>Components + Layout Kit</span>
                 <span className="font-mono">₹{rawSubtotal + kitFee}</span>
               </div>
@@ -821,17 +821,17 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   <span className="font-mono">-₹{couponDiscount}</span>
                 </div>
               )}
-              <div className="flex justify-between font-extrabold text-sm text-slate-900 border-t border-slate-200 pt-2">
+              <div className="flex justify-between font-extrabold text-sm text-zinc-900 dark:text-white border-t border-zinc-200 dark:border-zinc-800 pt-2">
                 <span>Total Cash Due on Delivery:</span>
-                <span className="font-mono text-blue-600 text-base">₹{grandTotal}</span>
+                <span className="font-mono text-amber-600 dark:text-amber-400 text-base">₹{grandTotal}</span>
               </div>
             </div>
 
-            <div className="flex justify-between items-center pt-3 border-t border-slate-200">
+            <div className="flex justify-between items-center pt-3 border-t border-zinc-200 dark:border-zinc-800">
               <button
                 type="button"
                 onClick={() => setStep('contact')}
-                className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg"
+                className="px-4 py-2 bg-zinc-200 dark:bg-zinc-800 hover:bg-zinc-300 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold rounded-lg"
               >
                 Back to Address
               </button>
@@ -861,27 +861,27 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
         {step === 'confirmation' && (
           <div className="p-4 sm:p-6 space-y-5 overflow-y-auto flex-1 min-h-0 text-left">
             <div className="text-center space-y-2">
-              <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center border border-emerald-200 shadow-sm">
+              <div className="w-14 h-14 mx-auto rounded-full bg-emerald-100 dark:bg-emerald-500/15 text-emerald-700 flex items-center justify-center border border-emerald-200 dark:border-emerald-500/30 shadow-sm">
                 <CheckCircle2 className="w-8 h-8" />
               </div>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-900">
+              <h3 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white">
                 {isCancelled ? 'Order Cancelled Successfully' : 'COD Order Placed & Owner Notified!'}
               </h3>
-              <p className="text-xs text-slate-500">
-                Order ID: <span className="font-mono text-blue-600 font-bold">{orderId}</span> • <span className="font-bold text-emerald-700">Cash on Delivery</span>
+              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+                Order ID: <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">{orderId}</span> • <span className="font-bold text-emerald-700">Cash on Delivery</span>
               </p>
             </div>
 
             {/* Placed Order Items Breakdown */}
-            <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3 text-xs">
-              <div className="flex items-center justify-between border-b border-slate-200 pb-2">
-                <span className="font-bold text-xs text-slate-800 uppercase tracking-wider">
+            <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-3 text-xs">
+              <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
+                <span className="font-bold text-xs text-zinc-800 dark:text-zinc-200 uppercase tracking-wider">
                   📦 Ordered Components ({placedItems.length} {placedItems.length === 1 ? 'item' : 'items'})
                 </span>
-                <span className="text-[11px] text-slate-500 font-medium">Qty x Unit Price</span>
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">Qty x Unit Price</span>
               </div>
 
-              <div className="divide-y divide-slate-200/60 max-h-48 overflow-y-auto pr-1">
+              <div className="divide-y divide-zinc-200 dark:divide-zinc-800 max-h-48 overflow-y-auto pr-1">
                 {placedItems.length > 0 ? (
                   placedItems.map((item, index) => (
                     <div key={index} className="py-2.5 flex items-center justify-between gap-3">
@@ -889,36 +889,36 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                         <img
                           src={item.product.image}
                           alt={item.product.name}
-                          className="w-10 h-10 object-cover rounded-lg border border-slate-200 flex-shrink-0"
+                          className="w-10 h-10 object-cover rounded-lg border border-zinc-200 dark:border-zinc-800 flex-shrink-0"
                           referrerPolicy="no-referrer"
                         />
                         <div className="min-w-0">
-                          <p className="text-xs font-bold text-slate-800 truncate">{item.product.name}</p>
-                          <p className="text-[11px] text-slate-500">
+                          <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200 truncate">{item.product.name}</p>
+                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
                             {item.quantity} x ₹{item.product.price}
                           </p>
                         </div>
                       </div>
-                      <span className="text-xs font-bold text-slate-900 font-mono">
+                      <span className="text-xs font-bold text-zinc-900 dark:text-white font-mono">
                         ₹{item.product.price * item.quantity}
                       </span>
                     </div>
                   ))
                 ) : (
-                  <p className="text-xs text-slate-500 italic py-2">Components logged with store owner.</p>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 italic py-2">Components logged with store owner.</p>
                 )}
               </div>
 
               {/* Amount Summary (uses immutable snapshot saved at placement!) */}
-              <div className="border-t border-slate-200 pt-2.5 space-y-1 text-xs">
+              <div className="border-t border-zinc-200 dark:border-zinc-800 pt-2.5 space-y-1 text-xs">
                 {placedOrderSnapshot && (
                   <>
-                    <div className="flex justify-between text-slate-600">
+                    <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                       <span>Subtotal</span>
                       <span className="font-mono">₹{placedOrderSnapshot.subtotal}</span>
                     </div>
                     {placedOrderSnapshot.kitFee > 0 && (
-                      <div className="flex justify-between text-slate-600">
+                      <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                         <span>Lab Guide & Printed Kit</span>
                         <span className="font-mono">₹{placedOrderSnapshot.kitFee}</span>
                       </div>
@@ -931,7 +931,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                     )}
                   </>
                 )}
-                <div className="flex justify-between font-bold text-sm text-slate-900 pt-1">
+                <div className="flex justify-between font-bold text-sm text-zinc-900 dark:text-white pt-1">
                   <span>Total Amount Due:</span>
                   <span className="font-mono text-emerald-700">
                     ₹{placedOrderSnapshot?.grandTotal ?? placedItems.reduce((acc, i) => acc + i.product.price * i.quantity, 0)}
@@ -941,13 +941,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
             </div>
 
             {/* Handoff Details */}
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-slate-700 space-y-1.5">
-              <div className="flex items-center space-x-2 text-emerald-800 font-bold">
+            <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 text-xs text-zinc-700 dark:text-zinc-300 space-y-1.5">
+              <div className="flex items-center space-x-2 text-emerald-800 dark:text-emerald-300 font-bold">
                 <Banknote className="w-4 h-4 text-emerald-600" />
                 <span>Cash on Delivery & Handoff Info</span>
               </div>
-              <p className="text-slate-600 leading-relaxed text-[11px]">
-                Your college store owner has received your contact details (<span className="font-bold text-slate-900">{buyerPhone}</span>) and campus address (<span className="font-bold text-slate-900">{hostelAddress}</span>).
+              <p className="text-zinc-600 dark:text-zinc-400 leading-relaxed text-[11px]">
+                Your college store owner has received your contact details (<span className="font-bold text-zinc-900 dark:text-white">{buyerPhone}</span>) and campus address (<span className="font-bold text-zinc-900 dark:text-white">{hostelAddress}</span>).
               </p>
             </div>
 
@@ -970,9 +970,9 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               {onOpenSupport && (
                 <button
                   onClick={() => onOpenSupport(orderId)}
-                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center space-x-1.5 border border-slate-300 transition-all cursor-pointer"
+                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold text-xs flex items-center justify-center space-x-1.5 border border-zinc-200 dark:border-zinc-800 transition-all cursor-pointer"
                 >
-                  <HelpCircle className="w-4 h-4 text-blue-600" />
+                  <HelpCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>Contact Support</span>
                 </button>
               )}
@@ -985,7 +985,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                       setIsCancelled(true);
                     }
                   }}
-                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs flex items-center justify-center space-x-1.5 border border-rose-200 transition-all cursor-pointer"
+                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:bg-rose-500/15 text-rose-700 font-bold text-xs flex items-center justify-center space-x-1.5 border border-rose-200 dark:border-rose-500/30 transition-all cursor-pointer"
                 >
                   <Ban className="w-4 h-4 text-rose-600" />
                   <span>Cancel Order</span>
@@ -995,7 +995,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
 
             <button
               onClick={handleCloseModal}
-              className="w-full py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition-all"
+              className="w-full py-3 rounded-xl bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold text-xs shadow-sm transition-all"
             >
               Back to Inception Hardware Workspace
             </button>

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { validateAndProcessFileUpload } from '../lib/fileUpload';
-import { subscribeToStoreConfigDoc, saveStoreConfigDoc } from '../lib/firebase';
+import { subscribeToStoreConfigDoc, saveStoreConfigDoc, uploadDatasheetToStorage } from '../lib/firebase';
 import { ImageChangeModal } from './ImageChangeModal';
 import { AdminProjectEditorModal } from './AdminProjectEditorModal';
 import {
@@ -57,7 +57,8 @@ import {
   Send,
   HelpCircle,
   ShieldAlert,
-  Sparkles
+  Sparkles,
+  Upload
 } from 'lucide-react';
 
 interface AdminInventoryModalProps {
@@ -418,11 +419,17 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editPrice, setEditPrice] = useState<number>(0);
   const [editName, setEditName] = useState<string>('');
+  const [editDesc, setEditDesc] = useState<string>('');
   const [editImage, setEditImage] = useState<string>('');
   const [editCategory, setEditCategory] = useState<string>('Sensors');
   const [editSubcategory, setEditSubcategory] = useState<string>('');
   const [editStock, setEditStock] = useState<boolean>(true);
   const [editStockQty, setEditStockQty] = useState<number>(10);
+  const [editDatasheetUrl, setEditDatasheetUrl] = useState<string>('');
+  const [editHighlightsText, setEditHighlightsText] = useState<string>('');
+  const [editSpecsList, setEditSpecsList] = useState<{ key: string; value: string }[]>([]);
+  const [editPinoutText, setEditPinoutText] = useState<string>('');
+  const [uploadingEditDatasheet, setUploadingEditDatasheet] = useState<boolean>(false);
 
   // Add Product Form Toggle & State
   const [showAddForm, setShowAddForm] = useState<boolean>(false);
@@ -433,6 +440,11 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const [newStockQty, setNewStockQty] = useState<number>(20);
   const [newDesc, setNewDesc] = useState<string>('');
   const [newImage, setNewImage] = useState<string>('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80');
+  const [newDatasheetUrl, setNewDatasheetUrl] = useState<string>('');
+  const [newHighlightsText, setNewHighlightsText] = useState<string>('');
+  const [newSpecsList, setNewSpecsList] = useState<{ key: string; value: string }[]>([{ key: '', value: '' }]);
+  const [newPinoutText, setNewPinoutText] = useState<string>('');
+  const [uploadingNewDatasheet, setUploadingNewDatasheet] = useState<boolean>(false);
 
   // Search & Filters (orders search kept independent so product searches never hide orders)
   const [searchFilter, setSearchFilter] = useState<string>('');
@@ -543,29 +555,61 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   // Return Requests list
   const returnOrdersList = orders.filter((o) => o.returnRequest);
 
+  // Helpers to convert spec rows <-> Record<string, string>
+  const specRowsToRecord = (rows: { key: string; value: string }[]): Record<string, string> => {
+    const out: Record<string, string> = {};
+    rows.forEach(({ key, value }) => {
+      const k = key.trim();
+      const v = value.trim();
+      if (k && v) out[k] = v;
+    });
+    return out;
+  };
+
   // Handlers for Product Edit & Stock Adjustments
   const handleStartEdit = (product: Product) => {
     setEditingId(product.id);
     setEditPrice(product.price);
     setEditName(product.name);
+    setEditDesc(product.description || '');
     setEditImage(product.image);
     setEditCategory(product.category);
     setEditSubcategory(product.subcategory || '');
     setEditStock(product.inStock);
     setEditStockQty(product.stockQuantity ?? 15);
+    setEditDatasheetUrl(product.datasheetUrl || '');
+    setEditHighlightsText((product.highlights || []).join('\n'));
+    const existingSpecs = Object.entries(product.specs || {}).map(([key, value]) => ({ key, value }));
+    setEditSpecsList(existingSpecs.length > 0 ? existingSpecs : [{ key: '', value: '' }]);
+    setEditPinoutText((product.pinout || []).join(', '));
   };
 
   const handleSaveEdit = (product: Product) => {
     const updatedStockQty = editStockQty >= 0 ? editStockQty : 0;
+    const cleanedSpecs = specRowsToRecord(editSpecsList);
+    const cleanedHighlights = editHighlightsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const cleanedPinout = editPinoutText
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+
     onUpdateProduct({
       ...product,
       name: editName.trim() || product.name,
+      description: editDesc.trim() || product.description,
       price: editPrice >= 0 ? editPrice : product.price,
       image: editImage.trim() || product.image,
       category: editCategory,
-      subcategory: editSubcategory,
+      subcategory: editSubcategory.trim() || undefined,
       inStock: updatedStockQty > 0 ? editStock : false,
       stockQuantity: updatedStockQty,
+      specs: cleanedSpecs,
+      datasheetUrl: editDatasheetUrl.trim(),
+      highlights: cleanedHighlights,
+      pinout: cleanedPinout,
     });
     setEditingId(null);
   };
@@ -584,6 +628,16 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     e.preventDefault();
     if (!newName.trim()) return;
 
+    const cleanedSpecs = specRowsToRecord(newSpecsList);
+    const cleanedHighlights = newHighlightsText
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const cleanedPinout = newPinoutText
+      .split(',')
+      .map((p) => p.trim())
+      .filter(Boolean);
+
     const newProd: Product = {
       id: 'prod-custom-' + Date.now(),
       name: newName.trim(),
@@ -591,28 +645,33 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
       subcategory: newSubcategory.trim() || undefined,
       price: Number(newPrice) || 100,
       image: newImage.trim() || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80',
-      description: newDesc.trim() || 'Custom component added by store administrator.',
+      description: newDesc.trim() || 'Electronics hardware component.',
       inStock: newStockQty > 0,
       stockQuantity: Number(newStockQty) || 10,
       isPopular: false,
-      specs: {
-        'Store Item': 'College Store Inventory',
-        'Added Date': new Date().toLocaleDateString(),
-      },
+      specs: cleanedSpecs,
+      ...(newDatasheetUrl.trim() ? { datasheetUrl: newDatasheetUrl.trim() } : {}),
+      ...(cleanedHighlights.length > 0 ? { highlights: cleanedHighlights } : {}),
+      ...(cleanedPinout.length > 0 ? { pinout: cleanedPinout } : {}),
       detailGuide: {
-        whyDoINeedThis: 'Required for college engineering experiments.',
-        howDoesItWork: 'Operates as specified in college lab manual datasheets.',
-        whatIfIDontUseIt: 'You can use an alternative equivalent component from the catalog.',
-        realLifeApplications: ['College laboratory experiments', 'Capstone project prototyping'],
-        alternativeComponents: ['Generic equivalent module'],
+        whyDoINeedThis: newDesc.trim() || 'Used in electronics and embedded hardware builds.',
+        howDoesItWork: 'Operates according to the manufacturer datasheet parameters.',
+        whatIfIDontUseIt: 'An equivalent component with matching voltage and pinout may be used.',
+        realLifeApplications: ['Prototyping', 'Embedded systems'],
+        alternativeComponents: [],
       },
     };
 
     onAddProduct(newProd);
     setNewName('');
+    setNewSubcategory('');
     setNewDesc('');
     setNewPrice(150);
     setNewStockQty(20);
+    setNewDatasheetUrl('');
+    setNewHighlightsText('');
+    setNewSpecsList([{ key: '', value: '' }]);
+    setNewPinoutText('');
     setShowAddForm(false);
   };
 
@@ -1453,8 +1512,122 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                       rows={2}
                       value={newDesc}
                       onChange={(e) => setNewDesc(e.target.value)}
-                      placeholder="Enter component details, datasheet summary, or lab requirements..."
+                      placeholder="Enter component details, datasheet summary, or requirements..."
                       className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
+                    />
+                  </div>
+
+                  {/* Datasheet PDF URL / Upload */}
+                  <div className="text-xs space-y-1.5">
+                    <label className="block text-zinc-500 dark:text-zinc-400 font-bold">Datasheet PDF (URL or Upload)</label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="url"
+                        value={newDatasheetUrl}
+                        onChange={(e) => setNewDatasheetUrl(e.target.value)}
+                        placeholder="Paste PDF link (https://...) or upload a PDF file"
+                        className="flex-1 px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
+                      />
+                      <label className="px-3 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-xl border border-amber-500/30 cursor-pointer flex items-center justify-center gap-1.5 shrink-0">
+                        <Upload className="w-3.5 h-3.5" />
+                        <span>{uploadingNewDatasheet ? 'Uploading…' : 'Upload PDF'}</span>
+                        <input
+                          type="file"
+                          accept="application/pdf,.pdf"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            setUploadingNewDatasheet(true);
+                            const res = await uploadDatasheetToStorage(file, newName || 'product');
+                            setUploadingNewDatasheet(false);
+                            if (res.ok && res.url) {
+                              setNewDatasheetUrl(res.url);
+                            } else {
+                              alert(res.error || 'Could not upload PDF. You can paste a direct PDF link instead.');
+                            }
+                          }}
+                        />
+                      </label>
+                    </div>
+                  </div>
+
+                  {/* Key Technical Highlights */}
+                  <div className="text-xs space-y-1">
+                    <label className="block text-zinc-500 dark:text-zinc-400 font-bold">
+                      Key Technical Highlights <span className="font-normal">(one bullet per line)</span>
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={newHighlightsText}
+                      onChange={(e) => setNewHighlightsText(e.target.value)}
+                      placeholder={'Dual-core 240MHz processor\nBuilt-in Wi-Fi & BLE 4.2\n3.3V logic operating voltage'}
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500 font-mono"
+                    />
+                  </div>
+
+                  {/* Dynamic Technical Specifications (Key -> Value) */}
+                  <div className="text-xs space-y-2 p-3 rounded-xl bg-white dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800">
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-zinc-700 dark:text-zinc-300">Technical Specifications</label>
+                      <button
+                        type="button"
+                        onClick={() => setNewSpecsList([...newSpecsList, { key: '', value: '' }])}
+                        className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
+                      >
+                        <Plus className="w-3 h-3" />
+                        <span>Add Spec</span>
+                      </button>
+                    </div>
+                    <div className="space-y-2">
+                      {newSpecsList.map((row, idx) => (
+                        <div key={idx} className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Spec name (e.g. Operating Voltage)"
+                            value={row.key}
+                            onChange={(e) => {
+                              const next = [...newSpecsList];
+                              next[idx] = { ...next[idx], key: e.target.value };
+                              setNewSpecsList(next);
+                            }}
+                            className="flex-1 px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                          />
+                          <input
+                            type="text"
+                            placeholder="Value (e.g. 3.3V)"
+                            value={row.value}
+                            onChange={(e) => {
+                              const next = [...newSpecsList];
+                              next[idx] = { ...next[idx], value: e.target.value };
+                              setNewSpecsList(next);
+                            }}
+                            className="flex-1 px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-mono"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setNewSpecsList(newSpecsList.filter((_, i) => i !== idx))}
+                            className="p-1.5 text-zinc-400 hover:text-rose-500 cursor-pointer"
+                            aria-label="Remove spec"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Pinout List */}
+                  <div className="text-xs space-y-1">
+                    <label className="block text-zinc-500 dark:text-zinc-400 font-bold">
+                      Pinout Pins <span className="font-normal">(comma-separated, optional)</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={newPinoutText}
+                      onChange={(e) => setNewPinoutText(e.target.value)}
+                      placeholder="3V3, GND, VIN (5V), GPIO34, GPIO35"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500 font-mono"
                     />
                   </div>
 
@@ -1484,18 +1657,44 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   return (
                     <div
                       key={p.id}
-                      className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all hover:border-zinc-300 dark:hover:border-zinc-700"
+                      className={`bg-zinc-50 dark:bg-[#121620] border rounded-2xl p-4 flex flex-col justify-between space-y-3 transition-all ${
+                        isEditing
+                          ? 'md:col-span-2 border-amber-500/50 shadow-md'
+                          : 'border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
+                      }`}
                     >
                       {isEditing ? (
                         /* Edit Mode Form */
                         <div className="space-y-3 text-xs">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                              <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Product Name</label>
+                              <input
+                                type="text"
+                                value={editName}
+                                onChange={(e) => setEditName(e.target.value)}
+                                className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-bold"
+                              />
+                            </div>
+                            <div>
+                              <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Subcategory</label>
+                              <input
+                                type="text"
+                                value={editSubcategory}
+                                onChange={(e) => setEditSubcategory(e.target.value)}
+                                placeholder="Optional"
+                                className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                              />
+                            </div>
+                          </div>
+
                           <div>
-                            <label className="block text-zinc-500 dark:text-zinc-400 font-bold">Product Name</label>
-                            <input
-                              type="text"
-                              value={editName}
-                              onChange={(e) => setEditName(e.target.value)}
-                              className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-bold"
+                            <label className="block text-zinc-500 dark:text-zinc-400 font-bold mb-1">Description</label>
+                            <textarea
+                              rows={2}
+                              value={editDesc}
+                              onChange={(e) => setEditDesc(e.target.value)}
+                              className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
                             />
                           </div>
 
@@ -1578,6 +1777,120 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                                 />
                               </label>
                             </div>
+                          </div>
+
+                          {/* Datasheet PDF URL / Upload */}
+                          <div className="space-y-1.5">
+                            <label className="block text-zinc-500 dark:text-zinc-400 font-bold">Datasheet PDF (URL or Upload)</label>
+                            <div className="flex flex-col sm:flex-row gap-2">
+                              <input
+                                type="url"
+                                value={editDatasheetUrl}
+                                onChange={(e) => setEditDatasheetUrl(e.target.value)}
+                                placeholder="Paste PDF link (https://...) or upload a PDF file"
+                                className="flex-1 px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                              />
+                              <label className="px-3 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-lg border border-amber-500/40 cursor-pointer flex items-center justify-center gap-1.5 shrink-0">
+                                <Upload className="w-3.5 h-3.5" />
+                                <span>{uploadingEditDatasheet ? 'Uploading…' : 'Upload PDF'}</span>
+                                <input
+                                  type="file"
+                                  accept="application/pdf,.pdf"
+                                  className="hidden"
+                                  onChange={async (e) => {
+                                    const file = e.target.files?.[0];
+                                    if (!file) return;
+                                    setUploadingEditDatasheet(true);
+                                    const res = await uploadDatasheetToStorage(file, p.id);
+                                    setUploadingEditDatasheet(false);
+                                    if (res.ok && res.url) {
+                                      setEditDatasheetUrl(res.url);
+                                    } else {
+                                      alert(res.error || 'Could not upload PDF. You can paste a direct PDF link instead.');
+                                    }
+                                  }}
+                                />
+                              </label>
+                            </div>
+                          </div>
+
+                          {/* Key Technical Highlights */}
+                          <div className="space-y-1">
+                            <label className="block text-zinc-500 dark:text-zinc-400 font-bold">
+                              Key Technical Highlights <span className="font-normal">(one bullet per line)</span>
+                            </label>
+                            <textarea
+                              rows={3}
+                              value={editHighlightsText}
+                              onChange={(e) => setEditHighlightsText(e.target.value)}
+                              placeholder={'Leave blank to auto-use the first 6 specs below'}
+                              className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-mono"
+                            />
+                          </div>
+
+                          {/* Dynamic Technical Specifications */}
+                          <div className="space-y-2 p-3 rounded-xl bg-white dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800">
+                            <div className="flex items-center justify-between">
+                              <label className="font-bold text-zinc-700 dark:text-zinc-300">Technical Specifications</label>
+                              <button
+                                type="button"
+                                onClick={() => setEditSpecsList([...editSpecsList, { key: '', value: '' }])}
+                                className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
+                              >
+                                <Plus className="w-3 h-3" />
+                                <span>Add Spec</span>
+                              </button>
+                            </div>
+                            <div className="space-y-2">
+                              {editSpecsList.map((row, idx) => (
+                                <div key={idx} className="flex items-center gap-2">
+                                  <input
+                                    type="text"
+                                    placeholder="Spec name"
+                                    value={row.key}
+                                    onChange={(e) => {
+                                      const next = [...editSpecsList];
+                                      next[idx] = { ...next[idx], key: e.target.value };
+                                      setEditSpecsList(next);
+                                    }}
+                                    className="flex-1 px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                                  />
+                                  <input
+                                    type="text"
+                                    placeholder="Value"
+                                    value={row.value}
+                                    onChange={(e) => {
+                                      const next = [...editSpecsList];
+                                      next[idx] = { ...next[idx], value: e.target.value };
+                                      setEditSpecsList(next);
+                                    }}
+                                    className="flex-1 px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-mono"
+                                  />
+                                  <button
+                                    type="button"
+                                    onClick={() => setEditSpecsList(editSpecsList.filter((_, i) => i !== idx))}
+                                    className="p-1.5 text-zinc-400 hover:text-rose-500 cursor-pointer"
+                                    aria-label="Remove spec"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Pinout List */}
+                          <div className="space-y-1">
+                            <label className="block text-zinc-500 dark:text-zinc-400 font-bold">
+                              Pinout Pins <span className="font-normal">(comma-separated)</span>
+                            </label>
+                            <input
+                              type="text"
+                              value={editPinoutText}
+                              onChange={(e) => setEditPinoutText(e.target.value)}
+                              placeholder="3V3, GND, VIN (5V), GPIO34"
+                              className="w-full px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white font-mono"
+                            />
                           </div>
 
                           <div className="flex items-center justify-end space-x-2 pt-2">
