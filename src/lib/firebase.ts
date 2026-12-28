@@ -97,12 +97,28 @@ export async function uploadDatasheetToStorage(
     const safeId = (itemId || 'product').replace(/[^a-zA-Z0-9_-]/g, '_');
     const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
     const storagePath = `datasheets/${safeId}-${Date.now()}-${safeName}`;
-    const downloadUrl = await uploadFileToFirebaseStorage(storagePath, file);
-    if (!downloadUrl) {
-      return { ok: false, error: 'Upload failed. Check Firebase Storage permissions.' };
-    }
+    const storageRef = ref(storage, storagePath);
+    const snapshot = await uploadBytes(storageRef, file, {
+      contentType: file.type || 'application/pdf',
+    });
+    const downloadUrl = await getDownloadURL(snapshot.ref);
     return { ok: true, url: downloadUrl };
   } catch (err: any) {
+    const code = err?.code || '';
+    if (code === 'storage/unknown' || code === 'storage/bucket-not-found' || code === 'storage/object-not-found') {
+      return {
+        ok: false,
+        error:
+          'Firebase Storage is not enabled on this project yet (bucket returned 404). Click "Get started" under Firebase Console → Storage, or paste a direct PDF link instead.',
+      };
+    }
+    if (code === 'storage/unauthorized') {
+      return {
+        ok: false,
+        error:
+          'Permission denied by Firebase Storage rules. Make sure your admin email is allowlisted in storage.rules and deployed.',
+      };
+    }
     return { ok: false, error: err?.message || 'Datasheet upload failed.' };
   }
 }
