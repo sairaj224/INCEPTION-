@@ -936,9 +936,24 @@ export default function App() {
   };
 
   // Product Management Handlers for Store Owner / Admin (persisted individually to Firestore)
+  const uploadProductImagesIfNeeded = async (prod: Product): Promise<Product> => {
+    const uploadedMain = await uploadImageDataUrlToStorageIfNeeded(prod.image, 'products', prod.id);
+    const uploadedExtras = Array.isArray(prod.images)
+      ? await Promise.all(
+          prod.images.map((url, idx) =>
+            uploadImageDataUrlToStorageIfNeeded(url, 'products', `${prod.id}-img${idx + 2}`)
+          )
+        )
+      : undefined;
+    return {
+      ...prod,
+      image: uploadedMain,
+      ...(uploadedExtras ? { images: uploadedExtras } : {}),
+    };
+  };
+
   const handleUpdateProduct = async (updated: Product) => {
-    const uploadedImage = await uploadImageDataUrlToStorageIfNeeded(updated.image, 'products', updated.id);
-    const finalProd = uploadedImage !== updated.image ? { ...updated, image: uploadedImage } : updated;
+    const finalProd = await uploadProductImagesIfNeeded(updated);
     const next = products.map((p) => (p.id === finalProd.id ? finalProd : p));
     persistProductsLocal(next);
     saveProductToFirestore(finalProd);
@@ -952,8 +967,7 @@ export default function App() {
   };
 
   const handleAddProduct = async (newProd: Product) => {
-    const uploadedImage = await uploadImageDataUrlToStorageIfNeeded(newProd.image, 'products', newProd.id);
-    const finalProd = uploadedImage !== newProd.image ? { ...newProd, image: uploadedImage } : newProd;
+    const finalProd = await uploadProductImagesIfNeeded(newProd);
     const next = [finalProd, ...products];
     persistProductsLocal(next);
     saveProductToFirestore(finalProd);

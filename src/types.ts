@@ -35,6 +35,7 @@ export interface Product {
   subcategory?: string;
   price: number; // in INR ₹
   image: string;
+  images?: string[];
   description: string;
   inStock: boolean;
   stockQuantity?: number;
@@ -42,6 +43,7 @@ export interface Product {
   highlights?: string[];
   pinout?: string[];
   datasheetUrl?: string;
+  hideDatasheet?: boolean;
   detailGuide: ComponentDetail;
   videoTutorial?: ProductVideoLesson;
   isPopular?: boolean;

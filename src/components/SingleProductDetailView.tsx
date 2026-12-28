@@ -57,8 +57,15 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
   const [quantity, setQuantity] = useState<number>(1);
   const [activeTab, setActiveTab] = useState<'specs' | 'guide' | 'reviews' | 'projects'>('specs');
   const [isAdded, setIsAdded] = useState<boolean>(false);
-  const [selectedImage, setSelectedImage] = useState<string>(product.image);
+  const galleryImages = Array.from(
+    new Set([product.image, ...(product.images || [])].filter((u) => Boolean(u && u.trim())))
+  );
+  const [selectedImage, setSelectedImage] = useState<string>(galleryImages[0] || product.image);
   const [isLightboxOpen, setIsLightboxOpen] = useState<boolean>(false);
+
+  React.useEffect(() => {
+    setSelectedImage(product.image);
+  }, [product.id, product.image]);
 
   // Review Form State (no fake/demo reviews)
   const [reviewsList, setReviewsList] = useState<ProductReview[]>(product.reviews || []);
@@ -194,21 +201,23 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
           </div>
 
           {/* Alternate Views / Thumbnails */}
-          <div className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar">
-            {[product.image].map((imgUrl, idx) => (
-              <button
-                key={idx}
-                onClick={() => setSelectedImage(imgUrl)}
-                className={`w-16 h-16 rounded-lg overflow-hidden bg-zinc-50 dark:bg-[#090b10] border-2 transition-all p-1 flex-shrink-0 cursor-pointer ${
-                  selectedImage === imgUrl
-                    ? 'border-amber-500 shadow-sm'
-                    : 'border-zinc-200 dark:border-zinc-800 opacity-70 hover:opacity-100'
-                }`}
-              >
-                <img src={imgUrl} alt={`View ${idx + 1}`} className="w-full h-full object-contain" />
-              </button>
-            ))}
-          </div>
+          {galleryImages.length > 1 && (
+            <div className="flex items-center gap-3 overflow-x-auto pb-1 no-scrollbar">
+              {galleryImages.map((imgUrl, idx) => (
+                <button
+                  key={`${imgUrl}-${idx}`}
+                  onClick={() => setSelectedImage(imgUrl)}
+                  className={`w-16 h-16 rounded-lg overflow-hidden bg-zinc-50 dark:bg-[#090b10] border-2 transition-all p-1 flex-shrink-0 cursor-pointer ${
+                    selectedImage === imgUrl
+                      ? 'border-amber-500 shadow-sm'
+                      : 'border-zinc-200 dark:border-zinc-800 opacity-70 hover:opacity-100'
+                  }`}
+                >
+                  <img src={imgUrl} alt={`View ${idx + 1}`} className="w-full h-full object-contain" />
+                </button>
+              ))}
+            </div>
+          )}
 
           {/* Fast Delivery Info Box */}
           <div className="p-4 rounded-xl bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-1.5 text-xs">
@@ -443,34 +452,36 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
         {/* Tab 1: Technical Specifications */}
         {activeTab === 'specs' && (
           <div className="space-y-5">
-            <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-50 dark:bg-[#090b10] p-4 rounded-xl border border-zinc-200 dark:border-zinc-800">
-              <div>
-                <h3 className="font-bold text-sm text-zinc-900 dark:text-white flex items-center space-x-2">
-                  <FileText className="w-4 h-4 text-amber-500" />
-                  <span>Datasheet & Technical Parameters</span>
-                </h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
-                  Verified hardware operating parameters, pin configurations, and electrical specifications.
-                </p>
-              </div>
+            {!product.hideDatasheet && (
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-zinc-50 dark:bg-[#090b10] p-4 rounded-xl border border-zinc-200 dark:border-zinc-800">
+                <div>
+                  <h3 className="font-bold text-sm text-zinc-900 dark:text-white flex items-center space-x-2">
+                    <FileText className="w-4 h-4 text-amber-500" />
+                    <span>Datasheet & Technical Parameters</span>
+                  </h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    Verified hardware operating parameters, pin configurations, and electrical specifications.
+                  </p>
+                </div>
 
-              {product.datasheetUrl ? (
-                <a
-                  href={product.datasheetUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-semibold text-xs flex items-center space-x-1.5 transition-all cursor-pointer"
-                >
-                  <Download className="w-4 h-4" />
-                  <span>Download Datasheet PDF</span>
-                </a>
-              ) : (
-                <span className="px-3.5 py-2 rounded-lg bg-zinc-200/60 dark:bg-zinc-800/70 text-zinc-500 dark:text-zinc-400 font-medium text-xs border border-zinc-300/70 dark:border-zinc-700 flex items-center space-x-1.5">
-                  <Download className="w-4 h-4 opacity-60" />
-                  <span>No Datasheet Uploaded</span>
-                </span>
-              )}
-            </div>
+                {product.datasheetUrl ? (
+                  <a
+                    href={product.datasheetUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-semibold text-xs flex items-center space-x-1.5 transition-all cursor-pointer"
+                  >
+                    <Download className="w-4 h-4" />
+                    <span>Download Datasheet PDF</span>
+                  </a>
+                ) : (
+                  <span className="px-3.5 py-2 rounded-lg bg-zinc-200/60 dark:bg-zinc-800/70 text-zinc-500 dark:text-zinc-400 font-medium text-xs border border-zinc-300/70 dark:border-zinc-700 flex items-center space-x-1.5">
+                    <Download className="w-4 h-4 opacity-60" />
+                    <span>No Datasheet Uploaded</span>
+                  </span>
+                )}
+              </div>
+            )}
 
             <div className="overflow-x-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10]">
               <table className="w-full text-left text-xs text-zinc-700 dark:text-zinc-300">

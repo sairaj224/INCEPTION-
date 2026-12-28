@@ -421,11 +421,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const [editName, setEditName] = useState<string>('');
   const [editDesc, setEditDesc] = useState<string>('');
   const [editImage, setEditImage] = useState<string>('');
+  const [editExtraImages, setEditExtraImages] = useState<string[]>([]);
   const [editCategory, setEditCategory] = useState<string>('Sensors');
   const [editSubcategory, setEditSubcategory] = useState<string>('');
   const [editStock, setEditStock] = useState<boolean>(true);
   const [editStockQty, setEditStockQty] = useState<number>(10);
   const [editDatasheetUrl, setEditDatasheetUrl] = useState<string>('');
+  const [editHideDatasheet, setEditHideDatasheet] = useState<boolean>(false);
   const [editHighlightsText, setEditHighlightsText] = useState<string>('');
   const [editSpecsList, setEditSpecsList] = useState<{ key: string; value: string }[]>([]);
   const [editPinoutText, setEditPinoutText] = useState<string>('');
@@ -440,7 +442,9 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const [newStockQty, setNewStockQty] = useState<number>(20);
   const [newDesc, setNewDesc] = useState<string>('');
   const [newImage, setNewImage] = useState<string>('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80');
+  const [newExtraImages, setNewExtraImages] = useState<string[]>([]);
   const [newDatasheetUrl, setNewDatasheetUrl] = useState<string>('');
+  const [newHideDatasheet, setNewHideDatasheet] = useState<boolean>(false);
   const [newHighlightsText, setNewHighlightsText] = useState<string>('');
   const [newSpecsList, setNewSpecsList] = useState<{ key: string; value: string }[]>([{ key: '', value: '' }]);
   const [newPinoutText, setNewPinoutText] = useState<string>('');
@@ -573,11 +577,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     setEditName(product.name);
     setEditDesc(product.description || '');
     setEditImage(product.image);
+    setEditExtraImages((product.images || []).filter((u) => u && u !== product.image).slice(0, 2));
     setEditCategory(product.category);
     setEditSubcategory(product.subcategory || '');
     setEditStock(product.inStock);
     setEditStockQty(product.stockQuantity ?? 15);
     setEditDatasheetUrl(product.datasheetUrl || '');
+    setEditHideDatasheet(Boolean(product.hideDatasheet));
     setEditHighlightsText((product.highlights || []).join('\n'));
     const existingSpecs = Object.entries(product.specs || {}).map(([key, value]) => ({ key, value }));
     setEditSpecsList(existingSpecs.length > 0 ? existingSpecs : [{ key: '', value: '' }]);
@@ -595,19 +601,23 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
       .split(',')
       .map((p) => p.trim())
       .filter(Boolean);
+    const primaryImage = editImage.trim() || product.image;
+    const cleanedExtraImages = editExtraImages.map((u) => u.trim()).filter((u) => u && u !== primaryImage).slice(0, 2);
 
     onUpdateProduct({
       ...product,
       name: editName.trim() || product.name,
       description: editDesc.trim() || product.description,
       price: editPrice >= 0 ? editPrice : product.price,
-      image: editImage.trim() || product.image,
+      image: primaryImage,
+      images: cleanedExtraImages,
       category: editCategory,
       subcategory: editSubcategory.trim() || undefined,
       inStock: updatedStockQty > 0 ? editStock : false,
       stockQuantity: updatedStockQty,
       specs: cleanedSpecs,
-      datasheetUrl: editDatasheetUrl.trim(),
+      datasheetUrl: editHideDatasheet ? '' : editDatasheetUrl.trim(),
+      hideDatasheet: editHideDatasheet,
       highlights: cleanedHighlights,
       pinout: cleanedPinout,
     });
@@ -638,19 +648,24 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
       .map((p) => p.trim())
       .filter(Boolean);
 
+    const primaryNewImage = newImage.trim() || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80';
+    const cleanedNewExtras = newExtraImages.map((u) => u.trim()).filter((u) => u && u !== primaryNewImage).slice(0, 2);
+
     const newProd: Product = {
       id: 'prod-custom-' + Date.now(),
       name: newName.trim(),
       category: newCategory,
       subcategory: newSubcategory.trim() || undefined,
       price: Number(newPrice) || 100,
-      image: newImage.trim() || 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80',
+      image: primaryNewImage,
+      ...(cleanedNewExtras.length > 0 ? { images: cleanedNewExtras } : {}),
       description: newDesc.trim() || 'Electronics hardware component.',
       inStock: newStockQty > 0,
       stockQuantity: Number(newStockQty) || 10,
       isPopular: false,
       specs: cleanedSpecs,
-      ...(newDatasheetUrl.trim() ? { datasheetUrl: newDatasheetUrl.trim() } : {}),
+      ...(newDatasheetUrl.trim() && !newHideDatasheet ? { datasheetUrl: newDatasheetUrl.trim() } : {}),
+      ...(newHideDatasheet ? { hideDatasheet: true } : {}),
       ...(cleanedHighlights.length > 0 ? { highlights: cleanedHighlights } : {}),
       ...(cleanedPinout.length > 0 ? { pinout: cleanedPinout } : {}),
       detailGuide: {
@@ -668,7 +683,9 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     setNewDesc('');
     setNewPrice(150);
     setNewStockQty(20);
+    setNewExtraImages([]);
     setNewDatasheetUrl('');
+    setNewHideDatasheet(false);
     setNewHighlightsText('');
     setNewSpecsList([{ key: '', value: '' }]);
     setNewPinoutText('');
@@ -1517,39 +1534,140 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     />
                   </div>
 
-                  {/* Datasheet PDF URL / Upload */}
-                  <div className="text-xs space-y-1.5">
-                    <label className="block text-zinc-500 dark:text-zinc-400 font-bold">Datasheet PDF (URL or Upload)</label>
-                    <div className="flex flex-col sm:flex-row gap-2">
-                      <input
-                        type="url"
-                        value={newDatasheetUrl}
-                        onChange={(e) => setNewDatasheetUrl(e.target.value)}
-                        placeholder="Paste PDF link (https://...) or upload a PDF file"
-                        className="flex-1 px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
-                      />
-                      <label className="px-3 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-xl border border-amber-500/30 cursor-pointer flex items-center justify-center gap-1.5 shrink-0">
-                        <Upload className="w-3.5 h-3.5" />
-                        <span>{uploadingNewDatasheet ? 'Uploading…' : 'Upload PDF'}</span>
-                        <input
-                          type="file"
-                          accept="application/pdf,.pdf"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            setUploadingNewDatasheet(true);
-                            const res = await uploadDatasheetToStorage(file, newName || 'product');
-                            setUploadingNewDatasheet(false);
-                            if (res.ok && res.url) {
-                              setNewDatasheetUrl(res.url);
-                            } else {
-                              alert(res.error || 'Could not upload PDF. You can paste a direct PDF link instead.');
-                            }
-                          }}
-                        />
+                  {/* Additional Gallery Photos (2nd & 3rd Image) */}
+                  <div className="text-xs space-y-2 p-3 rounded-xl bg-white dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800">
+                    <div className="flex items-center justify-between">
+                      <label className="font-bold text-zinc-700 dark:text-zinc-300">
+                        Additional Product Photos <span className="font-normal text-zinc-500">({1 + newExtraImages.length}/3 total)</span>
                       </label>
+                      {newExtraImages.length < 2 && (
+                        <button
+                          type="button"
+                          onClick={() => setNewExtraImages([...newExtraImages, ''])}
+                          className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
+                        >
+                          <Plus className="w-3 h-3" />
+                          <span>Add Photo</span>
+                        </button>
+                      )}
                     </div>
+                    {newExtraImages.length > 0 && (
+                      <div className="space-y-2">
+                        {newExtraImages.map((imgUrl, idx) => (
+                          <div key={idx} className="flex items-center gap-2">
+                            {imgUrl ? (
+                              <img src={imgUrl} alt={`Extra ${idx + 2}`} className="w-8 h-8 object-cover rounded-lg border border-zinc-200 dark:border-zinc-800 shrink-0" />
+                            ) : (
+                              <div className="w-8 h-8 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 flex items-center justify-center text-zinc-400 shrink-0">
+                                <Image className="w-3.5 h-3.5" />
+                              </div>
+                            )}
+                            <input
+                              type="text"
+                              value={imgUrl}
+                              onChange={(e) => {
+                                const next = [...newExtraImages];
+                                next[idx] = e.target.value;
+                                setNewExtraImages(next);
+                              }}
+                              placeholder={`Photo ${idx + 2} URL or upload`}
+                              className="flex-1 px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                            />
+                            <label className="px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-lg border border-amber-500/30 cursor-pointer flex items-center gap-1 shrink-0">
+                              <Image className="w-3 h-3" />
+                              <span>Upload</span>
+                              <input
+                                type="file"
+                                accept="image/*"
+                                className="hidden"
+                                onChange={async (e) => {
+                                  const file = e.target.files?.[0];
+                                  if (!file) return;
+                                  const res = await validateAndProcessFileUpload(file);
+                                  if (res.success && res.dataUrl) {
+                                    const next = [...newExtraImages];
+                                    next[idx] = res.dataUrl;
+                                    setNewExtraImages(next);
+                                  }
+                                }}
+                              />
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => setNewExtraImages(newExtraImages.filter((_, i) => i !== idx))}
+                              className="p-1.5 text-zinc-400 hover:text-rose-500 cursor-pointer"
+                              aria-label="Remove photo"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Datasheet PDF URL / Upload / Delete */}
+                  <div className="text-xs space-y-2 p-3 rounded-xl bg-white dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <label className="font-bold text-zinc-700 dark:text-zinc-300">Datasheet PDF (URL or Upload)</label>
+                      <div className="flex items-center gap-2">
+                        <label className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={newHideDatasheet}
+                            onChange={(e) => setNewHideDatasheet(e.target.checked)}
+                            className="rounded accent-amber-500"
+                          />
+                          <span>No datasheet needed</span>
+                        </label>
+                        {(newDatasheetUrl || !newHideDatasheet) && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewDatasheetUrl('');
+                              setNewHideDatasheet(true);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/30 font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>Delete Datasheet</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    {!newHideDatasheet && (
+                      <div className="flex flex-col sm:flex-row gap-2">
+                        <input
+                          type="url"
+                          value={newDatasheetUrl}
+                          onChange={(e) => setNewDatasheetUrl(e.target.value)}
+                          placeholder="Paste PDF link (https://...) or upload a PDF file"
+                          className="flex-1 px-3 py-2 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
+                        />
+                        <label className="px-3 py-2 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-xl border border-amber-500/30 cursor-pointer flex items-center justify-center gap-1.5 shrink-0">
+                          <Upload className="w-3.5 h-3.5" />
+                          <span>{uploadingNewDatasheet ? 'Uploading…' : 'Upload PDF'}</span>
+                          <input
+                            type="file"
+                            accept="application/pdf,.pdf"
+                            className="hidden"
+                            onChange={async (e) => {
+                              const file = e.target.files?.[0];
+                              if (!file) return;
+                              setUploadingNewDatasheet(true);
+                              const res = await uploadDatasheetToStorage(file, newName || 'product');
+                              setUploadingNewDatasheet(false);
+                              if (res.ok && res.url) {
+                                setNewDatasheetUrl(res.url);
+                                setNewHideDatasheet(false);
+                              } else {
+                                alert(res.error || 'Could not upload PDF. You can paste a direct PDF link instead.');
+                              }
+                            }}
+                          />
+                        </label>
+                      </div>
+                    )}
                   </div>
 
                   {/* Key Technical Highlights */}
@@ -1779,39 +1897,140 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                             </div>
                           </div>
 
-                          {/* Datasheet PDF URL / Upload */}
-                          <div className="space-y-1.5">
-                            <label className="block text-zinc-500 dark:text-zinc-400 font-bold">Datasheet PDF (URL or Upload)</label>
-                            <div className="flex flex-col sm:flex-row gap-2">
-                              <input
-                                type="url"
-                                value={editDatasheetUrl}
-                                onChange={(e) => setEditDatasheetUrl(e.target.value)}
-                                placeholder="Paste PDF link (https://...) or upload a PDF file"
-                                className="flex-1 px-2.5 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
-                              />
-                              <label className="px-3 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-lg border border-amber-500/40 cursor-pointer flex items-center justify-center gap-1.5 shrink-0">
-                                <Upload className="w-3.5 h-3.5" />
-                                <span>{uploadingEditDatasheet ? 'Uploading…' : 'Upload PDF'}</span>
-                                <input
-                                  type="file"
-                                  accept="application/pdf,.pdf"
-                                  className="hidden"
-                                  onChange={async (e) => {
-                                    const file = e.target.files?.[0];
-                                    if (!file) return;
-                                    setUploadingEditDatasheet(true);
-                                    const res = await uploadDatasheetToStorage(file, p.id);
-                                    setUploadingEditDatasheet(false);
-                                    if (res.ok && res.url) {
-                                      setEditDatasheetUrl(res.url);
-                                    } else {
-                                      alert(res.error || 'Could not upload PDF. You can paste a direct PDF link instead.');
-                                    }
-                                  }}
-                                />
+                          {/* Additional Gallery Photos (2nd & 3rd Image) */}
+                          <div className="space-y-2 p-3 rounded-xl bg-white dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800">
+                            <div className="flex items-center justify-between">
+                              <label className="font-bold text-zinc-700 dark:text-zinc-300">
+                                Additional Product Photos <span className="font-normal text-zinc-500">({1 + editExtraImages.length}/3 total)</span>
                               </label>
+                              {editExtraImages.length < 2 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setEditExtraImages([...editExtraImages, ''])}
+                                  className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
+                                >
+                                  <Plus className="w-3 h-3" />
+                                  <span>Add Photo</span>
+                                </button>
+                              )}
                             </div>
+                            {editExtraImages.length > 0 && (
+                              <div className="space-y-2">
+                                {editExtraImages.map((imgUrl, idx) => (
+                                  <div key={idx} className="flex items-center gap-2">
+                                    {imgUrl ? (
+                                      <img src={imgUrl} alt={`Extra ${idx + 2}`} className="w-8 h-8 object-cover rounded-lg border border-zinc-200 dark:border-zinc-800 shrink-0" />
+                                    ) : (
+                                      <div className="w-8 h-8 rounded-lg border border-dashed border-zinc-300 dark:border-zinc-700 flex items-center justify-center text-zinc-400 shrink-0">
+                                        <Image className="w-3.5 h-3.5" />
+                                      </div>
+                                    )}
+                                    <input
+                                      type="text"
+                                      value={imgUrl}
+                                      onChange={(e) => {
+                                        const next = [...editExtraImages];
+                                        next[idx] = e.target.value;
+                                        setEditExtraImages(next);
+                                      }}
+                                      placeholder={`Photo ${idx + 2} URL or upload`}
+                                      className="flex-1 px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                                    />
+                                    <label className="px-2.5 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-lg border border-amber-500/40 cursor-pointer flex items-center gap-1 shrink-0">
+                                      <Image className="w-3 h-3" />
+                                      <span>Upload</span>
+                                      <input
+                                        type="file"
+                                        accept="image/*"
+                                        className="hidden"
+                                        onChange={async (e) => {
+                                          const file = e.target.files?.[0];
+                                          if (!file) return;
+                                          const res = await validateAndProcessFileUpload(file);
+                                          if (res.success && res.dataUrl) {
+                                            const next = [...editExtraImages];
+                                            next[idx] = res.dataUrl;
+                                            setEditExtraImages(next);
+                                          }
+                                        }}
+                                      />
+                                    </label>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditExtraImages(editExtraImages.filter((_, i) => i !== idx))}
+                                      className="p-1.5 text-zinc-400 hover:text-rose-500 cursor-pointer"
+                                      aria-label="Remove photo"
+                                    >
+                                      <Trash2 className="w-3.5 h-3.5" />
+                                    </button>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+
+                          {/* Datasheet PDF URL / Upload / Delete */}
+                          <div className="space-y-2 p-3 rounded-xl bg-white dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <label className="font-bold text-zinc-700 dark:text-zinc-300">Datasheet PDF (URL or Upload)</label>
+                              <div className="flex items-center gap-2">
+                                <label className="flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={editHideDatasheet}
+                                    onChange={(e) => setEditHideDatasheet(e.target.checked)}
+                                    className="rounded accent-amber-500"
+                                  />
+                                  <span>No datasheet needed</span>
+                                </label>
+                                {(editDatasheetUrl || !editHideDatasheet) && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setEditDatasheetUrl('');
+                                      setEditHideDatasheet(true);
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-700 dark:text-rose-300 border border-rose-500/30 font-semibold text-[11px] flex items-center gap-1 cursor-pointer"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                    <span>Delete Datasheet</span>
+                                  </button>
+                                )}
+                              </div>
+                            </div>
+                            {!editHideDatasheet && (
+                              <div className="flex flex-col sm:flex-row gap-2">
+                                <input
+                                  type="url"
+                                  value={editDatasheetUrl}
+                                  onChange={(e) => setEditDatasheetUrl(e.target.value)}
+                                  placeholder="Paste PDF link (https://...) or upload a PDF file"
+                                  className="flex-1 px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                                />
+                                <label className="px-3 py-1.5 bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold rounded-lg border border-amber-500/40 cursor-pointer flex items-center justify-center gap-1.5 shrink-0">
+                                  <Upload className="w-3.5 h-3.5" />
+                                  <span>{uploadingEditDatasheet ? 'Uploading…' : 'Upload PDF'}</span>
+                                  <input
+                                    type="file"
+                                    accept="application/pdf,.pdf"
+                                    className="hidden"
+                                    onChange={async (e) => {
+                                      const file = e.target.files?.[0];
+                                      if (!file) return;
+                                      setUploadingEditDatasheet(true);
+                                      const res = await uploadDatasheetToStorage(file, p.id);
+                                      setUploadingEditDatasheet(false);
+                                      if (res.ok && res.url) {
+                                        setEditDatasheetUrl(res.url);
+                                        setEditHideDatasheet(false);
+                                      } else {
+                                        alert(res.error || 'Could not upload PDF. You can paste a direct PDF link instead.');
+                                      }
+                                    }}
+                                  />
+                                </label>
+                              </div>
+                            )}
                           </div>
 
                           {/* Key Technical Highlights */}
