@@ -81,6 +81,9 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   const [stateName, setStateName] = useState<string>(userProfile?.state || '');
   const [pinCode, setPinCode] = useState<string>(userProfile?.pinCode || '');
   const [landmark, setLandmark] = useState<string>(userProfile?.landmark || '');
+  const [selectedSavedAddrId, setSelectedSavedAddrId] = useState<string | null>(null);
+  const [saveAddressToBook, setSaveAddressToBook] = useState<boolean>(false);
+  const [newSavedAddrLabel, setNewSavedAddrLabel] = useState<string>('');
 
   // Keep state synchronized when user profile changes
   React.useEffect(() => {
@@ -189,6 +192,23 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
       status: 'Pending Confirmation',
     };
 
+    const existingAddresses = userProfile?.savedAddresses || [];
+    let nextSavedAddresses = existingAddresses;
+    if (saveAddressToBook && newSavedAddrLabel.trim()) {
+      const newEntry = {
+        id: 'addr-' + Date.now(),
+        label: newSavedAddrLabel.trim(),
+        address: hostelAddress.trim(),
+        city: city.trim(),
+        state: stateName.trim(),
+        pinCode: pinCode.trim(),
+        landmark: landmark.trim(),
+        phone: buyerPhone.trim(),
+        isDefault: existingAddresses.length === 0,
+      };
+      nextSavedAddresses = [...existingAddresses, newEntry];
+    }
+
     const updatedProfileSnapshot: UserProfile | null = userProfile?.isLoggedIn
       ? {
           ...userProfile,
@@ -204,6 +224,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
           state: stateName.trim() || userProfile.state,
           pinCode: pinCode.trim() || userProfile.pinCode,
           landmark: landmark.trim() || userProfile.landmark,
+          savedAddresses: nextSavedAddresses,
         }
       : null;
 
@@ -583,6 +604,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               if (!stateName.trim()) missing.push('state');
               if (!pinCode.trim()) missing.push('PIN / postal code');
               if (!landmark.trim()) missing.push('landmark');
+              if (saveAddressToBook && !newSavedAddrLabel.trim()) missing.push('address label');
               if (missing.length > 0) {
                 setContactError(`Please fill all required fields: ${missing.join(', ')}.`);
                 return;
@@ -611,31 +633,77 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               </span>
             </div>
 
-            {/* Saved Address Shortcuts */}
+            {/* Saved Addresses Picker (Multiple Addresses) */}
             {userProfile?.savedAddresses && userProfile.savedAddresses.length > 0 && (
-              <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 flex items-center space-x-1">
-                  <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                  <span>Select from Your Saved Addresses:</span>
-                </label>
-                <div className="flex flex-wrap gap-2">
-                  {userProfile.savedAddresses.map((saved) => (
-                    <button
-                      key={saved.id}
-                      type="button"
-                      onClick={() => {
-                        setHostelAddress(saved.address);
-                        if (saved.city) setCity(saved.city);
-                        if (saved.state) setStateName(saved.state);
-                        if (saved.pinCode) setPinCode(saved.pinCode);
-                        if (saved.landmark) setLandmark(saved.landmark);
-                        if (saved.phone) setBuyerPhone(saved.phone);
-                      }}
-                      className="px-3 py-1.5 bg-zinc-100 dark:bg-[#141821] hover:bg-amber-50 dark:bg-amber-500/10 border border-zinc-200 dark:border-zinc-800 hover:border-amber-500 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs flex items-center space-x-1 transition-all"
-                    >
-                      <span>📍 {saved.label}</span>
-                    </button>
-                  ))}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 flex items-center space-x-1">
+                    <MapPin className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                    <span>Select Delivery Address ({userProfile.savedAddresses.length} saved)</span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedSavedAddrId(null);
+                      setHostelAddress('');
+                      setCity('');
+                      setStateName('');
+                      setPinCode('');
+                      setLandmark('');
+                      setSaveAddressToBook(true);
+                    }}
+                    className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-1 cursor-pointer"
+                  >
+                    <Plus className="w-3 h-3" />
+                    <span>Use a new address</span>
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  {userProfile.savedAddresses.map((saved) => {
+                    const isSelected = selectedSavedAddrId === saved.id;
+                    return (
+                      <button
+                        key={saved.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedSavedAddrId(saved.id);
+                          setSaveAddressToBook(false);
+                          setHostelAddress(saved.address);
+                          setCity(saved.city || '');
+                          setStateName(saved.state || '');
+                          setPinCode(saved.pinCode || '');
+                          setLandmark(saved.landmark || '');
+                          if (saved.phone) setBuyerPhone(saved.phone);
+                        }}
+                        className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer ${
+                          isSelected
+                            ? 'bg-amber-500/10 border-amber-500 ring-1 ring-amber-500/40'
+                            : 'bg-zinc-50 dark:bg-[#141821] border-zinc-200 dark:border-zinc-800 hover:border-amber-500/60'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-bold text-zinc-900 dark:text-white text-xs truncate">
+                            {saved.label}
+                          </span>
+                          {saved.isDefault && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-bold uppercase shrink-0">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-2 mt-0.5">
+                          {saved.address}
+                          {saved.city ? `, ${saved.city}` : ''}
+                          {saved.pinCode ? ` - ${saved.pinCode}` : ''}
+                        </p>
+                        {saved.phone && (
+                          <p className="text-[10px] text-zinc-500 dark:text-zinc-400 mt-0.5">
+                            Phone: {saved.phone}
+                          </p>
+                        )}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             )}
@@ -793,6 +861,30 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                 className="w-full px-3 py-2 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-800 dark:text-zinc-200"
               />
             </div>
+
+            {userProfile?.isLoggedIn && (
+              <div className="p-3 bg-zinc-50 dark:bg-[#141821] border border-zinc-200 dark:border-zinc-800 rounded-xl flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <label className="inline-flex items-center gap-2 text-xs font-medium text-zinc-800 dark:text-zinc-200 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={saveAddressToBook}
+                    onChange={(e) => setSaveAddressToBook(e.target.checked)}
+                    className="rounded border-zinc-400"
+                  />
+                  <span>Save this address to My Addresses</span>
+                </label>
+                {saveAddressToBook && (
+                  <input
+                    type="text"
+                    required
+                    value={newSavedAddrLabel}
+                    onChange={(e) => setNewSavedAddrLabel(e.target.value)}
+                    placeholder="Label * (e.g. Home, Office, Hostel)"
+                    className="flex-1 px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                  />
+                )}
+              </div>
+            )}
 
             <div className="flex justify-between items-center pt-3 border-t border-zinc-200 dark:border-zinc-800">
               <button

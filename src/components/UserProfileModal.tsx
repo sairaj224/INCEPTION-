@@ -179,6 +179,17 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [newAddrLandmark, setNewAddrLandmark] = useState<string>('');
   const [newAddrPhone, setNewAddrPhone] = useState<string>('');
   const [newAddrError, setNewAddrError] = useState<string>('');
+  const [editingSavedAddrId, setEditingSavedAddrId] = useState<string | null>(null);
+  const [editSavedDraft, setEditSavedDraft] = useState<{
+    label: string;
+    address: string;
+    landmark: string;
+    city: string;
+    state: string;
+    pinCode: string;
+    phone: string;
+  }>({ label: '', address: '', landmark: '', city: '', state: '', pinCode: '', phone: '' });
+  const [editSavedError, setEditSavedError] = useState<string>('');
 
   // Return/Refund Request State
   const [returnOrderId, setReturnOrderId] = useState<string | null>(null);
@@ -293,8 +304,69 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const handleRemoveAddress = (id: string) => {
     const updated = savedAddressesList.filter((a) => a.id !== id);
     setSavedAddressesList(updated);
+    if (editingSavedAddrId === id) setEditingSavedAddrId(null);
     onUpdateProfile({
       ...userProfile,
+      savedAddresses: updated,
+    });
+  };
+
+  const handleStartEditSavedAddress = (addr: SavedAddress) => {
+    setEditingSavedAddrId(addr.id);
+    setEditSavedError('');
+    setEditSavedDraft({
+      label: addr.label || '',
+      address: addr.address || '',
+      landmark: addr.landmark || '',
+      city: addr.city || '',
+      state: addr.state || '',
+      pinCode: addr.pinCode || '',
+      phone: addr.phone || '',
+    });
+  };
+
+  const handleSaveEditedSavedAddress = (id: string) => {
+    const missing: string[] = [];
+    if (!editSavedDraft.label.trim()) missing.push('label');
+    if (!editSavedDraft.phone.trim()) missing.push('contact phone');
+    if (!editSavedDraft.address.trim()) missing.push('delivery address');
+    if (!editSavedDraft.landmark.trim()) missing.push('landmark');
+    if (!editSavedDraft.city.trim()) missing.push('city');
+    if (!editSavedDraft.state.trim()) missing.push('state');
+    if (!editSavedDraft.pinCode.trim()) missing.push('PIN code');
+    if (missing.length > 0) {
+      setEditSavedError(`Please fill all address fields: ${missing.join(', ')}.`);
+      return;
+    }
+    setEditSavedError('');
+    const updated = savedAddressesList.map((a) =>
+      a.id === id
+        ? {
+            ...a,
+            label: editSavedDraft.label.trim(),
+            address: editSavedDraft.address.trim(),
+            landmark: editSavedDraft.landmark.trim(),
+            city: editSavedDraft.city.trim(),
+            state: editSavedDraft.state.trim(),
+            pinCode: editSavedDraft.pinCode.trim(),
+            phone: editSavedDraft.phone.trim(),
+          }
+        : a
+    );
+    setSavedAddressesList(updated);
+    setEditingSavedAddrId(null);
+    const editedDefault = updated.find((a) => a.id === id && a.isDefault);
+    onUpdateProfile({
+      ...userProfile,
+      ...(editedDefault
+        ? {
+            hostelAddress: editedDefault.address,
+            city: editedDefault.city,
+            state: editedDefault.state,
+            pinCode: editedDefault.pinCode,
+            landmark: editedDefault.landmark,
+          }
+        : {}),
       savedAddresses: updated,
     });
   };
@@ -917,11 +989,20 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                         }}
                         className="px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#090b10] hover:border-amber-500 text-left text-[11px] cursor-pointer transition-colors"
                       >
-                        <span className="font-semibold text-zinc-900 dark:text-white block">
-                          {sa.label}
-                        </span>
-                        <span className="text-zinc-500 dark:text-zinc-400 line-clamp-1 max-w-[200px]">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-zinc-900 dark:text-white">
+                            {sa.label}
+                          </span>
+                          {sa.isDefault && (
+                            <span className="px-1 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-bold uppercase">
+                              Default
+                            </span>
+                          )}
+                        </div>
+                        <span className="text-zinc-500 dark:text-zinc-400 line-clamp-1 max-w-[220px] block">
                           {sa.address}
+                          {sa.city ? `, ${sa.city}` : ''}
+                          {sa.pinCode ? ` - ${sa.pinCode}` : ''}
                         </span>
                       </button>
                     ))}
@@ -1535,60 +1616,167 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
                 {savedAddressesList.length > 0 && (
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {savedAddressesList.map((addr) => (
-                      <div
-                        key={addr.id}
-                        className={`p-3 rounded-xl border flex flex-col justify-between gap-2 ${
-                          addr.isDefault
-                            ? 'bg-amber-500/5 border-amber-500/40'
-                            : 'bg-zinc-50 dark:bg-[#131722] border-zinc-200 dark:border-zinc-800'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="space-y-0.5 min-w-0">
-                            <div className="flex items-center gap-1.5">
-                              <span className="font-semibold text-zinc-900 dark:text-white text-xs truncate">
-                                {addr.label}
+                    {savedAddressesList.map((addr) => {
+                      const isEditingThis = editingSavedAddrId === addr.id;
+                      if (isEditingThis) {
+                        return (
+                          <div
+                            key={addr.id}
+                            className="sm:col-span-2 p-3.5 rounded-xl border border-amber-500/50 bg-amber-500/5 space-y-2.5"
+                          >
+                            <div className="flex items-center justify-between">
+                              <span className="font-bold text-xs text-zinc-900 dark:text-white">
+                                Edit Saved Address
                               </span>
-                              {addr.isDefault && (
-                                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-bold uppercase">
-                                  Default
+                              <button
+                                type="button"
+                                onClick={() => setEditingSavedAddrId(null)}
+                                className="text-xs text-zinc-500 hover:text-zinc-900 dark:hover:text-white cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                            </div>
+                            {editSavedError && (
+                              <div className="p-2 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-700 dark:text-rose-300 text-[11px] font-medium">
+                                {editSavedError}
+                              </div>
+                            )}
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                              <input
+                                type="text"
+                                placeholder="Label *"
+                                value={editSavedDraft.label}
+                                onChange={(e) => setEditSavedDraft((d) => ({ ...d, label: e.target.value }))}
+                                className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                              />
+                              <input
+                                type="tel"
+                                placeholder="Contact phone *"
+                                value={editSavedDraft.phone}
+                                onChange={(e) => setEditSavedDraft((d) => ({ ...d, phone: e.target.value }))}
+                                className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                              />
+                              <input
+                                type="text"
+                                placeholder="Delivery address *"
+                                value={editSavedDraft.address}
+                                onChange={(e) => setEditSavedDraft((d) => ({ ...d, address: e.target.value }))}
+                                className="sm:col-span-2 px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                              />
+                              <input
+                                type="text"
+                                placeholder="Landmark *"
+                                value={editSavedDraft.landmark}
+                                onChange={(e) => setEditSavedDraft((d) => ({ ...d, landmark: e.target.value }))}
+                                className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                              />
+                              <input
+                                type="text"
+                                placeholder="City *"
+                                value={editSavedDraft.city}
+                                onChange={(e) => setEditSavedDraft((d) => ({ ...d, city: e.target.value }))}
+                                className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                              />
+                              <input
+                                type="text"
+                                placeholder="State *"
+                                value={editSavedDraft.state}
+                                onChange={(e) => setEditSavedDraft((d) => ({ ...d, state: e.target.value }))}
+                                className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                              />
+                              <input
+                                type="text"
+                                placeholder="PIN code *"
+                                value={editSavedDraft.pinCode}
+                                onChange={(e) => setEditSavedDraft((d) => ({ ...d, pinCode: e.target.value }))}
+                                className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
+                              />
+                            </div>
+                            <div className="flex justify-end gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingSavedAddrId(null)}
+                                className="px-3 py-1.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs cursor-pointer"
+                              >
+                                Cancel
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleSaveEditedSavedAddress(addr.id)}
+                                className="px-3.5 py-1.5 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold rounded-lg text-xs cursor-pointer"
+                              >
+                                Save Changes
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      }
+
+                      return (
+                        <div
+                          key={addr.id}
+                          className={`p-3 rounded-xl border flex flex-col justify-between gap-2 ${
+                            addr.isDefault
+                              ? 'bg-amber-500/5 border-amber-500/40'
+                              : 'bg-zinc-50 dark:bg-[#131722] border-zinc-200 dark:border-zinc-800'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="space-y-0.5 min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-semibold text-zinc-900 dark:text-white text-xs truncate">
+                                  {addr.label}
                                 </span>
+                                {addr.isDefault && (
+                                  <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-bold uppercase">
+                                    Default
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-zinc-500 dark:text-zinc-400 break-words">
+                                {addr.address}
+                                {addr.landmark ? `, ${addr.landmark}` : ''}
+                                {addr.city ? `, ${addr.city}` : ''}
+                                {addr.state ? `, ${addr.state}` : ''}
+                                {addr.pinCode ? ` - ${addr.pinCode}` : ''}
+                              </p>
+                              {addr.phone && (
+                                <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
+                                  Phone: {addr.phone}
+                                </p>
                               )}
                             </div>
-                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 break-words">
-                              {addr.address}
-                              {addr.landmark ? `, ${addr.landmark}` : ''}
-                              {addr.city ? `, ${addr.city}` : ''}
-                              {addr.state ? `, ${addr.state}` : ''}
-                              {addr.pinCode ? ` - ${addr.pinCode}` : ''}
-                            </p>
-                            {addr.phone && (
-                              <p className="text-[10px] text-zinc-500 dark:text-zinc-400">
-                                Phone: {addr.phone}
-                              </p>
+                            <button
+                              type="button"
+                              onClick={() => handleRemoveAddress(addr.id)}
+                              className="p-1 text-zinc-400 hover:text-rose-500 text-xs font-bold cursor-pointer shrink-0"
+                              aria-label="Remove address"
+                            >
+                              ✕
+                            </button>
+                          </div>
+                          <div className="flex items-center gap-3 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleStartEditSavedAddress(addr)}
+                              className="text-[10px] font-semibold text-zinc-600 dark:text-zinc-300 hover:text-amber-600 dark:hover:text-amber-400 inline-flex items-center gap-1 cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
+                            {!addr.isDefault && (
+                              <button
+                                type="button"
+                                onClick={() => handleSetDefaultAddress(addr)}
+                                className="text-[10px] font-semibold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                              >
+                                Set as default
+                              </button>
                             )}
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveAddress(addr.id)}
-                            className="p-1 text-zinc-400 hover:text-rose-500 text-xs font-bold cursor-pointer shrink-0"
-                            aria-label="Remove address"
-                          >
-                            ✕
-                          </button>
                         </div>
-                        {!addr.isDefault && (
-                          <button
-                            type="button"
-                            onClick={() => handleSetDefaultAddress(addr)}
-                            className="self-start text-[10px] font-semibold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
-                          >
-                            Set as default address
-                          </button>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
 
