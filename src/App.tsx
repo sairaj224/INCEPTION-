@@ -318,6 +318,109 @@ export default function App() {
     setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
+  // Sync app navigation (tabs, product detail, project detail) with browser Back/Forward buttons
+  const isApplyingPopStateRef = React.useRef(false);
+  const hasInitializedHistoryRef = React.useRef(false);
+
+  // Restore initial navigation state from URL hash if present (deep linking)
+  useEffect(() => {
+    if (isAdminTabMode) return;
+    const parseHash = () => {
+      const hash = window.location.hash.replace(/^#/, '');
+      if (!hash) {
+        return { tab: 'projects' as 'projects' | 'marketplace' | 'learn', productId: null as string | null, projectId: null as string | null };
+      }
+      const params = new URLSearchParams(hash);
+      const tabParam = params.get('tab');
+      const tab: 'projects' | 'marketplace' | 'learn' =
+        tabParam === 'marketplace' || tabParam === 'learn' ? tabParam : 'projects';
+      return {
+        tab,
+        productId: params.get('product'),
+        projectId: params.get('project'),
+      };
+    };
+
+    const handlePopState = (ev: PopStateEvent) => {
+      isApplyingPopStateRef.current = true;
+      const state = ev.state as { tab?: 'projects' | 'marketplace' | 'learn'; productId?: string | null; projectId?: string | null } | null;
+      const target = state && state.tab ? state : parseHash();
+      setActiveTab(target.tab || 'projects');
+      if (target.productId) {
+        const foundProd = products.find((p) => p.id === target.productId) || null;
+        setSelectedProduct(foundProd);
+        setSelectedProject(null);
+      } else if (target.projectId) {
+        const foundProj = projects.find((p) => p.id === target.projectId) || null;
+        setSelectedProject(foundProj);
+        setSelectedProduct(null);
+      } else {
+        setSelectedProduct(null);
+        setSelectedProject(null);
+      }
+      window.scrollTo({ top: 0 });
+    };
+
+    if (!hasInitializedHistoryRef.current) {
+      hasInitializedHistoryRef.current = true;
+      const initial = parseHash();
+      if (initial.productId) {
+        const foundProd = products.find((p) => p.id === initial.productId);
+        if (foundProd) {
+          setSelectedProduct(foundProd);
+          setActiveTab(initial.tab);
+        }
+      } else if (initial.projectId) {
+        const foundProj = projects.find((p) => p.id === initial.projectId);
+        if (foundProj) {
+          setSelectedProject(foundProj);
+          setActiveTab(initial.tab);
+        }
+      } else if (initial.tab !== 'projects') {
+        setActiveTab(initial.tab);
+      }
+      window.history.replaceState(
+        {
+          tab: initial.tab,
+          productId: initial.productId,
+          projectId: initial.projectId,
+        },
+        '',
+        window.location.href
+      );
+    }
+
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [isAdminTabMode, products, projects]);
+
+  // Push a browser history entry whenever activeTab, selectedProduct, or selectedProject changes
+  useEffect(() => {
+    if (isAdminTabMode || !hasInitializedHistoryRef.current) return;
+    if (isApplyingPopStateRef.current) {
+      isApplyingPopStateRef.current = false;
+      return;
+    }
+    const params = new URLSearchParams();
+    if (activeTab !== 'projects') params.set('tab', activeTab);
+    if (selectedProduct) params.set('product', selectedProduct.id);
+    else if (selectedProject) params.set('project', selectedProject.id);
+    const nextHash = params.toString() ? `#${params.toString()}` : '';
+    const nextUrl = `${window.location.pathname}${window.location.search}${nextHash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+      window.history.pushState(
+        {
+          tab: activeTab,
+          productId: selectedProduct?.id || null,
+          projectId: selectedProject?.id || null,
+        },
+        '',
+        nextUrl
+      );
+    }
+  }, [activeTab, selectedProduct, selectedProject, isAdminTabMode]);
+
   // Initialize global error listener, SEO structured data, and Firestore real-time sync
   useEffect(() => {
     AppLogger.initializeGlobalErrorListeners();

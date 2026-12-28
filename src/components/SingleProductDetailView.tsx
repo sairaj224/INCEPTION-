@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Product, Project, ProductReview } from '../types';
 import {
-  ChevronLeft,
   ShoppingCart,
   Heart,
   Check,
@@ -132,39 +131,6 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-      {/* Breadcrumbs & Back Navigation */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#10131a] border border-zinc-200 dark:border-zinc-800/90 p-3.5 rounded-xl shadow-sm text-zinc-600 dark:text-zinc-300 text-xs">
-        <div className="flex items-center space-x-2 overflow-x-auto no-scrollbar py-0.5">
-          <button
-            onClick={onBack}
-            className="flex items-center space-x-1 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-100 font-semibold transition-all shrink-0 cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4 text-amber-500" />
-            <span>Back to Store</span>
-          </button>
-          <span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span className="text-zinc-500 dark:text-zinc-400 font-medium whitespace-nowrap">Store</span>
-          <span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span className="text-amber-600 dark:text-amber-400 font-semibold whitespace-nowrap">{product.category}</span>
-          <span className="text-zinc-300 dark:text-zinc-700">/</span>
-          <span className="text-zinc-900 dark:text-white font-semibold truncate max-w-[200px] sm:max-w-xs">{product.name}</span>
-        </div>
-
-        {onToggleWatchlist && (
-          <button
-            onClick={() => onToggleWatchlist(product.id)}
-            className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all border cursor-pointer ${
-              isWatched
-                ? 'bg-rose-500/15 text-rose-600 dark:text-rose-300 border-rose-500/35'
-                : 'bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-200 border-zinc-200 dark:border-zinc-700'
-            }`}
-          >
-            <Heart className={`w-3.5 h-3.5 ${isWatched ? 'text-rose-500 fill-rose-500' : 'text-zinc-400'}`} />
-            <span>{isWatched ? 'Saved' : 'Save Item'}</span>
-          </button>
-        )}
-      </div>
-
       {/* Main Product Card Grid */}
       <div className="bg-white dark:bg-[#10131a] border border-zinc-200 dark:border-zinc-800/90 rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm grid grid-cols-1 lg:grid-cols-12 gap-8 text-zinc-900 dark:text-zinc-100">
         {/* Left Column: Product Image & Gallery */}
@@ -176,13 +142,29 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
               className="w-full h-full object-contain p-4 group-hover:scale-105 transition-transform duration-500"
             />
 
-            <button
-              onClick={() => setIsLightboxOpen(true)}
-              className="absolute top-3 right-3 p-2 rounded-lg bg-white/90 dark:bg-zinc-900/90 hover:bg-white dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 backdrop-blur-md border border-zinc-200 dark:border-zinc-700 shadow-sm transition-all opacity-85 group-hover:opacity-100 cursor-pointer"
-              title="Click to zoom image"
-            >
-              <Maximize2 className="w-4 h-4 text-amber-500" />
-            </button>
+            <div className="absolute top-3 right-3 flex items-center gap-1.5">
+              {onToggleWatchlist && (
+                <button
+                  onClick={() => onToggleWatchlist(product.id)}
+                  title={isWatched ? 'Remove from Saved' : 'Save Item'}
+                  aria-label={isWatched ? 'Remove from Saved' : 'Save Item'}
+                  className={`p-2 rounded-lg backdrop-blur-md border shadow-sm transition-all cursor-pointer ${
+                    isWatched
+                      ? 'bg-rose-500/15 text-rose-500 border-rose-500/40'
+                      : 'bg-white/90 dark:bg-zinc-900/90 hover:bg-white dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-700'
+                  }`}
+                >
+                  <Heart className={`w-4 h-4 ${isWatched ? 'fill-rose-500 text-rose-500' : ''}`} />
+                </button>
+              )}
+              <button
+                onClick={() => setIsLightboxOpen(true)}
+                className="p-2 rounded-lg bg-white/90 dark:bg-zinc-900/90 hover:bg-white dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-200 backdrop-blur-md border border-zinc-200 dark:border-zinc-700 shadow-sm transition-all opacity-85 group-hover:opacity-100 cursor-pointer"
+                title="Click to zoom image"
+              >
+                <Maximize2 className="w-4 h-4 text-amber-500" />
+              </button>
+            </div>
 
             <div className="absolute top-3 left-3 flex flex-col gap-1.5">
               <span className="px-2.5 py-1 text-[10px] font-mono font-bold uppercase tracking-wider bg-zinc-900 dark:bg-amber-400 text-white dark:text-zinc-950 rounded-md shadow-sm">
