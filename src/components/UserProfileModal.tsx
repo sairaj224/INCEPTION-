@@ -22,7 +22,11 @@ import {
   History,
   Layers,
   RotateCcw,
+  CalendarClock,
+  FileText,
+  ShoppingCart,
 } from 'lucide-react';
+import { formatDeliveryEta, openPrintableInvoice } from '../lib/orderUtils';
 
 interface UserProfileModalProps {
   isOpen: boolean;
@@ -35,6 +39,7 @@ interface UserProfileModalProps {
   setUserRole: (role: 'student' | 'owner') => void;
   onOpenAdminInventory: () => void;
   onCancelOrder?: (orderId: string, reason?: string) => void;
+  onReorder?: (order: PlacedOrder) => void;
   onOpenSupport?: (orderId?: string) => void;
   onOpenWatchlist?: () => void;
 }
@@ -96,6 +101,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   studentOrders = [],
   userRole,
   onCancelOrder,
+  onReorder,
   onOpenSupport,
   onOpenWatchlist,
 }) => {
@@ -297,6 +303,29 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </span>
         </div>
 
+        {/* Estimated Delivery Banner (when scheduled by seller) */}
+        {ord.status !== 'Cancelled' &&
+          (ord.estimatedDeliveryDate || ord.estimatedDeliveryTime || ord.estimatedDelivery) && (
+            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-start gap-2.5 text-xs">
+              <CalendarClock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+              <div className="space-y-0.5">
+                <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                  {ord.status === 'Completed' ? 'Delivered' : 'Expected Delivery'}:{' '}
+                  {formatDeliveryEta(
+                    ord.estimatedDeliveryDate,
+                    ord.estimatedDeliveryTime,
+                    ord.estimatedDelivery
+                  )}
+                </div>
+                {ord.trackingNote && (
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300/90">
+                    {ord.trackingNote}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
         {/* Live Tracking Timeline for Non-Cancelled Orders */}
         {ord.status !== 'Cancelled' ? (
           <div className="p-3.5 bg-white dark:bg-[#0b0e14] border border-zinc-200 dark:border-zinc-800 rounded-xl space-y-3">
@@ -353,6 +382,20 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 );
               })}
             </div>
+
+            {ord.statusHistory && ord.statusHistory.length > 0 && (
+              <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-1 text-[10px]">
+                {ord.statusHistory.map((ev, hIdx) => (
+                  <div key={hIdx} className="flex items-center justify-between gap-2 text-zinc-500 dark:text-zinc-400">
+                    <span className="font-semibold text-zinc-700 dark:text-zinc-300">
+                      {ev.status === 'Completed' ? 'Delivered' : ev.status}
+                      {ev.note ? ` — ${ev.note}` : ''}
+                    </span>
+                    <span className="font-mono shrink-0">{formatOrderDate(ev.timestamp)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         ) : (
           <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl text-rose-700 dark:text-rose-300 text-[11px] flex items-start gap-2">
@@ -455,16 +498,36 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
         {/* Order Actions */}
         <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
-          {onOpenSupport && (
+          <div className="flex flex-wrap items-center gap-2">
+            {onOpenSupport && (
+              <button
+                type="button"
+                onClick={() => onOpenSupport(ord.orderId)}
+                className="px-3 py-1.5 bg-zinc-200/80 hover:bg-zinc-300/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
+              >
+                <HelpCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                <span>Need Help</span>
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => onOpenSupport(ord.orderId)}
+              onClick={() => openPrintableInvoice(ord)}
               className="px-3 py-1.5 bg-zinc-200/80 hover:bg-zinc-300/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
             >
-              <HelpCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-              <span>Need Help</span>
+              <FileText className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
+              <span>Invoice</span>
             </button>
-          )}
+            {onReorder && (ord.status === 'Completed' || ord.status === 'Cancelled') && (
+              <button
+                type="button"
+                onClick={() => onReorder(ord)}
+                className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-semibold rounded-lg text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
+              >
+                <ShoppingCart className="w-3.5 h-3.5" />
+                <span>Buy Again</span>
+              </button>
+            )}
+          </div>
 
           {ord.status === 'Completed' && (
             <button

@@ -550,17 +550,47 @@ export function subscribeToAllOrders(
   }
 }
 
-export async function updateOrderStatusInFirestore(orderId: string, status: OrderStatus, ownerNotes?: string) {
+export async function updateOrderStatusInFirestore(
+  orderId: string,
+  status: OrderStatus,
+  ownerNotes?: string,
+  statusHistory?: { status: OrderStatus; timestamp: string; note?: string }[]
+) {
   try {
     if (!db || !orderId) return;
     const docRef = doc(db, ORDERS_COLLECTION, orderId);
     await setDoc(docRef, stripUndefined({
       status,
       ...(ownerNotes !== undefined ? { ownerNotes } : {}),
+      ...(statusHistory ? { statusHistory } : {}),
       updatedAt: new Date().toISOString(),
     }), { merge: true });
   } catch (err) {
     console.error('Error updating order status in Firestore:', err);
+  }
+}
+
+export async function updateOrderDeliveryEtaInFirestore(
+  orderId: string,
+  estimatedDeliveryDate: string,
+  estimatedDeliveryTime: string,
+  trackingNote?: string
+) {
+  try {
+    if (!db || !orderId) return;
+    const docRef = doc(db, ORDERS_COLLECTION, orderId);
+    await setDoc(
+      docRef,
+      stripUndefined({
+        estimatedDeliveryDate,
+        estimatedDeliveryTime,
+        ...(trackingNote !== undefined ? { trackingNote } : {}),
+        updatedAt: new Date().toISOString(),
+      }),
+      { merge: true }
+    );
+  } catch (err) {
+    console.error('Error updating order delivery ETA in Firestore:', err);
   }
 }
 

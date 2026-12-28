@@ -51,6 +51,7 @@ import {
   checkAndCompleteEmailSignIn,
   saveOrderToFirestore,
   updateOrderStatusInFirestore,
+  updateOrderDeliveryEtaInFirestore,
   cancelOrderInFirestore,
   deleteOrderFromFirestore,
   subscribeToAdminAuth,
@@ -1092,19 +1093,30 @@ export default function App() {
 
   const handleUpdateOrderStatus = (orderId: string, newStatus: OrderStatus, notes?: string) => {
     const targetOrder = orders.find((o) => o.orderId === orderId);
+    const nowIso = new Date().toISOString();
+    const prevHistory = targetOrder?.statusHistory && targetOrder.statusHistory.length > 0
+      ? targetOrder.statusHistory
+      : targetOrder
+      ? [{ status: 'Pending Confirmation' as OrderStatus, timestamp: targetOrder.createdAt }]
+      : [];
+    const nextHistory = [
+      ...prevHistory,
+      { status: newStatus, timestamp: nowIso, ...(notes ? { note: notes } : {}) },
+    ];
     const updated = orders.map((o) =>
       o.orderId === orderId
         ? {
             ...o,
             status: newStatus,
+            statusHistory: nextHistory,
             ownerNotes: notes !== undefined ? notes : o.ownerNotes,
             ...(newStatus === 'Cancelled' && notes ? { cancellationReason: notes, cancelledBy: 'owner' as const } : {}),
-            updatedAt: new Date().toISOString(),
+            updatedAt: nowIso,
           }
         : o
     );
     updateAndPersistOrders(updated);
-    updateOrderStatusInFirestore(orderId, newStatus, notes);
+    updateOrderStatusInFirestore(orderId, newStatus, notes, nextHistory);
     if (newStatus === 'Cancelled' && notes) {
       cancelOrderInFirestore(orderId, notes, 'owner');
     }
@@ -1127,6 +1139,66 @@ export default function App() {
         sentBy: 'Store Admin',
       });
     }
+  };
+
+  const handleUpdateOrderDeliveryEta = (
+    orderId: string,
+    estimatedDeliveryDate: string,
+    estimatedDeliveryTime: string,
+    trackingNote?: string
+  ) => {
+    const targetOrder = orders.find((o) => o.orderId === orderId);
+    const nowIso = new Date().toISOString();
+    const updated = orders.map((o) =>
+      o.orderId === orderId
+        ? {
+            ...o,
+            estimatedDeliveryDate,
+            estimatedDeliveryTime,
+            ...(trackingNote !== undefined ? { trackingNote } : {}),
+            updatedAt: nowIso,
+          }
+        : o
+    );
+    updateAndPersistOrders(updated);
+    updateOrderDeliveryEtaInFirestore(orderId, estimatedDeliveryDate, estimatedDeliveryTime, trackingNote);
+
+    const buyerEmail = (targetOrder?.buyer?.email || targetOrder?.userEmail || '').trim().toLowerCase();
+    if (buyerEmail && (estimatedDeliveryDate || estimatedDeliveryTime)) {
+      const readableDate = estimatedDeliveryDate
+        ? new Date(`${estimatedDeliveryDate}T00:00:00`).toLocaleDateString('en-IN', {
+            weekday: 'short',
+            day: '2-digit',
+            month: 'short',
+            year: 'numeric',
+          })
+        : '';
+      const whenText = [readableDate, estimatedDeliveryTime].filter(Boolean).join(' • ');
+      sendNotificationToFirestore({
+        title: `Delivery Scheduled: #${orderId}`,
+        message: `Expected delivery: ${whenText}.${trackingNote ? ` Note: ${trackingNote}` : ''}`,
+        type: 'order',
+        targetEmail: buyerEmail,
+        orderId,
+        sentBy: 'Store Admin',
+      });
+    }
+  };
+
+  const handleReorderItems = (order: PlacedOrder) => {
+    const itemsToAdd: { product: Product; quantity: number }[] = [];
+    (order.items || []).forEach((it) => {
+      const prod = products.find((p) => p.id === it.productId);
+      if (prod && prod.inStock) {
+        itemsToAdd.push({ product: prod, quantity: it.quantity || 1 });
+      }
+    });
+    if (itemsToAdd.length === 0) {
+      alert('Items from this order are currently unavailable.');
+      return;
+    }
+    setIsProfileOpen(false);
+    handleAddBomToCart(itemsToAdd);
   };
 
   const handleDeleteOrder = (orderId: string) => {
@@ -1380,6 +1452,7 @@ export default function App() {
             onRefreshOrders={refreshOrdersFromFirestore}
             registeredUsers={allRegisteredUsers}
             onUpdateOrderStatus={handleUpdateOrderStatus}
+            onUpdateOrderDeliveryEta={handleUpdateOrderDeliveryEta}
             onDeleteOrder={handleDeleteOrder}
             onAdminLogout={handleAdminLogout}
             projects={projects}
@@ -1860,6 +1933,7 @@ export default function App() {
         onRefreshOrders={refreshOrdersFromFirestore}
         registeredUsers={allRegisteredUsers}
         onUpdateOrderStatus={handleUpdateOrderStatus}
+        onUpdateOrderDeliveryEta={handleUpdateOrderDeliveryEta}
         onDeleteOrder={handleDeleteOrder}
         onAdminLogout={handleAdminLogout}
         projects={projects}
@@ -1886,6 +1960,7 @@ export default function App() {
           handleOpenAdminDashboard();
         }}
         onCancelOrder={handleCancelOrder}
+        onReorder={handleReorderItems}
         onOpenSupport={handleOpenSupport}
         onOpenWatchlist={() => setIsWatchlistOpen(true)}
       />

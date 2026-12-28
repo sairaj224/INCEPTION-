@@ -239,6 +239,10 @@ export interface PlacedOrder {
   returnRequest?: ReturnRequest;
   couponCode?: string;
   estimatedDelivery?: string;
+  estimatedDeliveryDate?: string;
+  estimatedDeliveryTime?: string;
+  trackingNote?: string;
+  statusHistory?: { status: OrderStatus; timestamp: string; note?: string }[];
 }
 
 export interface CartItem {

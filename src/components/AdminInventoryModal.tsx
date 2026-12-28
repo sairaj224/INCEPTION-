@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { validateAndProcessFileUpload } from '../lib/fileUpload';
 import { subscribeToStoreConfigDoc, saveStoreConfigDoc, uploadDatasheetToStorage } from '../lib/firebase';
+import { formatDeliveryEta, openPrintableInvoice, exportOrdersToCsv } from '../lib/orderUtils';
 import { ImageChangeModal } from './ImageChangeModal';
 import { AdminProjectEditorModal } from './AdminProjectEditorModal';
 import {
@@ -60,7 +61,10 @@ import {
   ShieldAlert,
   Sparkles,
   Upload,
-  Bell
+  Bell,
+  Download,
+  FileText,
+  CalendarClock
 } from 'lucide-react';
 
 interface AdminInventoryModalProps {
@@ -77,6 +81,7 @@ interface AdminInventoryModalProps {
   onRefreshOrders?: () => void;
   registeredUsers?: UserProfile[];
   onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus, notes?: string) => void;
+  onUpdateOrderDeliveryEta?: (orderId: string, date: string, time: string, note?: string) => void;
   onDeleteOrder: (orderId: string) => void;
   onAdminLogout?: () => void;
   projects?: Project[];
@@ -237,6 +242,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   onRefreshOrders,
   registeredUsers = [],
   onUpdateOrderStatus,
+  onUpdateOrderDeliveryEta,
   onDeleteOrder,
   onAdminLogout,
   projects = [],
@@ -495,6 +501,12 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const [newBanSubtitle, setNewBanSubtitle] = useState<string>('');
   const [newBanBadge, setNewBanBadge] = useState<string>('Special Offer');
   const [newBanGrad, setNewBanGrad] = useState<string>('from-blue-600 to-purple-800');
+
+  // Order Delivery ETA Editor State
+  const [editingEtaOrderId, setEditingEtaOrderId] = useState<string | null>(null);
+  const [etaDate, setEtaDate] = useState<string>('');
+  const [etaTime, setEtaTime] = useState<string>('');
+  const [etaNote, setEtaNote] = useState<string>('');
 
   // Order Note State
   const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
@@ -2720,6 +2732,16 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                       className="w-full pl-9 pr-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs text-zinc-900 dark:text-white placeholder-zinc-400 dark:placeholder-zinc-500"
                     />
                   </div>
+                  <button
+                    type="button"
+                    onClick={() => exportOrdersToCsv(orders)}
+                    disabled={orders.length === 0}
+                    className="px-3 py-1.5 bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 shrink-0 disabled:opacity-40 cursor-pointer"
+                    title="Export all orders as CSV"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Export CSV</span>
+                  </button>
                   {onRefreshOrders && (
                     <button
                       type="button"
@@ -2874,23 +2896,142 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                         </div>
                       </div>
 
-                      {/* Admin Notes Section */}
-                      <div className="flex items-center justify-between pt-2 text-xs">
+                      {/* Delivery Date & Time Scheduler (visible for Confirmed / Dispatched / Pending) */}
+                      {order.status !== 'Cancelled' && order.status !== 'Completed' && onUpdateOrderDeliveryEta && (
+                        <div className="p-3 rounded-xl bg-white dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2.5 text-xs">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex items-center gap-2 text-zinc-800 dark:text-zinc-200 font-semibold">
+                              <CalendarClock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                              <span>
+                                {(order.estimatedDeliveryDate || order.estimatedDeliveryTime)
+                                  ? `Scheduled Delivery: ${formatDeliveryEta(order.estimatedDeliveryDate, order.estimatedDeliveryTime)}`
+                                  : 'Schedule Expected Delivery Date & Time'}
+                              </span>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (editingEtaOrderId === order.orderId) {
+                                  setEditingEtaOrderId(null);
+                                } else {
+                                  setEditingEtaOrderId(order.orderId);
+                                  setEtaDate(order.estimatedDeliveryDate || '');
+                                  setEtaTime(order.estimatedDeliveryTime || '');
+                                  setEtaNote(order.trackingNote || '');
+                                }
+                              }}
+                              className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-semibold text-[11px] cursor-pointer"
+                            >
+                              {editingEtaOrderId === order.orderId
+                                ? 'Cancel'
+                                : order.estimatedDeliveryDate
+                                ? 'Update Date & Time'
+                                : 'Set Delivery Date & Time'}
+                            </button>
+                          </div>
+
+                          {order.trackingNote && editingEtaOrderId !== order.orderId && (
+                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                              Note: {order.trackingNote}
+                            </p>
+                          )}
+
+                          {editingEtaOrderId === order.orderId && (
+                            <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2.5">
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                <div>
+                                  <label className="block text-[10px] font-mono uppercase text-zinc-500 dark:text-zinc-400 mb-1">
+                                    Delivery Date
+                                  </label>
+                                  <input
+                                    type="date"
+                                    value={etaDate}
+                                    onChange={(e) => setEtaDate(e.target.value)}
+                                    className="w-full px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                                  />
+                                </div>
+                                <div>
+                                  <label className="block text-[10px] font-mono uppercase text-zinc-500 dark:text-zinc-400 mb-1">
+                                    Time Slot / Time
+                                  </label>
+                                  <input
+                                    type="text"
+                                    value={etaTime}
+                                    onChange={(e) => setEtaTime(e.target.value)}
+                                    placeholder="e.g. 2:00 PM – 4:00 PM"
+                                    className="w-full px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                                  />
+                                </div>
+                              </div>
+
+                              <div className="flex flex-wrap gap-1.5">
+                                {['10:00 AM – 12:00 PM', '2:00 PM – 4:00 PM', '5:00 PM – 7:00 PM'].map((slot) => (
+                                  <button
+                                    key={slot}
+                                    type="button"
+                                    onClick={() => setEtaTime(slot)}
+                                    className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 hover:bg-amber-500/15 text-[10px] font-mono text-zinc-600 dark:text-zinc-300 cursor-pointer"
+                                  >
+                                    {slot}
+                                  </button>
+                                ))}
+                              </div>
+
+                              <input
+                                type="text"
+                                value={etaNote}
+                                onChange={(e) => setEtaNote(e.target.value)}
+                                placeholder="Optional delivery note (e.g. Call 10 min before arrival)"
+                                className="w-full px-2.5 py-1.5 bg-zinc-50 dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-zinc-900 dark:text-white"
+                              />
+
+                              <div className="flex justify-end">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (!etaDate && !etaTime.trim()) return;
+                                    onUpdateOrderDeliveryEta(order.orderId, etaDate, etaTime.trim(), etaNote.trim());
+                                    setEditingEtaOrderId(null);
+                                  }}
+                                  className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs flex items-center gap-1.5 cursor-pointer"
+                                >
+                                  <Check className="w-3.5 h-3.5" />
+                                  <span>Save &amp; Notify Buyer</span>
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* Admin Notes & Actions Section */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs">
                         <div className="text-zinc-500 dark:text-zinc-400 italic">
                           {order.ownerNotes ? `Notes: "${order.ownerNotes}"` : 'No owner notes attached.'}
                         </div>
 
-                        <button
-                          onClick={() => {
-                            if (window.confirm(`Delete order #${order.orderId}?`)) {
-                              onDeleteOrder(order.orderId);
-                            }
-                          }}
-                          className="px-3 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold rounded-lg transition-all flex items-center space-x-1"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span>Delete Order</span>
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => openPrintableInvoice(order)}
+                            className="px-3 py-1 bg-zinc-200/80 hover:bg-zinc-300/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-bold rounded-lg transition-all flex items-center space-x-1 cursor-pointer"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>Invoice</span>
+                          </button>
+
+                          <button
+                            onClick={() => {
+                              if (window.confirm(`Delete order #${order.orderId}?`)) {
+                                onDeleteOrder(order.orderId);
+                              }
+                            }}
+                            className="px-3 py-1 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold rounded-lg transition-all flex items-center space-x-1 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                            <span>Delete Order</span>
+                          </button>
+                        </div>
                       </div>
                     </div>
                   ))}
