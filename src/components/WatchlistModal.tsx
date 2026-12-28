@@ -77,7 +77,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
               <button
                 type="button"
                 onClick={onClearWatchlist}
-                className="px-3 py-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 rounded-lg border border-transparent hover:border-rose-500/20 transition-all flex items-center space-x-1"
+                className="px-3 py-1.5 text-xs font-semibold text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-500/10 rounded-lg border border-transparent hover:border-rose-500/20 transition-all flex items-center space-x-1"
                 title="Clear all saved items"
               >
                 <Trash2 className="w-3.5 h-3.5" />
@@ -88,7 +88,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] rounded-xl transition-all"
+              className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#141821] rounded-xl transition-all"
             >
               <X className="w-5 h-5" />
             </button>
@@ -105,7 +105,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
                   activeFilter === 'all'
                     ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 shadow-xs'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
                 }`}
               >
                 All Items ({totalItemsCount})
@@ -115,7 +115,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
                   activeFilter === 'projects'
                     ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 shadow-xs'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
                 }`}
               >
                 Projects ({totalProjectsCount})
@@ -125,7 +125,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
                 className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${
                   activeFilter === 'products'
                     ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 shadow-xs'
-                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200'
+                    : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
                 }`}
               >
                 Components ({totalProductsCount})
@@ -173,7 +173,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
                     onClose();
                     onNavigateToTab?.('marketplace');
                   }}
-                  className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 transition-all flex items-center space-x-1.5"
+                  className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 transition-all flex items-center space-x-1.5"
                 >
                   <Cpu className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>Browse Hardware Store</span>
@@ -196,7 +196,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
                     {watchedProjects.map((project) => (
                       <div
                         key={project.id}
-                        className="bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-100 dark:bg-[#141821] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 flex flex-col justify-between space-y-3 transition-all group"
+                        className="bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-100 dark:hover:bg-[#141821] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3.5 flex flex-col justify-between space-y-3 transition-all group"
                       >
                         <div className="flex space-x-3">
                           <img
@@ -211,7 +211,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
                               </span>
                               <button
                                 onClick={() => onToggleWatchlistProject(project.id)}
-                                className="text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:text-rose-400 p-1 rounded-md hover:bg-rose-500/10 transition-colors"
+                                className="text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 p-1 rounded-md hover:bg-rose-500/10 transition-colors"
                                 title="Remove from Watchlist"
                               >
                                 <Heart className="w-4 h-4 fill-rose-500 text-rose-500" />
@@ -223,7 +223,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
                                 onSelectProject(project);
                                 onClose();
                               }}
-                              className="font-bold text-sm text-zinc-900 dark:text-white hover:text-amber-600 dark:text-amber-400 transition-colors cursor-pointer line-clamp-1 mt-1"
+                              className="font-bold text-sm text-zinc-900 dark:text-white hover:text-amber-600 dark:hover:text-amber-400 transition-colors cursor-pointer line-clamp-1 mt-1"
                             >
                               {project.title}
                             </h4>
@@ -282,7 +282,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
                     {watchedProducts.map((product) => (
                       <div
                         key={product.id}
-                        className="bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-100 dark:bg-[#141821] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 flex flex-col justify-between space-y-2.5 transition-all group"
+                        className="bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-100 dark:hover:bg-[#141821] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 flex flex-col justify-between space-y-2.5 transition-all group"
                       >
                         <div className="flex items-start space-x-3">
                           <img
@@ -297,7 +297,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
                               </span>
                               <button
                                 onClick={() => onToggleWatchlistProduct(product.id)}
-                                className="text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:text-rose-400 p-0.5 rounded transition-colors"
+                                className="text-zinc-500 dark:text-zinc-400 hover:text-rose-600 dark:hover:text-rose-400 p-0.5 rounded transition-colors"
                                 title="Remove from Watchlist"
                               >
                                 <Heart className="w-3.5 h-3.5 fill-rose-500 text-rose-500" />
@@ -351,7 +351,7 @@ export const WatchlistModal: React.FC<WatchlistModalProps> = ({
           </span>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl transition-all"
+            className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl transition-all"
           >
             Close Watchlist
           </button>

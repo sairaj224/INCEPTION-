@@ -191,7 +191,7 @@ CREATE POLICY "Allow public access on user_profiles" ON public.user_profiles FOR
 
           <button
             onClick={onClose}
-            className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-xl hover:bg-zinc-100 dark:bg-[#141821] transition-all"
+            className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-xl hover:bg-zinc-100 dark:hover:bg-[#141821] transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -241,7 +241,7 @@ CREATE POLICY "Allow public access on user_profiles" ON public.user_profiles FOR
                     href="https://vercel.com/dashboard"
                     target="_blank"
                     rel="noreferrer"
-                    className="text-amber-600 dark:text-amber-400 hover:text-amber-600 dark:text-amber-400 flex items-center space-x-1 font-bold"
+                    className="text-amber-600 dark:text-amber-400 hover:text-amber-600 dark:hover:text-amber-400 flex items-center space-x-1 font-bold"
                   >
                     <span>Vercel Dashboard</span>
                     <ExternalLink className="w-3 h-3" />
@@ -303,7 +303,7 @@ CREATE POLICY "Allow public access on user_profiles" ON public.user_profiles FOR
           </p>
           <button
             onClick={onClose}
-            className="px-5 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl"
+            className="px-5 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl"
           >
             Close Guide
           </button>

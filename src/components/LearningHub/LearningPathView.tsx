@@ -263,7 +263,7 @@ export const LearningPathView: React.FC<LearningPathViewProps> = ({ onOpenVideoM
               const isSubmitted = quizSubmitted[activeStage.id];
               const isCorrect = optIdx === activeStage.quiz.correctIndex;
 
-              let btnStyle = 'bg-white dark:bg-[#10131a] hover:bg-zinc-200 dark:bg-[#141821] border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300';
+              let btnStyle = 'bg-white dark:bg-[#10131a] hover:bg-zinc-200 dark:hover:bg-[#141821] border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300';
               if (isSubmitted) {
                 if (isCorrect) {
                   btnStyle = 'bg-emerald-950/40 border-emerald-500 text-emerald-300 font-bold';

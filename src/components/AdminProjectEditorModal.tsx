@@ -307,7 +307,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
 
           <button
             onClick={onClose}
-            className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-xl hover:bg-zinc-100 dark:bg-[#141821] transition-all"
+            className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-xl hover:bg-zinc-100 dark:hover:bg-[#141821] transition-all"
           >
             <X className="w-6 h-6" />
           </button>
@@ -318,7 +318,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('overview')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'overview' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
+              activeTab === 'overview' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <BookOpen className="w-4 h-4" />
@@ -328,7 +328,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('quiz')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'quiz' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
+              activeTab === 'quiz' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <HelpCircle className="w-4 h-4" />
@@ -339,7 +339,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('bom')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'bom' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
+              activeTab === 'bom' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -349,7 +349,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('wiring')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'wiring' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
+              activeTab === 'wiring' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <Zap className="w-4 h-4" />
@@ -359,7 +359,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('code')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'code' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
+              activeTab === 'code' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <FileCode className="w-4 h-4" />
@@ -369,7 +369,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('simulation')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'simulation' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
+              activeTab === 'simulation' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <Play className="w-4 h-4" />
@@ -379,7 +379,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <button
             onClick={() => setActiveTab('troubleshoot')}
             className={`px-3.5 py-2 rounded-xl flex items-center space-x-1.5 transition-all whitespace-nowrap ${
-              activeTab === 'troubleshoot' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
+              activeTab === 'troubleshoot' ? 'bg-amber-500 text-zinc-950 font-extrabold' : 'text-zinc-500 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-[#141821] hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
             <Cpu className="w-4 h-4" />
@@ -481,7 +481,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                   <button
                     type="button"
                     onClick={() => setIsImagePickerOpen(true)}
-                    className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-amber-700 dark:text-amber-300 font-bold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center space-x-1"
+                    className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-amber-700 dark:text-amber-300 font-bold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center space-x-1"
                   >
                     <ImageIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                     <span>Upload / Pick Image</span>
@@ -532,7 +532,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                       <button
                         type="button"
                         onClick={() => handleRemoveObjective(i)}
-                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300 hover:bg-white dark:bg-[#0e1118] rounded-lg"
+                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-white dark:hover:bg-[#0e1118] rounded-lg"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -601,7 +601,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                     <button
                       type="button"
                       onClick={() => handleRemoveQuiz(idx)}
-                      className="p-1 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300"
+                      className="p-1 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300"
                       title="Remove Question"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -733,7 +733,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                         <button
                           type="button"
                           onClick={() => handleRemoveBomItem(idx)}
-                          className="p-2 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300 hover:bg-white dark:bg-[#0e1118] rounded-xl"
+                          className="p-2 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-white dark:hover:bg-[#0e1118] rounded-xl"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -826,7 +826,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                       <button
                         type="button"
                         onClick={() => handleRemovePinout(idx)}
-                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300"
+                        className="p-1.5 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -1004,7 +1004,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
                   <button
                     type="button"
                     onClick={() => setTroubleshooterTips(troubleshooterTips.filter((_, i) => i !== idx))}
-                    className="p-2 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:text-rose-300"
+                    className="p-2 text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1032,7 +1032,7 @@ export const AdminProjectEditorModal: React.FC<AdminProjectEditorModalProps> = (
           <div className="flex items-center space-x-3 w-full sm:w-auto justify-end">
             <button
               onClick={onClose}
-              className="px-4 py-2.5 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded-2xl text-xs transition-all"
+              className="px-4 py-2.5 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded-2xl text-xs transition-all"
             >
               Cancel
             </button>

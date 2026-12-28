@@ -116,7 +116,7 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] transition-all"
+            className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#141821] transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -129,7 +129,7 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
             className={`flex-1 py-3 text-center transition-colors flex items-center justify-center space-x-1.5 ${
               activeTab === 'guide'
                 ? 'text-cyan-700 dark:text-cyan-400 border-b-2 border-cyan-400 bg-zinc-100 dark:bg-[#141821]'
-                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
             }`}
           >
             <Cpu className="w-4 h-4" />
@@ -140,7 +140,7 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
             className={`flex-1 py-3 text-center transition-colors flex items-center justify-center space-x-1.5 ${
               activeTab === 'reviews'
                 ? 'text-cyan-700 dark:text-cyan-400 border-b-2 border-cyan-400 bg-zinc-100 dark:bg-[#141821]'
-                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200'
+                : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200'
             }`}
           >
             <MessageSquare className="w-4 h-4" />
@@ -217,7 +217,7 @@ export const ComponentExplainerModal: React.FC<ComponentExplainerModalProps> = (
               <button
                 onClick={handleFetchDetailedAiExplanation}
                 disabled={loadingAi}
-                className="w-full py-2.5 px-4 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-semibold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center space-x-2 transition-all"
+                className="w-full py-2.5 px-4 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-semibold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center space-x-2 transition-all"
               >
                 {loadingAi ? (
                   <Loader2 className="w-4 h-4 animate-spin text-cyan-700 dark:text-cyan-400" />

@@ -205,7 +205,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
       <div className="flex items-center justify-between">
         <button
           onClick={onBack}
-          className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0e1118] hover:bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-semibold shadow-sm transition-all"
+          className="flex items-center space-x-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#0e1118] hover:bg-zinc-50 dark:hover:bg-[#121620] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-semibold shadow-sm transition-all"
         >
           <ArrowLeft className="w-4 h-4" />
           <span>Back to Projects Workspace</span>
@@ -243,7 +243,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
             <button
               type="button"
               onClick={() => setIsImageModalOpen(true)}
-              className="absolute top-4 right-4 px-3 py-1.5 rounded-xl bg-white dark:bg-[#0e1118] hover:bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white font-bold text-xs backdrop-blur-md border border-zinc-200 dark:border-zinc-800 shadow-md flex items-center space-x-1.5 transition-all z-20"
+              className="absolute top-4 right-4 px-3 py-1.5 rounded-xl bg-white dark:bg-[#0e1118] hover:bg-white dark:hover:bg-[#0e1118] text-zinc-900 dark:text-white font-bold text-xs backdrop-blur-md border border-zinc-200 dark:border-zinc-800 shadow-md flex items-center space-x-1.5 transition-all z-20"
             >
               <ImageIcon className="w-4 h-4 text-amber-600 dark:text-amber-400" />
               <span>Change Project Hero Photo</span>
@@ -287,7 +287,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-lg text-xs font-bold whitespace-nowrap transition-all ${
                 activeTab === tab.id
                   ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 shadow-sm'
-                  : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:bg-zinc-800'
+                  : 'text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800'
               }`}
             >
               <span>{tab.label}</span>
@@ -383,7 +383,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       .map((i) => ({ product: i.product, quantity: i.quantity }))
                   );
                 }}
-                className="w-full py-2.5 px-4 rounded-lg bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
+                className="w-full py-2.5 px-4 rounded-lg bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-900 dark:text-white font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-sm"
               >
                 <ShoppingCart className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                 <span>Add Filtered BOM to Cart (₹{netCostWithOwned})</span>
@@ -395,8 +395,8 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   onClick={() => onToggleWatchlist(project.id)}
                   className={`w-full py-2.5 px-4 rounded-lg border font-bold text-xs flex items-center justify-center space-x-2 transition-all shadow-xs ${
                     isWatched
-                      ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 border-rose-200 dark:border-rose-500/30 hover:bg-rose-100 dark:bg-rose-500/15'
-                      : 'bg-white dark:bg-[#0e1118] text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:bg-[#121620]'
+                      ? 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 border-rose-200 dark:border-rose-500/30 hover:bg-rose-100 dark:hover:bg-rose-500/15'
+                      : 'bg-white dark:bg-[#0e1118] text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-50 dark:hover:bg-[#121620]'
                   }`}
                 >
                   <Heart className={`w-4 h-4 ${isWatched ? 'fill-rose-600 text-rose-600' : 'text-zinc-500 dark:text-zinc-400'}`} />
@@ -484,7 +484,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                   setQuizSubmitted(false);
                   setQuizAnswers({});
                 }}
-                className="px-4 py-2 rounded-lg bg-zinc-100 dark:bg-[#141821] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold flex items-center space-x-1"
+                className="px-4 py-2 rounded-lg bg-zinc-100 dark:bg-[#141821] text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-xs font-semibold flex items-center space-x-1"
               >
                 <RotateCcw className="w-4 h-4" />
                 <span>Retry Quiz</span>
@@ -573,7 +573,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
                       <tr
                         key={idx}
                         className={`transition-colors ${
-                          item.isOwned ? 'bg-emerald-50 dark:bg-emerald-500/10 text-zinc-500 dark:text-zinc-400' : 'hover:bg-zinc-50 dark:bg-[#121620] text-zinc-800 dark:text-zinc-200'
+                          item.isOwned ? 'bg-emerald-50 dark:bg-emerald-500/10 text-zinc-500 dark:text-zinc-400' : 'hover:bg-zinc-50 dark:hover:bg-[#121620] text-zinc-800 dark:text-zinc-200'
                         }`}
                       >
                         {/* "Own Components" Checkbox */}
@@ -668,7 +668,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
               </thead>
               <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800">
                 {project.pinoutTable.map((p, idx) => (
-                  <tr key={idx} className="hover:bg-zinc-50 dark:bg-[#121620] text-zinc-800 dark:text-zinc-200">
+                  <tr key={idx} className="hover:bg-zinc-50 dark:hover:bg-[#121620] text-zinc-800 dark:text-zinc-200">
                     <td className="p-3.5 font-bold text-zinc-900 dark:text-white">{p.componentName}</td>
                     <td className="p-3.5 font-mono text-amber-600 dark:text-amber-400 font-semibold">{p.componentPin}</td>
                     <td className="p-3.5 font-mono text-zinc-700 dark:text-zinc-300 font-semibold">{p.boardPin}</td>
@@ -717,7 +717,7 @@ export const ProjectDetailView: React.FC<ProjectDetailViewProps> = ({
 
             <button
               onClick={handleCopyCode}
-              className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white text-xs font-semibold shadow-sm transition-all"
+              className="flex items-center space-x-2 px-3.5 py-1.5 rounded-lg bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-900 dark:text-white text-xs font-semibold shadow-sm transition-all"
             >
               {codeCopied ? <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-4 h-4" />}
               <span>{codeCopied ? 'Code Copied!' : 'Copy Code'}</span>

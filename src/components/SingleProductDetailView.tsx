@@ -64,7 +64,10 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
 
   React.useEffect(() => {
     setSelectedImage(product.image);
-  }, [product.id, product.image]);
+    setReviewsList(product.reviews || []);
+    setQuantity(1);
+    setReviewSubmitted(false);
+  }, [product.id, product.image, product.reviews]);
 
   // Review Form State (no fake/demo reviews)
   const [reviewsList, setReviewsList] = useState<ProductReview[]>(product.reviews || []);
@@ -112,10 +115,15 @@ export const SingleProductDetailView: React.FC<SingleProductDetailViewProps> = (
     setReviewsList(updatedList);
 
     if (onUpdateProduct) {
+      const avgRating =
+        Math.round(
+          (updatedList.reduce((sum, r) => sum + (Number(r.rating) || 5), 0) / updatedList.length) * 10
+        ) / 10;
       onUpdateProduct({
         ...product,
         reviews: updatedList,
         reviewCount: updatedList.length,
+        rating: avgRating,
       });
     }
 

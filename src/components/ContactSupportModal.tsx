@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, HelpCircle, MessageSquare, Phone, Mail, Send, CheckCircle2, ChevronDown, ChevronUp, AlertCircle, ShoppingBag, ShieldCheck, Upload, FileText, Paperclip } from 'lucide-react';
 import { UserProfile, PlacedOrder } from '../types';
 import { validateAndProcessFileUpload, ValidatedFileResult } from '../lib/fileUpload';
@@ -27,7 +27,15 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
   const [attachment, setAttachment] = useState<ValidatedFileResult | null>(null);
   const [uploadError, setUploadError] = useState<string>('');
   const [isSubmitted, setIsSubmitted] = useState<boolean>(false);
+  const [ticketId, setTicketId] = useState<string>('');
   const [expandedFaq, setExpandedFaq] = useState<number | null>(0);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSelectedOrderId(effectiveOrderId);
+      setIsSubmitted(false);
+    }
+  }, [isOpen, effectiveOrderId]);
 
   if (!isOpen) return null;
 
@@ -48,6 +56,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
   const handleSubmitInquiry = (e: React.FormEvent) => {
     e.preventDefault();
     if (!message.trim()) return;
+    setTicketId('TKT-' + Math.floor(100000 + Math.random() * 900000));
     setIsSubmitted(true);
   };
 
@@ -98,7 +107,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 sm:p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] transition-all"
+            className="p-1.5 sm:p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#141821] transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -126,7 +135,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
 
           <a
             href="mailto:support@inception-hardware.in"
-            className="p-2.5 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl flex items-center justify-center space-x-2 transition-all shadow-sm"
+            className="p-2.5 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl flex items-center justify-center space-x-2 transition-all shadow-sm"
           >
             <Mail className="w-4 h-4" />
             <span>Email Campus Store</span>
@@ -143,29 +152,42 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
                 <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Send Support Ticket / Inquiry</h3>
                 <p className="text-[11px] text-zinc-500 dark:text-zinc-400">Our campus store team responds within 15 minutes.</p>
               </div>
-              <span className="px-2.5 py-1 bg-blue-100 text-amber-700 dark:text-amber-300 font-bold rounded-full text-[10px] uppercase">
+              <span className="px-2.5 py-1 bg-amber-500/15 border border-amber-500/30 text-amber-700 dark:text-amber-300 font-bold rounded-full text-[10px] uppercase">
                 Active Priority Support
               </span>
             </div>
 
             {isSubmitted ? (
-              <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-center space-y-2">
+              <div className="p-4 bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/30 rounded-xl text-center space-y-2.5">
                 <CheckCircle2 className="w-8 h-8 text-emerald-600 mx-auto" />
-                <h4 className="font-bold text-zinc-900 dark:text-white text-sm">Support Ticket Received!</h4>
+                <h4 className="font-bold text-zinc-900 dark:text-white text-sm">Inquiry Ready to Send ({ticketId})</h4>
                 <p className="text-zinc-600 dark:text-zinc-400 text-xs">
-                  Ticket #TKT-{(Math.random() * 10000).toFixed(0)} generated. Our store manager will call you back at{' '}
-                  <span className="font-bold text-zinc-900 dark:text-white">{userProfile.phone}</span> shortly.
+                  Send your prepared message directly to our support team on WhatsApp for the fastest response
+                  {userProfile.phone ? ` (callback: ${userProfile.phone})` : ''}.
                 </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSubmitted(false);
-                    setMessage('');
-                  }}
-                  className="mt-2 px-4 py-1.5 bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold rounded-lg text-xs"
-                >
-                  Submit Another Ticket
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  <a
+                    href={`https://wa.me/${storePhone}?text=${encodeURIComponent(
+                      `[${ticketId}] ${whatsappText}\nMessage: ${message}`
+                    )}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg text-xs inline-flex items-center gap-1.5"
+                  >
+                    <MessageSquare className="w-3.5 h-3.5" />
+                    <span>Send on WhatsApp</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSubmitted(false);
+                      setMessage('');
+                    }}
+                    className="px-4 py-1.5 bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white font-bold rounded-lg text-xs cursor-pointer"
+                  >
+                    Submit Another
+                  </button>
+                </div>
               </div>
             ) : (
               <form onSubmit={handleSubmitInquiry} className="space-y-3">
@@ -280,7 +302,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setExpandedFaq(isExpanded ? null : idx)}
-                      className="w-full p-3.5 text-left font-bold text-zinc-800 dark:text-zinc-200 flex items-center justify-between bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-100 dark:bg-[#141821] transition-colors"
+                      className="w-full p-3.5 text-left font-bold text-zinc-800 dark:text-zinc-200 flex items-center justify-between bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-100 dark:hover:bg-[#141821] transition-colors"
                     >
                       <span>{faq.q}</span>
                       {isExpanded ? (
@@ -307,7 +329,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
           <span className="text-zinc-500 dark:text-zinc-400">Inception Hardware Store • Campus Tech Support</span>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold rounded-lg shadow-sm"
+            className="px-4 py-2 bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-900 dark:text-white font-bold rounded-lg shadow-sm"
           >
             Close Support
           </button>

@@ -55,7 +55,7 @@ export const CookieSettingsModal: React.FC<CookieSettingsModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] transition-colors"
+            className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#141821] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -153,7 +153,7 @@ export const CookieSettingsModal: React.FC<CookieSettingsModalProps> = ({
           <div className="flex items-center space-x-2">
             <button
               onClick={onClose}
-              className="px-3.5 py-1.5 bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:bg-zinc-800 text-xs font-semibold rounded-xl transition-colors"
+              className="px-3.5 py-1.5 bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200 dark:hover:bg-zinc-800 text-xs font-semibold rounded-xl transition-colors"
             >
               Cancel
             </button>

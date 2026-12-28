@@ -1057,7 +1057,7 @@ export default function App() {
     if (isSupabaseConfigured()) {
       createSupabaseOrder({
         id: newOrder.orderId,
-        userEmail: newOrder.buyer?.email || 'guest@student.edu',
+        userEmail: newOrder.buyer?.email || '',
         items: newOrder.items || [],
         totalAmount: newOrder.items?.reduce((sum, item) => sum + item.price * item.quantity, 0) || 0,
         deliveryMethod: newOrder.buyer?.hostelAddress ? 'hostel' : 'pickup',
@@ -1653,7 +1653,7 @@ export default function App() {
               onBuyNow={(prod, qty) => {
                 if (!userProfile.isLoggedIn) {
                   setPendingAuthAction({ type: 'buyNow', product: prod, quantity: qty });
-                  setBuyerLoginMessage('Please verify your email OTP and enter your delivery details to proceed to express checkout.');
+                  setBuyerLoginMessage('Please sign in and enter your delivery details to proceed to express checkout.');
                   setIsBuyerLoginOpen(true);
                   return;
                 }

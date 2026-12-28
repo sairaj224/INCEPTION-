@@ -60,7 +60,7 @@ export const ProjectFinderModal: React.FC<ProjectFinderModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] transition-all"
+            className="p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#141821] transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -105,21 +105,21 @@ export const ProjectFinderModal: React.FC<ProjectFinderModalProps> = ({
                   <button 
                     type="button" 
                     onClick={() => setBudget(300)} 
-                    className="hover:text-cyan-700 dark:text-cyan-300 transition-colors cursor-pointer"
+                    className="hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors cursor-pointer"
                   >
                     ₹300 (Micro)
                   </button>
                   <button 
                     type="button" 
                     onClick={() => setBudget(1000)} 
-                    className="hover:text-cyan-700 dark:text-cyan-300 transition-colors cursor-pointer"
+                    className="hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors cursor-pointer"
                   >
                     ₹1,000 (Standard)
                   </button>
                   <button 
                     type="button" 
                     onClick={() => setBudget(2000)} 
-                    className="hover:text-cyan-700 dark:text-cyan-300 transition-colors cursor-pointer"
+                    className="hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors cursor-pointer"
                   >
                     ₹2,000 (Advanced)
                   </button>
@@ -147,7 +147,7 @@ export const ProjectFinderModal: React.FC<ProjectFinderModalProps> = ({
                       className={`px-3 py-2 text-xs font-medium rounded-xl border transition-all text-left ${
                         interest === area
                           ? 'bg-indigo-600 text-white border-indigo-500 shadow-md shadow-indigo-600/30'
-                          : 'bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-200 dark:bg-zinc-800'
+                          : 'bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-800'
                       }`}
                     >
                       {area}
@@ -174,7 +174,7 @@ export const ProjectFinderModal: React.FC<ProjectFinderModalProps> = ({
                       className={`p-3 rounded-xl border text-left transition-all ${
                         skillLevel === item.level
                           ? 'bg-cyan-500/10 text-cyan-700 dark:text-cyan-300 border-cyan-500/50 ring-1 ring-cyan-500/50'
-                          : 'bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:bg-[#141821]'
+                          : 'bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-[#141821]'
                       }`}
                     >
                       <div className="font-bold text-sm text-zinc-900 dark:text-white">{item.level}</div>
@@ -244,7 +244,7 @@ export const ProjectFinderModal: React.FC<ProjectFinderModalProps> = ({
                         <span className="w-6 h-6 rounded-full bg-cyan-500/20 text-cyan-700 dark:text-cyan-400 text-xs font-bold flex items-center justify-center">
                           {index + 1}
                         </span>
-                        <h3 className="text-base font-bold text-zinc-900 dark:text-white group-hover:text-cyan-700 dark:text-cyan-300 transition-colors">
+                        <h3 className="text-base font-bold text-zinc-900 dark:text-white group-hover:text-cyan-700 dark:hover:text-cyan-300 transition-colors">
                           {rec.title}
                         </h3>
                       </div>

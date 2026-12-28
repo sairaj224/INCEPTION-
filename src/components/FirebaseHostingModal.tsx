@@ -51,7 +51,7 @@ export const FirebaseHostingModal: React.FC<FirebaseHostingModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-xl hover:bg-zinc-100 dark:bg-[#141821] transition-all"
+            className="p-2 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white rounded-xl hover:bg-zinc-100 dark:hover:bg-[#141821] transition-all"
             aria-label="Close modal"
           >
             <X className="w-5 h-5" />
@@ -172,7 +172,7 @@ export const FirebaseHostingModal: React.FC<FirebaseHostingModalProps> = ({
             href={`https://console.firebase.google.com/project/${projectId}/overview`}
             target="_blank"
             rel="noreferrer"
-            className="flex items-center space-x-1.5 text-xs text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:text-amber-300 font-bold"
+            className="flex items-center space-x-1.5 text-xs text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 font-bold"
           >
             <span>Open Firebase Console</span>
             <ExternalLink className="w-3.5 h-3.5" />
@@ -180,7 +180,7 @@ export const FirebaseHostingModal: React.FC<FirebaseHostingModalProps> = ({
 
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl text-xs transition-colors"
+            className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl text-xs transition-colors"
           >
             Close Guide
           </button>

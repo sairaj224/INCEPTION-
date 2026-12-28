@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
-import { CartItem, UserProfile, PlacedOrder } from '../types';
+import React, { useState, useEffect } from 'react';
+import { CartItem, UserProfile, PlacedOrder, Coupon } from '../types';
 import { X, Trash2, CheckCircle2, ArrowRight, Sparkles, Loader2, CreditCard, User, Phone, MapPin, Building, GraduationCap, Banknote, ShieldCheck, Plus, Minus, Tag, HelpCircle, Ban, Mail, Package } from 'lucide-react';
-import { saveUserToFirestore } from '../lib/firebase';
+import { saveUserToFirestore, subscribeToStoreConfigDoc } from '../lib/firebase';
 
 interface CartCheckoutModalProps {
   isOpen: boolean;
@@ -62,9 +62,28 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
     onClose();
   };
 
+  // Live Coupons from Admin (Firestore store_config/coupons)
+  const [availableCoupons, setAvailableCoupons] = useState<Coupon[]>(() => {
+    try {
+      const saved = localStorage.getItem('inception_admin_coupons');
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return [];
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const unsub = subscribeToStoreConfigDoc<Coupon>('coupons', (items) => {
+      if (Array.isArray(items)) setAvailableCoupons(items);
+    });
+    return () => {
+      if (typeof unsub === 'function') unsub();
+    };
+  }, [isOpen]);
+
   // Promo Code State
   const [couponInput, setCouponInput] = useState<string>('');
-  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; type: 'flat' | 'percent' | 'freekit' } | null>(null);
+  const [appliedCoupon, setAppliedCoupon] = useState<{ code: string; discount: number; type: 'flat' | 'fixed' | 'percent' | 'freekit' } | null>(null);
   const [couponError, setCouponError] = useState<string>('');
   const [contactError, setContactError] = useState<string>('');
 
@@ -113,7 +132,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   // Compute coupon discount
   let couponDiscount = 0;
   if (appliedCoupon) {
-    if (appliedCoupon.type === 'flat') couponDiscount = appliedCoupon.discount;
+    if (appliedCoupon.type === 'flat' || appliedCoupon.type === 'fixed') couponDiscount = appliedCoupon.discount;
     else if (appliedCoupon.type === 'percent') couponDiscount = Math.round(rawSubtotal * (appliedCoupon.discount / 100));
     else if (appliedCoupon.type === 'freekit') couponDiscount = kitFee;
   }
@@ -123,17 +142,41 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   const handleApplyCoupon = () => {
     setCouponError('');
     const code = couponInput.trim().toUpperCase();
-    if (code === 'CAMPUS50') {
-      setAppliedCoupon({ code: 'CAMPUS50', discount: 50, type: 'flat' });
-    } else if (code === 'WELCOME10' || code === 'HARDWARE10') {
-      setAppliedCoupon({ code, discount: 10, type: 'percent' });
-    } else if (code === 'STUDENT20') {
-      setAppliedCoupon({ code: 'STUDENT20', discount: 20, type: 'percent' });
-    } else if (code === 'FREEDEL') {
-      setAppliedCoupon({ code: 'FREEDEL', discount: 99, type: 'freekit' });
-    } else {
-      setCouponError('Invalid coupon code. Try CAMPUS50, HARDWARE10, STUDENT20, or FREEDEL.');
+    if (!code) {
+      setCouponError('Please enter a coupon code.');
+      return;
     }
+
+    const match = availableCoupons.find((c) => c.code.toUpperCase() === code);
+    if (!match) {
+      setCouponError('Invalid or unavailable coupon code.');
+      return;
+    }
+    if (!match.isActive) {
+      setCouponError(`Coupon ${code} is currently inactive.`);
+      return;
+    }
+    if (match.expiryDate) {
+      const exp = new Date(`${match.expiryDate}T23:59:59`);
+      if (!Number.isNaN(exp.getTime()) && exp < new Date()) {
+        setCouponError(`Coupon ${code} has expired.`);
+        return;
+      }
+    }
+    if (match.maxUses > 0 && match.timesUsed >= match.maxUses) {
+      setCouponError(`Coupon ${code} has reached its usage limit.`);
+      return;
+    }
+    if (match.minOrderValue > 0 && rawSubtotal < match.minOrderValue) {
+      setCouponError(`Add ₹${match.minOrderValue - rawSubtotal} more to use ${code} (min order ₹${match.minOrderValue}).`);
+      return;
+    }
+
+    setAppliedCoupon({
+      code: match.code.toUpperCase(),
+      discount: match.discountValue,
+      type: match.discountType === 'percent' ? 'percent' : 'fixed',
+    });
   };
 
   const handlePay = async () => {
@@ -286,7 +329,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
 
           <button
             onClick={handleCloseModal}
-            className="p-1.5 sm:p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] transition-all"
+            className="p-1.5 sm:p-2 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#141821] transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -354,7 +397,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                     {cartItems.map((item) => (
                       <div
                         key={item.product.id}
-                        className="p-3.5 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-100 dark:bg-[#141821] border border-zinc-200 dark:border-zinc-800 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all"
+                        className="p-3.5 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-100 dark:hover:bg-[#141821] border border-zinc-200 dark:border-zinc-800 rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 transition-all"
                       >
                         <div className="flex items-start space-x-3 min-w-0 flex-1">
                           <img
@@ -392,7 +435,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                                   if (item.quantity > 1) item.quantity--;
                                 }
                               }}
-                              className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center text-zinc-700 dark:text-zinc-300 font-bold text-xs transition-colors"
+                              className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-700 dark:text-zinc-300 font-bold text-xs transition-colors"
                             >
                               <Minus className="w-3 h-3" />
                             </button>
@@ -406,7 +449,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                                   item.quantity++;
                                 }
                               }}
-                              className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center text-zinc-700 dark:text-zinc-300 font-bold text-xs transition-colors"
+                              className="w-6 h-6 rounded-lg bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 flex items-center justify-center text-zinc-700 dark:text-zinc-300 font-bold text-xs transition-colors"
                             >
                               <Plus className="w-3 h-3" />
                             </button>
@@ -461,27 +504,27 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   <div className="space-y-1.5">
                     <label className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1">
                       <Tag className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                      <span>Apply Campus Coupon / Promo Code</span>
+                      <span>Apply Coupon / Promo Code</span>
                     </label>
                     <div className="flex space-x-2">
                       <input
                         type="text"
                         value={couponInput}
                         onChange={(e) => setCouponInput(e.target.value)}
-                        placeholder="e.g. CAMPUS50, HARDWARE10"
+                        placeholder="Enter promo code"
                         className="flex-1 px-3 py-1.5 bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-lg text-xs uppercase font-mono text-zinc-900 dark:text-white focus:outline-none focus:border-amber-500"
                       />
                       <button
                         type="button"
                         onClick={handleApplyCoupon}
-                        className="px-3 py-1.5 bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold text-xs rounded-lg transition-colors"
+                        className="px-3 py-1.5 bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-white font-bold text-xs rounded-lg transition-colors cursor-pointer"
                       >
                         Apply
                       </button>
                     </div>
 
                     {appliedCoupon && (
-                      <div className="p-2 bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 rounded-lg flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 font-bold">
+                      <div className="p-2 bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 rounded-lg flex items-center justify-between text-xs text-emerald-800 dark:text-emerald-300 font-bold">
                         <span>✓ Coupon {appliedCoupon.code} Applied</span>
                         <button
                           type="button"
@@ -533,7 +576,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                   </div>
 
                   {(studentDiscount > 0 || couponDiscount > 0) && (
-                    <div className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-500/15/80 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 dark:text-emerald-200 font-bold text-[11px] text-center">
+                    <div className="p-2.5 rounded-xl bg-emerald-100 dark:bg-emerald-500/15 border border-emerald-200 dark:border-emerald-500/30 text-emerald-800 dark:text-emerald-300 font-bold text-[11px] text-center">
                       🎉 You save ₹{studentDiscount + couponDiscount} on this order!
                     </div>
                   )}
@@ -1081,7 +1124,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
               {onOpenSupport && (
                 <button
                   onClick={() => onOpenSupport(orderId)}
-                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold text-xs flex items-center justify-center space-x-1.5 border border-zinc-200 dark:border-zinc-800 transition-all cursor-pointer"
+                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-bold text-xs flex items-center justify-center space-x-1.5 border border-zinc-200 dark:border-zinc-800 transition-all cursor-pointer"
                 >
                   <HelpCircle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
                   <span>Contact Support</span>
@@ -1096,7 +1139,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                       setIsCancelled(true);
                     }
                   }}
-                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:bg-rose-500/15 text-rose-700 font-bold text-xs flex items-center justify-center space-x-1.5 border border-rose-200 dark:border-rose-500/30 transition-all cursor-pointer"
+                  className="w-full sm:flex-1 py-2.5 rounded-xl bg-rose-50 dark:bg-rose-500/10 hover:bg-rose-100 dark:hover:bg-rose-500/15 text-rose-700 font-bold text-xs flex items-center justify-center space-x-1.5 border border-rose-200 dark:border-rose-500/30 transition-all cursor-pointer"
                 >
                   <Ban className="w-4 h-4 text-rose-600" />
                   <span>Cancel Order</span>
@@ -1106,7 +1149,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
 
             <button
               onClick={handleCloseModal}
-              className="w-full py-3 rounded-xl bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-900 dark:text-white font-bold text-xs shadow-sm transition-all"
+              className="w-full py-3 rounded-xl bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-900 dark:text-white font-bold text-xs shadow-sm transition-all"
             >
               Back to Inception Hardware Workspace
             </button>

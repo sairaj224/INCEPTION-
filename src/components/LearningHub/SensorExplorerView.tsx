@@ -192,7 +192,7 @@ export const SensorExplorerView: React.FC<SensorExplorerViewProps> = ({ onOpenVi
                       className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-sm font-mono text-[11px] uppercase tracking-wider transition-all cursor-pointer ${
                         isActive
                           ? 'bg-amber-400 text-zinc-950 font-bold shadow-xs'
-                          : 'bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800'
+                          : 'bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 border border-zinc-200 dark:border-zinc-800'
                       }`}
                     >
                       <Icon className="w-3.5 h-3.5" />
@@ -368,7 +368,7 @@ export const SensorExplorerView: React.FC<SensorExplorerViewProps> = ({ onOpenVi
                       </thead>
                       <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 bg-white dark:bg-[#10131a]">
                         {selectedSensor.pinoutGuide.map((pin) => (
-                          <tr key={pin.pinNumber} className="hover:bg-white dark:bg-[#0e1118] transition-colors">
+                          <tr key={pin.pinNumber} className="hover:bg-white dark:hover:bg-[#0e1118] transition-colors">
                             <td className="py-2 px-3 font-bold text-amber-600 dark:text-amber-400">{pin.pinNumber}</td>
                             <td className="py-2 px-3 font-bold text-zinc-900 dark:text-zinc-100">{pin.pinName}</td>
                             <td className="py-2 px-3 text-zinc-600 dark:text-zinc-300 font-sans">{pin.function}</td>
@@ -444,7 +444,7 @@ export const SensorExplorerView: React.FC<SensorExplorerViewProps> = ({ onOpenVi
 
                       <button
                         onClick={() => handleCopyCode(ex.code, idx)}
-                        className="px-2.5 py-1 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-800 dark:text-zinc-200 text-[11px] font-mono uppercase tracking-wider flex items-center space-x-1 border border-zinc-200 dark:border-zinc-800 transition-all cursor-pointer"
+                        className="px-2.5 py-1 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-800 dark:text-zinc-200 text-[11px] font-mono uppercase tracking-wider flex items-center space-x-1 border border-zinc-200 dark:border-zinc-800 transition-all cursor-pointer"
                       >
                         {copiedCodeIndex === idx ? (
                           <>
@@ -606,7 +606,7 @@ export const SensorExplorerView: React.FC<SensorExplorerViewProps> = ({ onOpenVi
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     {selectedSensor.miniProjects.map((proj, i) => (
-                      <div key={i} className="p-4 rounded-md bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2 flex flex-col justify-between hover:border-zinc-200 dark:border-zinc-800 transition-colors">
+                      <div key={i} className="p-4 rounded-md bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2 flex flex-col justify-between hover:border-zinc-200 dark:hover:border-zinc-800 transition-colors">
                         <div className="space-y-1">
                           <div className="flex items-center justify-between">
                             <span className="text-[10px] font-mono font-bold px-2 py-0.5 rounded-sm bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 text-amber-600 dark:text-amber-400 uppercase tracking-wider">

@@ -202,7 +202,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
           <button
             onClick={() => setIsZenMode(!isZenMode)}
             title={isZenMode ? 'Exit Reader Mode' : 'Enter Distraction-Free Reader Mode'}
-            className="p-2 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-all border border-zinc-200 dark:border-zinc-800 cursor-pointer"
+            className="p-2 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-all border border-zinc-200 dark:border-zinc-800 cursor-pointer"
           >
             {isZenMode ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
           </button>
@@ -226,7 +226,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
                     key={item.id}
                     type="button"
                     onClick={(e) => handleJumpToSection(e, item.id)}
-                    className="w-full text-left block px-2.5 py-1.5 rounded-sm text-zinc-500 dark:text-zinc-400 hover:text-amber-600 dark:text-amber-400 hover:bg-white dark:bg-[#0e1118] transition-colors truncate cursor-pointer font-sans"
+                    className="w-full text-left block px-2.5 py-1.5 rounded-sm text-zinc-500 dark:text-zinc-400 hover:text-amber-600 dark:hover:text-amber-400 hover:bg-white dark:hover:bg-[#0e1118] transition-colors truncate cursor-pointer font-sans"
                   >
                     {item.label}
                   </button>
@@ -476,7 +476,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
               {activeTutorial.componentsNeeded.map((comp, idx) => (
                 <div
                   key={idx}
-                  className="p-4 rounded-md bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between space-y-3 hover:border-zinc-200 dark:border-zinc-800 transition-all"
+                  className="p-4 rounded-md bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 flex flex-col justify-between space-y-3 hover:border-zinc-200 dark:hover:border-zinc-800 transition-all"
                 >
                   <div className="space-y-1.5">
                     <div className="flex items-center justify-between">
@@ -538,7 +538,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
                 </thead>
                 <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 bg-white dark:bg-[#10131a]">
                   {activeTutorial.pinoutTable.map((row, idx) => (
-                    <tr key={idx} className="hover:bg-white dark:bg-[#0e1118] transition-colors">
+                    <tr key={idx} className="hover:bg-white dark:hover:bg-[#0e1118] transition-colors">
                       <td className="p-3 font-bold text-amber-600 dark:text-amber-400">{row.pinName}</td>
                       <td className="p-3 text-zinc-800 dark:text-zinc-200 font-semibold">{row.esp32Pin}</td>
                       <td className="p-3 text-zinc-500 dark:text-zinc-400">{row.esp32S3Pin || 'GPIO 8 / 9'}</td>
@@ -652,7 +652,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
                   className={`px-3 py-1.5 rounded-sm text-xs font-mono uppercase tracking-wider transition-all flex items-center space-x-2 cursor-pointer ${
                     activeCodeTab === idx
                       ? 'bg-amber-400 text-zinc-950 font-bold shadow-xs'
-                      : 'bg-white dark:bg-[#0e1118] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:bg-[#141821] border border-zinc-200 dark:border-zinc-800'
+                      : 'bg-white dark:bg-[#0e1118] text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#141821] border border-zinc-200 dark:border-zinc-800'
                   }`}
                 >
                   <FileCode className="w-3.5 h-3.5" />
@@ -673,7 +673,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
                 <div className="flex items-center space-x-2 shrink-0">
                   <button
                     onClick={() => handleCopyCode(currentSnippet.code)}
-                    className="px-3 py-1.5 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-800 dark:text-zinc-200 font-mono text-xs uppercase tracking-wider transition-all flex items-center space-x-1.5 cursor-pointer border border-zinc-200 dark:border-zinc-800"
+                    className="px-3 py-1.5 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-800 dark:text-zinc-200 font-mono text-xs uppercase tracking-wider transition-all flex items-center space-x-1.5 cursor-pointer border border-zinc-200 dark:border-zinc-800"
                   >
                     {copiedCode ? (
                       <>
@@ -690,7 +690,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
 
                   <button
                     onClick={() => handleDownloadIno(currentSnippet.filename, currentSnippet.code)}
-                    className="px-3 py-1.5 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:text-amber-300 font-mono text-xs uppercase tracking-wider transition-all flex items-center space-x-1.5 border border-amber-400/30 cursor-pointer"
+                    className="px-3 py-1.5 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-amber-600 dark:text-amber-400 hover:text-amber-700 dark:hover:text-amber-300 font-mono text-xs uppercase tracking-wider transition-all flex items-center space-x-1.5 border border-amber-400/30 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5" />
                     <span>Download .ino</span>
@@ -748,37 +748,37 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-zinc-200 dark:divide-zinc-800 bg-white dark:bg-[#10131a] text-[11px]">
-                  <tr className="hover:bg-white dark:bg-[#0e1118] transition-colors">
+                  <tr className="hover:bg-white dark:hover:bg-[#0e1118] transition-colors">
                     <td className="p-3 text-amber-600 dark:text-amber-400 font-bold">ledBrightness</td>
                     <td className="p-3 text-emerald-600 dark:text-emerald-400">60</td>
                     <td className="p-3 font-sans text-zinc-600 dark:text-zinc-300">LED current power drive (~12mA)</td>
                     <td className="p-3 text-zinc-500 dark:text-zinc-400">0 (Off) to 255 (50mA)</td>
                   </tr>
-                  <tr className="hover:bg-white dark:bg-[#0e1118] transition-colors">
+                  <tr className="hover:bg-white dark:hover:bg-[#0e1118] transition-colors">
                     <td className="p-3 text-amber-600 dark:text-amber-400 font-bold">sampleAverage</td>
                     <td className="p-3 text-emerald-600 dark:text-emerald-400">4</td>
                     <td className="p-3 font-sans text-zinc-600 dark:text-zinc-300">Number of internal samples averaged</td>
                     <td className="p-3 text-zinc-500 dark:text-zinc-400">1, 2, 4, 8, 16, 32</td>
                   </tr>
-                  <tr className="hover:bg-white dark:bg-[#0e1118] transition-colors">
+                  <tr className="hover:bg-white dark:hover:bg-[#0e1118] transition-colors">
                     <td className="p-3 text-amber-600 dark:text-amber-400 font-bold">ledMode</td>
                     <td className="p-3 text-emerald-600 dark:text-emerald-400">2</td>
                     <td className="p-3 font-sans text-zinc-600 dark:text-zinc-300">Active LED channels (Red + Infrared)</td>
                     <td className="p-3 text-zinc-500 dark:text-zinc-400">1 (Red), 2 (Red + IR), 3 (Red+IR+Green)</td>
                   </tr>
-                  <tr className="hover:bg-white dark:bg-[#0e1118] transition-colors">
+                  <tr className="hover:bg-white dark:hover:bg-[#0e1118] transition-colors">
                     <td className="p-3 text-amber-600 dark:text-amber-400 font-bold">sampleRate</td>
                     <td className="p-3 text-emerald-600 dark:text-emerald-400">100</td>
                     <td className="p-3 font-sans text-zinc-600 dark:text-zinc-300">Sampling rate in Hertz (samples/sec)</td>
                     <td className="p-3 text-zinc-500 dark:text-zinc-400">50, 100, 200, 400, 800, 1000, 1600, 3200</td>
                   </tr>
-                  <tr className="hover:bg-white dark:bg-[#0e1118] transition-colors">
+                  <tr className="hover:bg-white dark:hover:bg-[#0e1118] transition-colors">
                     <td className="p-3 text-amber-600 dark:text-amber-400 font-bold">pulseWidth</td>
                     <td className="p-3 text-emerald-600 dark:text-emerald-400">411</td>
                     <td className="p-3 font-sans text-zinc-600 dark:text-zinc-300">LED pulse duration in μs (18-bit resolution)</td>
                     <td className="p-3 text-zinc-500 dark:text-zinc-400">69 (15-bit), 118 (16-bit), 215, 411 (18-bit)</td>
                   </tr>
-                  <tr className="hover:bg-white dark:bg-[#0e1118] transition-colors">
+                  <tr className="hover:bg-white dark:hover:bg-[#0e1118] transition-colors">
                     <td className="p-3 text-amber-600 dark:text-amber-400 font-bold">adcRange</td>
                     <td className="p-3 text-emerald-600 dark:text-emerald-400">4096</td>
                     <td className="p-3 font-sans text-zinc-600 dark:text-zinc-300">Photodetector full-scale sensitivity range</td>
@@ -825,7 +825,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
 
                   <button
                     onClick={() => setIsSerialStreaming(!isSerialStreaming)}
-                    className="p-1.5 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors border border-zinc-200 dark:border-zinc-800 cursor-pointer"
+                    className="p-1.5 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors border border-zinc-200 dark:border-zinc-800 cursor-pointer"
                     title={isSerialStreaming ? 'Pause Serial Stream' : 'Resume Serial Stream'}
                   >
                     {isSerialStreaming ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
@@ -833,7 +833,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
 
                   <button
                     onClick={() => setSerialLogs([])}
-                    className="p-1.5 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:bg-[#141821] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors border border-zinc-200 dark:border-zinc-800 cursor-pointer"
+                    className="p-1.5 rounded-sm bg-white dark:bg-[#0e1118] hover:bg-zinc-100 dark:hover:bg-[#141821] text-zinc-600 dark:text-zinc-300 hover:text-zinc-900 dark:hover:text-white transition-colors border border-zinc-200 dark:border-zinc-800 cursor-pointer"
                     title="Clear Terminal Output"
                   >
                     <RotateCcw className="w-4 h-4" />
@@ -994,7 +994,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               {activeTutorial.nextProjectIdeas.map((idea, idx) => (
-                <div key={idx} className="p-4 rounded-md bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2 flex flex-col justify-between hover:border-zinc-200 dark:border-zinc-800 transition-colors">
+                <div key={idx} className="p-4 rounded-md bg-zinc-50 dark:bg-[#090b10] border border-zinc-200 dark:border-zinc-800 space-y-2 flex flex-col justify-between hover:border-zinc-200 dark:hover:border-zinc-800 transition-colors">
                   <div className="space-y-1.5">
                     <h3 className="font-bold text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 font-sans">
                       {idea.title}
@@ -1019,7 +1019,7 @@ export const StepByStepTutorialView: React.FC<StepByStepTutorialViewProps> = ({
         <button
           type="button"
           onClick={scrollToTop}
-          className="fixed bottom-6 right-6 z-40 p-3 rounded-md bg-white dark:bg-[#10131a] hover:bg-zinc-100 dark:bg-[#141821] text-amber-600 dark:text-amber-400 shadow-2xl transition-all border border-zinc-200 dark:border-zinc-800 flex items-center justify-center cursor-pointer active:scale-95"
+          className="fixed bottom-6 right-6 z-40 p-3 rounded-md bg-white dark:bg-[#10131a] hover:bg-zinc-100 dark:hover:bg-[#141821] text-amber-600 dark:text-amber-400 shadow-2xl transition-all border border-zinc-200 dark:border-zinc-800 flex items-center justify-center cursor-pointer active:scale-95"
           title="Scroll back to top"
         >
           <ChevronUp className="w-5 h-5" />

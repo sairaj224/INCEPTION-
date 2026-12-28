@@ -200,7 +200,7 @@ const INITIAL_REVIEWS: AdminReview[] = [
     productId: 'prod-esp32',
     productName: 'ESP32 Wi-Fi + Bluetooth Dev Board',
     reviewerName: 'Rohan Sharma',
-    reviewerCollege: 'IIT Bombay - Electronics Dept',
+    reviewerCollege: 'Verified Buyer',
     rating: 5,
     date: '2026-08-01',
     comment: 'Authentic ESP-WROOM-32 board. Wifi signal strength is solid in hostel rooms. Flashed MicroPython effortlessly.',
@@ -510,14 +510,6 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const [etaDate, setEtaDate] = useState<string>('');
   const [etaTime, setEtaTime] = useState<string>('');
   const [etaNote, setEtaNote] = useState<string>('');
-
-  // Order Note State
-  const [editingNoteId, setEditingNoteId] = useState<string | null>(null);
-  const [noteText, setNoteText] = useState<string>('');
-
-  // Return Notes State
-  const [returnNoteId, setReturnNoteId] = useState<string | null>(null);
-  const [returnNoteText, setReturnNoteText] = useState<string>('');
 
   // Image Customizer Target State
   const [imageChangeTarget, setImageChangeTarget] = useState<{ title: string; currentUrl: string; onSave: (url: string) => void } | null>(null);
@@ -970,9 +962,6 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
         `[Return Request: ${newReturnStatus}] ${finalNotes || ''}`
       );
     }
-
-    // Save notes
-    setReturnNoteId(null);
   };
 
   // Filtered Lists
@@ -1353,7 +1342,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     </button>
                     <button
                       onClick={() => setActiveTab('inventory')}
-                      className="px-3 py-1.5 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 transition-all"
+                      className="px-3 py-1.5 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs rounded-xl border border-zinc-200 dark:border-zinc-800 transition-all"
                     >
                       Restock Items
                     </button>
@@ -2344,7 +2333,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   <button
                     onClick={() => setStockFilter('all')}
                     className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                      stockFilter === 'all' ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 shadow-xs' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:bg-zinc-800/50'
+                      stockFilter === 'all' ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 shadow-xs' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800/50'
                     }`}
                   >
                     All Stock ({products.length})
@@ -2353,7 +2342,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   <button
                     onClick={() => setStockFilter('low')}
                     className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                      stockFilter === 'low' ? 'bg-amber-500 text-zinc-950 shadow-xs' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:bg-zinc-800/50'
+                      stockFilter === 'low' ? 'bg-amber-500 text-zinc-950 shadow-xs' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800/50'
                     }`}
                   >
                     Low Stock (≤5) ({lowStockProducts.length})
@@ -2362,7 +2351,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                   <button
                     onClick={() => setStockFilter('out')}
                     className={`px-3 py-1.5 rounded-lg font-bold transition-all ${
-                      stockFilter === 'out' ? 'bg-rose-600 text-white shadow-xs' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:bg-zinc-800/50'
+                      stockFilter === 'out' ? 'bg-rose-600 text-white shadow-xs' : 'text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-200 dark:hover:bg-zinc-800/50'
                     }`}
                   >
                     Out of Stock (0) ({outOfStockProducts.length})
@@ -2479,28 +2468,28 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                           <button
                             type="button"
                             onClick={() => setNewImage('https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=600&q=80')}
-                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
+                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
                           >
                             Microcontroller
                           </button>
                           <button
                             type="button"
                             onClick={() => setNewImage('https://images.unsplash.com/photo-1555680202-c86f0e12f086?auto=format&fit=crop&w=600&q=80')}
-                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
+                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
                           >
                             Sensor
                           </button>
                           <button
                             type="button"
                             onClick={() => setNewImage('https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=600&q=80')}
-                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
+                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
                           >
                             Circuit
                           </button>
                           <button
                             type="button"
                             onClick={() => setNewImage('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?auto=format&fit=crop&w=600&q=80')}
-                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
+                            className="px-2 py-1 bg-zinc-50 dark:bg-[#121620] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-[10px] text-zinc-600 dark:text-zinc-300 rounded border border-zinc-200 dark:border-zinc-800 shrink-0"
                           >
                             Display
                           </button>
@@ -2524,7 +2513,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowAddForm(false)}
-                      className="px-4 py-2 bg-zinc-50 dark:bg-[#121620] text-zinc-600 dark:text-zinc-300 font-bold text-xs rounded-xl hover:bg-zinc-200 dark:bg-zinc-800 transition-colors"
+                      className="px-4 py-2 bg-zinc-50 dark:bg-[#121620] text-zinc-600 dark:text-zinc-300 font-bold text-xs rounded-xl hover:bg-zinc-200 dark:hover:bg-zinc-800 transition-colors"
                     >
                       Cancel
                     </button>
@@ -2559,7 +2548,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                         const isOut = !p.inStock || stockQty <= 0;
 
                         return (
-                          <tr key={p.id} className="hover:bg-zinc-50 dark:bg-[#121620] transition-colors">
+                          <tr key={p.id} className="hover:bg-zinc-50 dark:hover:bg-[#121620] transition-colors">
                             <td className="p-3">
                               <div className="flex items-center space-x-3">
                                 <img
@@ -2606,21 +2595,21 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                               <div className="flex items-center justify-end space-x-1">
                                 <button
                                   onClick={() => handleQuickAdjustStock(p, -5)}
-                                  className="px-2 py-1 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:bg-zinc-800 text-rose-600 dark:text-rose-400 font-bold rounded border border-zinc-200 dark:border-zinc-800"
+                                  className="px-2 py-1 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-rose-600 dark:text-rose-400 font-bold rounded border border-zinc-200 dark:border-zinc-800"
                                   title="Reduce 5 units"
                                 >
                                   -5
                                 </button>
                                 <button
                                   onClick={() => handleQuickAdjustStock(p, -1)}
-                                  className="px-2 py-1 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded border border-zinc-200 dark:border-zinc-800"
+                                  className="px-2 py-1 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded border border-zinc-200 dark:border-zinc-800"
                                   title="Reduce 1 unit"
                                 >
                                   -1
                                 </button>
                                 <button
                                   onClick={() => handleQuickAdjustStock(p, 1)}
-                                  className="px-2 py-1 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded border border-zinc-200 dark:border-zinc-800"
+                                  className="px-2 py-1 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded border border-zinc-200 dark:border-zinc-800"
                                   title="Add 1 unit"
                                 >
                                   +1
@@ -2809,7 +2798,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                       type="button"
                       onClick={onRefreshOrders}
                       disabled={isRefreshingOrders}
-                      className="px-3 py-1.5 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 shrink-0 disabled:opacity-50"
+                      className="px-3 py-1.5 bg-white dark:bg-[#0e1118] hover:bg-zinc-200 dark:hover:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 rounded-xl text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5 shrink-0 disabled:opacity-50"
                       title="Refresh orders from Firestore"
                     >
                       <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingOrders ? 'animate-spin' : ''}`} />

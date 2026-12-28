@@ -84,7 +84,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
               e.stopPropagation();
               onOpenPreferencesModal();
             }}
-            className="px-3 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-xs font-semibold rounded-xl border border-zinc-200 dark:border-zinc-800 transition-all flex items-center space-x-1.5 cursor-pointer active:scale-95"
+            className="px-3 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 text-xs font-semibold rounded-xl border border-zinc-200 dark:border-zinc-800 transition-all flex items-center space-x-1.5 cursor-pointer active:scale-95"
           >
             <Settings className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
             <span>Customize</span>
@@ -94,7 +94,7 @@ export const CookieConsentBanner: React.FC<CookieConsentBannerProps> = ({
             id="essential-only-cookies-btn"
             type="button"
             onClick={handleRejectOptional}
-            className="px-3 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-semibold rounded-xl border border-zinc-200 dark:border-zinc-800 transition-all cursor-pointer active:scale-95"
+            className="px-3 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-800 dark:text-zinc-200 text-xs font-semibold rounded-xl border border-zinc-200 dark:border-zinc-800 transition-all cursor-pointer active:scale-95"
           >
             Essential Only
           </button>

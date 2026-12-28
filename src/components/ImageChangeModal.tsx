@@ -154,7 +154,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
 
           <button
             onClick={onClose}
-            className="p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] rounded-lg transition-all"
+            className="p-1.5 text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#141821] rounded-lg transition-all"
           >
             <X className="w-5 h-5" />
           </button>
@@ -167,7 +167,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
             className={`py-2 px-3.5 border-b-2 transition-all flex items-center space-x-1.5 ${
               activeTab === 'upload'
                 ? 'border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-500/15 rounded-t-lg'
-                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:bg-[#141821] rounded-t-lg'
+                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#141821] rounded-t-lg'
             }`}
           >
             <Upload className="w-3.5 h-3.5" />
@@ -179,7 +179,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
             className={`py-2 px-3.5 border-b-2 transition-all flex items-center space-x-1.5 ${
               activeTab === 'url'
                 ? 'border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-500/15 rounded-t-lg'
-                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:bg-[#141821] rounded-t-lg'
+                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#141821] rounded-t-lg'
             }`}
           >
             <LinkIcon className="w-3.5 h-3.5" />
@@ -191,7 +191,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
             className={`py-2 px-3.5 border-b-2 transition-all flex items-center space-x-1.5 ${
               activeTab === 'presets'
                 ? 'border-amber-500 text-amber-600 dark:text-amber-400 bg-amber-500/15 rounded-t-lg'
-                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:text-zinc-200 hover:bg-zinc-100 dark:bg-[#141821] rounded-t-lg'
+                : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-[#141821] rounded-t-lg'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5" />
@@ -220,7 +220,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
                 className={`border-2 border-dashed rounded-2xl p-6 text-center transition-all flex flex-col items-center justify-center space-y-3 cursor-pointer ${
                   isDragOver
                     ? 'border-amber-500 bg-amber-500/15 scale-[1.01]'
-                    : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] hover:border-slate-500 hover:bg-zinc-100 dark:bg-[#141821]'
+                    : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] hover:border-slate-500 hover:bg-zinc-100 dark:hover:bg-[#141821]'
                 }`}
               >
                 <div className="p-3 bg-amber-500/15 text-amber-600 dark:text-amber-400 rounded-full border border-amber-500/30">
@@ -260,7 +260,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
                 <button
                   type="button"
                   onClick={handleApplyUrl}
-                  className="px-3.5 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl border border-zinc-200 dark:border-zinc-800"
+                  className="px-3.5 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white font-bold rounded-xl border border-zinc-200 dark:border-zinc-800"
                 >
                   Preview
                 </button>
@@ -281,7 +281,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
                     className={`group relative rounded-xl overflow-hidden border p-1 text-left transition-all ${
                       previewUrl === img.url
                         ? 'border-amber-500 bg-amber-500/15 ring-2 ring-blue-500/50'
-                        : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] hover:border-zinc-200 dark:border-zinc-800'
+                        : 'border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10] hover:border-zinc-200 dark:hover:border-zinc-800'
                     }`}
                   >
                     <img
@@ -329,7 +329,7 @@ export const ImageChangeModal: React.FC<ImageChangeModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded-xl transition-all"
+            className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-bold rounded-xl transition-all"
           >
             Cancel
           </button>

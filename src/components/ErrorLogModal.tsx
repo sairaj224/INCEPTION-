@@ -59,7 +59,7 @@ export const ErrorLogModal: React.FC<ErrorLogModalProps> = ({ isOpen, onClose })
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:bg-[#141821] transition-colors"
+            className="p-1.5 rounded-lg text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white hover:bg-zinc-100 dark:hover:bg-[#141821] transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -77,7 +77,7 @@ export const ErrorLogModal: React.FC<ErrorLogModalProps> = ({ isOpen, onClose })
           <div className="flex items-center space-x-2">
             <button
               onClick={handleRefresh}
-              className="px-3 py-1.5 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-semibold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center space-x-1 transition-all"
+              className="px-3 py-1.5 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 font-semibold rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center space-x-1 transition-all"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Refresh</span>
@@ -157,7 +157,7 @@ export const ErrorLogModal: React.FC<ErrorLogModalProps> = ({ isOpen, onClose })
         <div className="p-4 border-t border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#0e1118] flex justify-end shrink-0">
           <button
             onClick={onClose}
-            className="px-5 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs rounded-xl transition-all"
+            className="px-5 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-900 dark:text-white font-bold text-xs rounded-xl transition-all"
           >
             Close Diagnostics
           </button>

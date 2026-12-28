@@ -451,7 +451,7 @@ export const BuyerLoginModal: React.FC<BuyerLoginModalProps> = ({
                   <button
                     type="button"
                     onClick={onContinueAsGuest}
-                    className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:text-zinc-300 transition-colors cursor-pointer"
+                    className="font-mono text-[11px] text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors cursor-pointer"
                   >
                     Continue browsing as guest →
                   </button>

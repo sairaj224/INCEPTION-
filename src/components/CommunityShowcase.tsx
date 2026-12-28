@@ -34,7 +34,7 @@ export const CommunityShowcase: React.FC<CommunityShowcaseProps> = ({
       id: 'post-' + Date.now(),
       projectId: 'proj-smoke-detector',
       studentName: 'Student Developer',
-      studentCollege: 'IIT Bombay - Engineering Student',
+      studentCollege: 'Engineering Builder',
       studentAvatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80',
       title: newTitle,
       description: newDesc,
@@ -84,7 +84,7 @@ export const CommunityShowcase: React.FC<CommunityShowcaseProps> = ({
         {posts.map((post) => (
           <div
             key={post.id}
-            className="bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 hover:border-zinc-200 dark:border-zinc-800 rounded-xl overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-md transition-all space-y-4 text-zinc-800 dark:text-zinc-200"
+            className="bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 hover:border-zinc-200 dark:hover:border-zinc-800 rounded-xl overflow-hidden flex flex-col justify-between shadow-sm hover:shadow-md transition-all space-y-4 text-zinc-800 dark:text-zinc-200"
           >
             {/* Header User info */}
             <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 flex items-center justify-between">
@@ -129,7 +129,7 @@ export const CommunityShowcase: React.FC<CommunityShowcaseProps> = ({
                 <button
                   type="button"
                   onClick={() => setTargetPost(post)}
-                  className="absolute top-2 right-2 px-2.5 py-1 bg-white dark:bg-[#0e1118] hover:bg-white dark:bg-[#0e1118] text-zinc-900 dark:text-white font-bold text-[10px] rounded-lg backdrop-blur-md border border-zinc-200 dark:border-zinc-800 flex items-center space-x-1 transition-all"
+                  className="absolute top-2 right-2 px-2.5 py-1 bg-white dark:bg-[#0e1118] hover:bg-white dark:hover:bg-[#0e1118] text-zinc-900 dark:text-white font-bold text-[10px] rounded-lg backdrop-blur-md border border-zinc-200 dark:border-zinc-800 flex items-center space-x-1 transition-all"
                   title="Change Post Photo"
                 >
                   <ImageIcon className="w-3 h-3 text-amber-600 dark:text-amber-400" />
@@ -244,7 +244,7 @@ export const CommunityShowcase: React.FC<CommunityShowcaseProps> = ({
               <button
                 type="button"
                 onClick={() => setShowModal(false)}
-                className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg text-xs font-semibold"
+                className="px-4 py-2 bg-zinc-100 dark:bg-[#141821] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 rounded-lg text-xs font-semibold"
               >
                 Cancel
               </button>
