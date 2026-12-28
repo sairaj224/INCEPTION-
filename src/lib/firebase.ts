@@ -596,21 +596,24 @@ export async function updateOrderDeliveryEtaInFirestore(
 
 export async function submitReturnRequestInFirestore(
   orderId: string,
-  returnRequest: ReturnRequest
+  returnRequest: ReturnRequest,
+  itemProductId?: string
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     if (!db || !orderId) {
       return { ok: false, error: 'Firestore is not initialized or orderId is missing.' };
     }
     const docRef = doc(db, ORDERS_COLLECTION, orderId);
-    await setDoc(
-      docRef,
-      stripUndefined({
-        returnRequest,
-        updatedAt: new Date().toISOString(),
-      }),
-      { merge: true }
-    );
+    const payload = itemProductId
+      ? {
+          returnRequests: { [itemProductId]: returnRequest },
+          updatedAt: new Date().toISOString(),
+        }
+      : {
+          returnRequest,
+          updatedAt: new Date().toISOString(),
+        };
+    await setDoc(docRef, stripUndefined(payload), { merge: true });
     return { ok: true };
   } catch (err: any) {
     console.error('Error submitting return request in Firestore:', err);
@@ -621,22 +624,26 @@ export async function submitReturnRequestInFirestore(
 export async function updateReturnRequestStatusInFirestore(
   orderId: string,
   returnRequest: ReturnRequest,
-  ownerNotes?: string
+  ownerNotes?: string,
+  itemProductId?: string
 ): Promise<{ ok: boolean; error?: string }> {
   try {
     if (!db || !orderId) {
       return { ok: false, error: 'Firestore is not initialized or orderId is missing.' };
     }
     const docRef = doc(db, ORDERS_COLLECTION, orderId);
-    await setDoc(
-      docRef,
-      stripUndefined({
-        returnRequest,
-        ...(ownerNotes !== undefined ? { ownerNotes } : {}),
-        updatedAt: new Date().toISOString(),
-      }),
-      { merge: true }
-    );
+    const payload = itemProductId
+      ? {
+          returnRequests: { [itemProductId]: returnRequest },
+          ...(ownerNotes !== undefined ? { ownerNotes } : {}),
+          updatedAt: new Date().toISOString(),
+        }
+      : {
+          returnRequest,
+          ...(ownerNotes !== undefined ? { ownerNotes } : {}),
+          updatedAt: new Date().toISOString(),
+        };
+    await setDoc(docRef, stripUndefined(payload), { merge: true });
     return { ok: true };
   } catch (err: any) {
     console.error('Error updating return request in Firestore:', err);

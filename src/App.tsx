@@ -243,6 +243,7 @@ export default function App() {
   const [isAdminLoginOpen, setIsAdminLoginOpen] = useState<boolean>(false);
   const [adminLoginMessage, setAdminLoginMessage] = useState<string>('');
   const [supportTargetOrderId, setSupportTargetOrderId] = useState<string | undefined>(undefined);
+  const [supportTargetItemName, setSupportTargetItemName] = useState<string | undefined>(undefined);
 
   // Cookie & Privacy Preferences State
   const [cookiePreferences, setCookiePreferences] = useState<CookiePreferences>(() => {
@@ -906,8 +907,9 @@ export default function App() {
     localStorage.removeItem(WATCHLIST_PRODUCTS_KEY);
   };
 
-  const handleOpenSupport = (orderId?: string) => {
+  const handleOpenSupport = (orderId?: string, itemName?: string) => {
     setSupportTargetOrderId(orderId);
+    setSupportTargetItemName(itemName);
     setIsSupportOpen(true);
   };
 
@@ -1045,25 +1047,37 @@ export default function App() {
     }
   };
 
-  const handlePlaceOrder = (newOrder: PlacedOrder) => {
-    deletedOrderIdsRef.current.delete(newOrder.orderId);
-    const updated = [newOrder, ...orders];
-    updateAndPersistOrders(updated);
-    saveOrderToFirestore(newOrder).then((res) => {
-      if (!res.ok) {
-        console.warn('[Order Sync] Saved locally; Firestore sync failed:', res.error);
+  const handlePlaceOrders = (newOrders: PlacedOrder[]) => {
+    if (!newOrders || newOrders.length === 0) return;
+    newOrders.forEach((o) => deletedOrderIdsRef.current.delete(o.orderId));
+    setOrders((prev) => {
+      const next = [...newOrders, ...prev];
+      try {
+        localStorage.setItem(ORDERS_STORAGE_KEY, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+    newOrders.forEach((newOrder) => {
+      saveOrderToFirestore(newOrder).then((res) => {
+        if (!res.ok) {
+          console.warn('[Order Sync] Saved locally; Firestore sync failed:', res.error);
+        }
+      });
+      if (isSupabaseConfigured()) {
+        createSupabaseOrder({
+          id: newOrder.orderId,
+          userEmail: newOrder.buyer?.email || '',
+          items: newOrder.items || [],
+          totalAmount: newOrder.items?.reduce((sum, item) => sum + item.price * item.quantity, 0) || 0,
+          deliveryMethod: newOrder.buyer?.hostelAddress ? 'hostel' : 'pickup',
+          hostelRoom: newOrder.buyer?.hostelAddress || '',
+        });
       }
     });
-    if (isSupabaseConfigured()) {
-      createSupabaseOrder({
-        id: newOrder.orderId,
-        userEmail: newOrder.buyer?.email || '',
-        items: newOrder.items || [],
-        totalAmount: newOrder.items?.reduce((sum, item) => sum + item.price * item.quantity, 0) || 0,
-        deliveryMethod: newOrder.buyer?.hostelAddress ? 'hostel' : 'pickup',
-        hostelRoom: newOrder.buyer?.hostelAddress || '',
-      });
-    }
+  };
+
+  const handlePlaceOrder = (newOrder: PlacedOrder) => {
+    handlePlaceOrders([newOrder]);
   };
 
   const handleCancelOrder = (orderId: string, reason?: string) => {
@@ -1207,25 +1221,38 @@ export default function App() {
   const handleRequestReturn = async (
     orderId: string,
     reason: string,
-    notes?: string
+    notes?: string,
+    itemMeta?: { productId: string; productName: string; quantity: number }
   ): Promise<{ ok: boolean; error?: string }> => {
     const targetOrder = orders.find((o) => o.orderId === orderId);
     if (!targetOrder) {
       return { ok: false, error: 'Order not found.' };
     }
     const nowIso = new Date().toISOString();
+    const isMultiItemLegacy = targetOrder.items.length > 1 && itemMeta?.productId;
+    const singleItem = targetOrder.items[0];
     const newReturn: ReturnRequest = {
       requestedAt: nowIso,
       reason: reason.trim() || 'Return / Replacement requested',
       ...(notes && notes.trim() ? { notes: notes.trim() } : {}),
       status: 'Pending Approval',
+      productId: itemMeta?.productId || singleItem?.productId,
+      productName: itemMeta?.productName || singleItem?.productName,
+      quantity: itemMeta?.quantity || singleItem?.quantity,
     };
-    const result = await submitReturnRequestInFirestore(orderId, newReturn);
-    const updated = orders.map((o) =>
-      o.orderId === orderId
-        ? { ...o, returnRequest: newReturn, updatedAt: nowIso }
-        : o
-    );
+    const itemKey = isMultiItemLegacy ? itemMeta!.productId : undefined;
+    const result = await submitReturnRequestInFirestore(orderId, newReturn, itemKey);
+    const updated = orders.map((o) => {
+      if (o.orderId !== orderId) return o;
+      if (itemKey) {
+        return {
+          ...o,
+          returnRequests: { ...(o.returnRequests || {}), [itemKey]: newReturn },
+          updatedAt: nowIso,
+        };
+      }
+      return { ...o, returnRequest: newReturn, updatedAt: nowIso };
+    });
     updateAndPersistOrders(updated);
     return result;
   };
@@ -1233,37 +1260,50 @@ export default function App() {
   const handleUpdateReturnStatus = async (
     orderId: string,
     status: ReturnRequest['status'],
-    notes?: string
+    notes?: string,
+    itemProductId?: string
   ) => {
     const targetOrder = orders.find((o) => o.orderId === orderId);
-    if (!targetOrder || !targetOrder.returnRequest) return;
+    if (!targetOrder) return;
+    const existingReq = itemProductId
+      ? targetOrder.returnRequests?.[itemProductId]
+      : targetOrder.returnRequest;
+    if (!existingReq) return;
     const nowIso = new Date().toISOString();
     const updatedReturn: ReturnRequest = {
-      ...targetOrder.returnRequest,
+      ...existingReq,
       status,
       ...(notes !== undefined ? { notes } : {}),
     };
-    const ownerNote = `[Return Request: ${status}]${notes ? ` ${notes}` : ''}`;
-    const updated = orders.map((o) =>
-      o.orderId === orderId
-        ? {
-            ...o,
-            returnRequest: updatedReturn,
-            ownerNotes: ownerNote,
-            updatedAt: nowIso,
-          }
-        : o
-    );
+    const productSuffix = updatedReturn.productName ? ` (${updatedReturn.productName})` : '';
+    const ownerNote = `[Return Request${productSuffix}: ${status}]${notes ? ` ${notes}` : ''}`;
+    const updated = orders.map((o) => {
+      if (o.orderId !== orderId) return o;
+      if (itemProductId) {
+        return {
+          ...o,
+          returnRequests: { ...(o.returnRequests || {}), [itemProductId]: updatedReturn },
+          ownerNotes: ownerNote,
+          updatedAt: nowIso,
+        };
+      }
+      return {
+        ...o,
+        returnRequest: updatedReturn,
+        ownerNotes: ownerNote,
+        updatedAt: nowIso,
+      };
+    });
     updateAndPersistOrders(updated);
-    await updateReturnRequestStatusInFirestore(orderId, updatedReturn, ownerNote);
+    await updateReturnRequestStatusInFirestore(orderId, updatedReturn, ownerNote, itemProductId);
 
     const buyerEmail = (targetOrder.buyer?.email || targetOrder.userEmail || '').trim().toLowerCase();
     if (buyerEmail) {
       sendNotificationToFirestore({
-        title: `Return Update #${orderId}: ${status}`,
+        title: `Return Update #${orderId}${productSuffix}: ${status}`,
         message: notes
-          ? `Your return/replacement request is now "${status}". Note: ${notes}`
-          : `Your return/replacement request status has been updated to "${status}".`,
+          ? `Your return/replacement request${productSuffix} is now "${status}". Note: ${notes}`
+          : `Your return/replacement request${productSuffix} status has been updated to "${status}".`,
         type: 'order',
         targetEmail: buyerEmail,
         orderId,
@@ -1933,6 +1973,7 @@ export default function App() {
         onClearCart={() => setCartItems([])}
         userProfile={userProfile}
         onPlaceOrder={handlePlaceOrder}
+        onPlaceOrders={handlePlaceOrders}
         onUpdateQuantity={handleUpdateCartQuantity}
         onOpenSupport={handleOpenSupport}
         onCancelOrder={handleCancelOrder}
@@ -2072,6 +2113,7 @@ export default function App() {
         onClose={() => setIsSupportOpen(false)}
         orders={orders}
         initialOrderId={supportTargetOrderId}
+        initialProductName={supportTargetItemName}
         userProfile={userProfile}
       />
 

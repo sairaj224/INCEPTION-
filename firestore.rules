@@ -80,7 +80,7 @@ service cloud.firestore {
       );
       allow update: if isAdmin() || (
         isOwnerByEmail(resource.data) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancellationReason', 'cancelledBy', 'updatedAt', 'returnRequest', 'buyer']) &&
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancellationReason', 'cancelledBy', 'updatedAt', 'returnRequest', 'returnRequests', 'buyer']) &&
         (request.resource.data.status == resource.data.status || request.resource.data.status == 'Cancelled') &&
         (!('buyer' in request.resource.data.diff(resource.data).affectedKeys()) || (
           resource.data.status == 'Pending Confirmation' &&

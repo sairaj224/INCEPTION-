@@ -83,7 +83,7 @@ interface AdminInventoryModalProps {
   registeredUsers?: UserProfile[];
   onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus, notes?: string) => void;
   onUpdateOrderDeliveryEta?: (orderId: string, date: string, time: string, note?: string) => void;
-  onUpdateReturnStatus?: (orderId: string, status: ReturnRequest['status'], notes?: string) => void;
+  onUpdateReturnStatus?: (orderId: string, status: ReturnRequest['status'], notes?: string, itemProductId?: string) => void;
   onDeleteOrder: (orderId: string) => void;
   onAdminLogout?: () => void;
   projects?: Project[];
@@ -637,11 +637,23 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const lowStockProducts = products.filter((p) => p.inStock && ((p.stockQuantity ?? 10) <= 5));
   const outOfStockProducts = products.filter((p) => !p.inStock || (p.stockQuantity ?? 10) <= 0);
 
-  // Return Requests list
-  const returnOrdersList = orders.filter((o) => o.returnRequest);
-  const pendingReturnsCount = returnOrdersList.filter(
-    (o) => o.returnRequest?.status === 'Pending Approval'
-  ).length;
+  // Flatten both single-item order.returnRequest and legacy multi-item order.returnRequests
+  const returnTickets: { order: PlacedOrder; request: ReturnRequest; itemProductId?: string }[] = [];
+  orders.forEach((ord) => {
+    if (ord.returnRequest) {
+      returnTickets.push({ order: ord, request: ord.returnRequest });
+    }
+    if (ord.returnRequests) {
+      Object.entries(ord.returnRequests).forEach(([prodId, rawReq]) => {
+        const req = rawReq as ReturnRequest;
+        if (req && req.status) {
+          returnTickets.push({ order: ord, request: req, itemProductId: prodId });
+        }
+      });
+    }
+  });
+  returnTickets.sort((a, b) => (b.request.requestedAt || '').localeCompare(a.request.requestedAt || ''));
+  const pendingReturnsCount = returnTickets.filter((t) => t.request.status === 'Pending Approval').length;
 
   // Helpers to convert spec rows <-> Record<string, string>
   const specRowsToRecord = (rows: { key: string; value: string }[]): Record<string, string> => {
@@ -947,14 +959,19 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   const handleUpdateReturnStatus = (
     orderId: string,
     newReturnStatus: ReturnRequest['status'],
-    notes?: string
+    notes?: string,
+    itemProductId?: string
   ) => {
     const targetOrder = orders.find((o) => o.orderId === orderId);
-    if (!targetOrder || !targetOrder.returnRequest) return;
+    if (!targetOrder) return;
+    const existingReq = itemProductId
+      ? targetOrder.returnRequests?.[itemProductId]
+      : targetOrder.returnRequest;
+    if (!existingReq) return;
 
-    const finalNotes = notes !== undefined ? notes : targetOrder.returnRequest.notes;
+    const finalNotes = notes !== undefined ? notes : existingReq.notes;
     if (onUpdateReturnStatus) {
-      onUpdateReturnStatus(orderId, newReturnStatus, finalNotes);
+      onUpdateReturnStatus(orderId, newReturnStatus, finalNotes, itemProductId);
     } else {
       onUpdateOrderStatus(
         orderId,
@@ -1038,7 +1055,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           id: 'returns',
           label: 'Returns & Refunds',
           icon: RotateCcw,
-          count: returnOrdersList.length,
+          count: returnTickets.length,
           badge: pendingReturnsCount > 0 ? pendingReturnsCount : undefined,
           badgeTone: 'rose',
         },
@@ -3191,14 +3208,13 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                 )}
               </div>
 
-              {returnOrdersList.length === 0 ? (
+              {returnTickets.length === 0 ? (
                 <div className="py-12 text-center text-zinc-500 dark:text-zinc-400 text-xs">
                   No pending or historical return requests logged.
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {returnOrdersList.map((ord) => {
-                    const req = ord.returnRequest!;
+                  {returnTickets.map(({ order: ord, request: req, itemProductId }) => {
                     const reqDateLabel = req.requestedAt && !Number.isNaN(new Date(req.requestedAt).getTime())
                       ? new Date(req.requestedAt).toLocaleString('en-IN', {
                           day: '2-digit',
@@ -3208,12 +3224,20 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                           minute: '2-digit',
                         })
                       : req.requestedAt;
+                    const fallbackItem = itemProductId
+                      ? ord.items.find((it) => it.productId === itemProductId)
+                      : ord.items[0];
+                    const itemName = req.productName || fallbackItem?.productName;
+                    const itemQty = req.quantity || fallbackItem?.quantity;
 
                     return (
-                      <div key={ord.orderId} className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
+                      <div key={`${ord.orderId}-${itemProductId || 'main'}`} className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2">
                           <div className="text-xs">
                             <span className="font-mono font-bold text-amber-600 dark:text-amber-400">Order #{ord.orderId}</span>
+                            {itemName && (
+                              <span className="font-semibold text-zinc-900 dark:text-white"> • {itemName}{itemQty ? ` (Qty: ${itemQty})` : ''}</span>
+                            )}
                             <span className="text-zinc-500 dark:text-zinc-400"> • Buyer: {ord.buyer.name} ({ord.buyer.phone}{ord.buyer.email ? ` • ${ord.buyer.email}` : ''})</span>
                           </div>
 
@@ -3240,19 +3264,19 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
                         <div className="flex flex-wrap items-center gap-2 pt-2 text-xs">
                           <button
-                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Approved', 'Return approved by store owner.')}
+                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Approved', 'Return approved by store owner.', itemProductId)}
                             className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg cursor-pointer"
                           >
                             Approve Return
                           </button>
                           <button
-                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Refunded / Replaced', 'Replacement item dispatched / refund issued.')}
+                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Refunded / Replaced', 'Replacement item dispatched / refund issued.', itemProductId)}
                             className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold rounded-lg cursor-pointer"
                           >
                             Mark Refunded / Replaced
                           </button>
                           <button
-                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Rejected', 'Return request could not be approved.')}
+                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Rejected', 'Return request could not be approved.', itemProductId)}
                             className="px-3 py-1.5 bg-rose-600/20 text-rose-700 dark:text-rose-300 hover:bg-rose-600/30 font-bold rounded-lg cursor-pointer"
                           >
                             Reject Request

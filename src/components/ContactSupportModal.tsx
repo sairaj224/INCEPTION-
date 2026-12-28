@@ -10,6 +10,7 @@ interface ContactSupportModalProps {
   orders?: PlacedOrder[];
   prefilledOrderId?: string;
   initialOrderId?: string;
+  initialProductName?: string;
 }
 
 export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
@@ -19,6 +20,7 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
   orders = [],
   prefilledOrderId,
   initialOrderId,
+  initialProductName,
 }) => {
   const effectiveOrderId = prefilledOrderId || initialOrderId || '';
   const [selectedOrderId, setSelectedOrderId] = useState<string>(effectiveOrderId);
@@ -34,8 +36,11 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
     if (isOpen) {
       setSelectedOrderId(effectiveOrderId);
       setIsSubmitted(false);
+      if (initialProductName) {
+        setMessage(`Issue regarding product: ${initialProductName}\n`);
+      }
     }
-  }, [isOpen, effectiveOrderId]);
+  }, [isOpen, effectiveOrderId, initialProductName]);
 
   if (!isOpen) return null;
 
@@ -65,8 +70,8 @@ export const ContactSupportModal: React.FC<ContactSupportModalProps> = ({
   // Clean phone number for WhatsApp
   const storePhone = '919876543210';
   const whatsappText = selectedOrder
-    ? `Hi Inception Support! I need help with Order ID: ${selectedOrder.orderId} (${selectedOrder.items.length} components, ₹${selectedOrder.grandTotal}). Issue: ${topic}`
-    : `Hi Inception Support! I have a question regarding campus hardware components and orders. Topic: ${topic}`;
+    ? `Hi Inception Support! I need help with Order ID: ${selectedOrder.orderId}${initialProductName ? ` (Product: ${initialProductName})` : ` (${selectedOrder.items.length} components, ₹${selectedOrder.grandTotal})`}. Issue: ${topic}`
+    : `Hi Inception Support! I have a question regarding campus hardware components and orders.${initialProductName ? ` Product: ${initialProductName}.` : ''} Topic: ${topic}`;
 
   const whatsappUrl = `https://wa.me/${storePhone}?text=${encodeURIComponent(whatsappText)}`;
 

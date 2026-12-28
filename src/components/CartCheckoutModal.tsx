@@ -11,8 +11,9 @@ interface CartCheckoutModalProps {
   onClearCart: () => void;
   userProfile: UserProfile;
   onPlaceOrder: (order: PlacedOrder) => void;
+  onPlaceOrders?: (orders: PlacedOrder[]) => void;
   onUpdateQuantity?: (productId: string, newQty: number) => void;
-  onOpenSupport?: (orderId?: string) => void;
+  onOpenSupport?: (orderId?: string, itemName?: string) => void;
   onCancelOrder?: (orderId: string, reason?: string) => void;
   onOpenBuyerLogin?: (msg?: string) => void;
   onUpdateProfile?: (profile: UserProfile) => void;
@@ -27,6 +28,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   onClearCart,
   userProfile,
   onPlaceOrder,
+  onPlaceOrders,
   onUpdateQuantity,
   onOpenSupport,
   onCancelOrder,
@@ -42,6 +44,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
   const [orderId, setOrderId] = useState<string>('');
   const [placedItems, setPlacedItems] = useState<CartItem[]>([]);
   const [placedOrderSnapshot, setPlacedOrderSnapshot] = useState<PlacedOrder | null>(null);
+  const [placedOrdersList, setPlacedOrdersList] = useState<PlacedOrder[]>([]);
   const [isCancelled, setIsCancelled] = useState<boolean>(false);
 
   // Reset modal flow whenever reopened fresh with items
@@ -50,6 +53,7 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
       setStep('cart');
       setIsCancelled(false);
       setPlacedOrderSnapshot(null);
+      setPlacedOrdersList([]);
     }
   }, [isOpen, cartItems.length]);
 
@@ -196,44 +200,72 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
     }
     setContactError('');
     setProcessing(true);
-    const newOrderId = 'INCP-' + Math.floor(100000 + Math.random() * 900000);
 
-    // Create new order record (no hardcoded default college/department/address)
-    const newOrder: PlacedOrder = {
-      orderId: newOrderId,
-      userId: userProfile?.id || `usr-${buyerEmail.trim().replace(/[^a-zA-Z0-9]/g, '_')}`,
-      userEmail: buyerEmail.trim().toLowerCase(),
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      buyer: {
-        name: buyerName.trim(),
-        email: buyerEmail.trim().toLowerCase(),
-        phone: buyerPhone.trim(),
-        ...(alternatePhone.trim() ? { alternatePhone: alternatePhone.trim() } : {}),
-        collegeName: collegeName.trim(),
-        department: department.trim(),
-        yearOrRollNo: yearOrRollNo.trim(),
-        hostelAddress: hostelAddress.trim(),
-        ...(city.trim() ? { city: city.trim() } : {}),
-        ...(stateName.trim() ? { state: stateName.trim() } : {}),
-        ...(pinCode.trim() ? { pinCode: pinCode.trim() } : {}),
-        ...(landmark.trim() ? { landmark: landmark.trim() } : {}),
-      },
-      items: cartItems.map((ci) => ({
-        productId: ci.product.id,
-        productName: ci.product.name,
-        price: ci.product.price,
-        quantity: ci.quantity,
-        image: ci.product.image,
-      })),
-      subtotal: rawSubtotal,
-      kitFee,
-      discount: studentDiscount + couponDiscount,
-      ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
-      grandTotal,
-      paymentMethod,
-      status: 'Pending Confirmation',
+    const groupOrderId = 'INCP-' + Math.floor(100000 + Math.random() * 900000);
+    const nowIso = new Date().toISOString();
+    const totalDiscount = studentDiscount + couponDiscount;
+    const totalBase = Math.max(1, rawSubtotal);
+    const buyerInfo: PlacedOrder['buyer'] = {
+      name: buyerName.trim(),
+      email: buyerEmail.trim().toLowerCase(),
+      phone: buyerPhone.trim(),
+      ...(alternatePhone.trim() ? { alternatePhone: alternatePhone.trim() } : {}),
+      collegeName: collegeName.trim(),
+      department: department.trim(),
+      yearOrRollNo: yearOrRollNo.trim(),
+      hostelAddress: hostelAddress.trim(),
+      ...(city.trim() ? { city: city.trim() } : {}),
+      ...(stateName.trim() ? { state: stateName.trim() } : {}),
+      ...(pinCode.trim() ? { pinCode: pinCode.trim() } : {}),
+      ...(landmark.trim() ? { landmark: landmark.trim() } : {}),
     };
+
+    // Create ONE separate order per distinct product so each item can be tracked,
+    // cancelled, returned, or reported individually without bundling.
+    let allocatedKit = 0;
+    let allocatedDiscount = 0;
+    const newOrders: PlacedOrder[] = cartItems.map((ci, idx) => {
+      const isLast = idx === cartItems.length - 1;
+      const itemSubtotal = ci.product.price * ci.quantity;
+      const itemKitFee = isLast
+        ? Math.max(0, kitFee - allocatedKit)
+        : Math.round((kitFee * itemSubtotal) / totalBase);
+      const itemDiscount = isLast
+        ? Math.max(0, totalDiscount - allocatedDiscount)
+        : Math.round((totalDiscount * itemSubtotal) / totalBase);
+      allocatedKit += itemKitFee;
+      allocatedDiscount += itemDiscount;
+
+      const itemOrderId = cartItems.length === 1 ? groupOrderId : `${groupOrderId}-${idx + 1}`;
+      return {
+        orderId: itemOrderId,
+        ...(cartItems.length > 1 ? { groupOrderId } : {}),
+        userId: userProfile?.id || `usr-${buyerEmail.trim().replace(/[^a-zA-Z0-9]/g, '_')}`,
+        userEmail: buyerEmail.trim().toLowerCase(),
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        buyer: buyerInfo,
+        items: [
+          {
+            productId: ci.product.id,
+            productName: ci.product.name,
+            price: ci.product.price,
+            quantity: ci.quantity,
+            image: ci.product.image,
+          },
+        ],
+        subtotal: itemSubtotal,
+        kitFee: itemKitFee,
+        discount: itemDiscount,
+        ...(appliedCoupon ? { couponCode: appliedCoupon.code } : {}),
+        grandTotal: Math.max(0, itemSubtotal + itemKitFee - itemDiscount),
+        paymentMethod,
+        status: 'Pending Confirmation',
+      };
+    });
+
+    const newOrderId = newOrders[0]?.orderId || groupOrderId;
+    const newOrder = newOrders[0];
 
     const existingAddresses = userProfile?.savedAddresses || [];
     let nextSavedAddresses = existingAddresses;
@@ -287,8 +319,13 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
       setProcessing(false);
       setOrderId(newOrderId);
       setPlacedOrderSnapshot(newOrder);
+      setPlacedOrdersList(newOrders);
       setIsCancelled(false);
-      onPlaceOrder(newOrder);
+      if (onPlaceOrders) {
+        onPlaceOrders(newOrders);
+      } else {
+        newOrders.forEach((o) => onPlaceOrder(o));
+      }
       setPlacedItems([...cartItems]);
       setStep('confirmation');
       onClearCart();
@@ -1003,7 +1040,11 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                 ) : (
                   <>
                     <CheckCircle2 className="w-4 h-4" />
-                    <span>Confirm & Place Order (₹{grandTotal})</span>
+                    <span>
+                      {cartItems.length > 1
+                        ? `Confirm & Place ${cartItems.length} Separate Orders (₹${grandTotal})`
+                        : `Confirm & Place Order (₹${grandTotal})`}
+                    </span>
                   </>
                 )}
               </button>
@@ -1019,10 +1060,24 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
                 <CheckCircle2 className="w-8 h-8" />
               </div>
               <h3 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-white">
-                {isCancelled ? 'Order Cancelled Successfully' : 'COD Order Placed & Owner Notified!'}
+                {isCancelled
+                  ? 'Order Cancelled Successfully'
+                  : placedOrdersList.length > 1
+                  ? `${placedOrdersList.length} Separate Orders Placed!`
+                  : 'COD Order Placed & Owner Notified!'}
               </h3>
               <p className="text-xs text-zinc-500 dark:text-zinc-400">
-                Order ID: <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">{orderId}</span> • <span className="font-bold text-emerald-700">Cash on Delivery</span>
+                {placedOrdersList.length > 1 ? (
+                  <>
+                    Each product has its own Order ID so you can track, return, or report issues individually •{' '}
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">Cash on Delivery</span>
+                  </>
+                ) : (
+                  <>
+                    Order ID: <span className="font-mono text-amber-600 dark:text-amber-400 font-bold">{orderId}</span> •{' '}
+                    <span className="font-bold text-emerald-700 dark:text-emerald-400">Cash on Delivery</span>
+                  </>
+                )}
               </p>
             </div>
 
@@ -1030,65 +1085,71 @@ export const CartCheckoutModal: React.FC<CartCheckoutModalProps> = ({
             <div className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-3 text-xs">
               <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-2">
                 <span className="font-bold text-xs text-zinc-800 dark:text-zinc-200 uppercase tracking-wider">
-                  📦 Ordered Components ({placedItems.length} {placedItems.length === 1 ? 'item' : 'items'})
+                  📦 {placedOrdersList.length > 1 ? `Individual Orders (${placedOrdersList.length})` : `Ordered Components (${placedItems.length} ${placedItems.length === 1 ? 'item' : 'items'})`}
                 </span>
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">Qty x Unit Price</span>
+                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">Order Total</span>
               </div>
 
-              <div className="divide-y divide-zinc-200 dark:divide-zinc-800 max-h-48 overflow-y-auto pr-1">
-                {placedItems.length > 0 ? (
-                  placedItems.map((item, index) => (
-                    <div key={index} className="py-2.5 flex items-center justify-between gap-3">
-                      <div className="flex items-center space-x-3 min-w-0">
-                        <img
-                          src={item.product.image}
-                          alt={item.product.name}
-                          className="w-10 h-10 object-cover rounded-lg border border-zinc-200 dark:border-zinc-800 flex-shrink-0"
-                          referrerPolicy="no-referrer"
-                        />
-                        <div className="min-w-0">
-                          <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200 truncate">{item.product.name}</p>
-                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                            {item.quantity} x ₹{item.product.price}
-                          </p>
+              <div className="divide-y divide-zinc-200 dark:divide-zinc-800 max-h-56 overflow-y-auto pr-1">
+                {placedOrdersList.length > 0 ? (
+                  placedOrdersList.map((ord) => {
+                    const item = ord.items[0];
+                    return (
+                      <div key={ord.orderId} className="py-2.5 flex items-center justify-between gap-3">
+                        <div className="flex items-center space-x-3 min-w-0">
+                          {item?.image && (
+                            <img
+                              src={item.image}
+                              alt={item.productName}
+                              className="w-10 h-10 object-cover rounded-lg border border-zinc-200 dark:border-zinc-800 flex-shrink-0"
+                              referrerPolicy="no-referrer"
+                            />
+                          )}
+                          <div className="min-w-0">
+                            <p className="text-xs font-bold text-zinc-800 dark:text-zinc-200 truncate">{item?.productName}</p>
+                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 flex flex-wrap items-center gap-x-2">
+                              <span className="font-mono font-semibold text-amber-600 dark:text-amber-400">{ord.orderId}</span>
+                              <span>• {item?.quantity} × ₹{item?.price}</span>
+                            </p>
+                          </div>
                         </div>
+                        <span className="text-xs font-bold text-zinc-900 dark:text-white font-mono shrink-0">
+                          ₹{ord.grandTotal}
+                        </span>
                       </div>
-                      <span className="text-xs font-bold text-zinc-900 dark:text-white font-mono">
-                        ₹{item.product.price * item.quantity}
-                      </span>
-                    </div>
-                  ))
+                    );
+                  })
                 ) : (
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 italic py-2">Components logged with store owner.</p>
                 )}
               </div>
 
-              {/* Amount Summary (uses immutable snapshot saved at placement!) */}
+              {/* Amount Summary across placed orders */}
               <div className="border-t border-zinc-200 dark:border-zinc-800 pt-2.5 space-y-1 text-xs">
-                {placedOrderSnapshot && (
+                {placedOrdersList.length > 0 && (
                   <>
                     <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                       <span>Subtotal</span>
-                      <span className="font-mono">₹{placedOrderSnapshot.subtotal}</span>
+                      <span className="font-mono">₹{placedOrdersList.reduce((s, o) => s + o.subtotal, 0)}</span>
                     </div>
-                    {placedOrderSnapshot.kitFee > 0 && (
+                    {placedOrdersList.reduce((s, o) => s + o.kitFee, 0) > 0 && (
                       <div className="flex justify-between text-zinc-600 dark:text-zinc-400">
                         <span>Lab Guide & Printed Kit</span>
-                        <span className="font-mono">₹{placedOrderSnapshot.kitFee}</span>
+                        <span className="font-mono">₹{placedOrdersList.reduce((s, o) => s + o.kitFee, 0)}</span>
                       </div>
                     )}
-                    {placedOrderSnapshot.discount > 0 && (
-                      <div className="flex justify-between text-emerald-700 font-semibold">
-                        <span>Discount{placedOrderSnapshot.couponCode ? ` (${placedOrderSnapshot.couponCode})` : ''}</span>
-                        <span className="font-mono">-₹{placedOrderSnapshot.discount}</span>
+                    {placedOrdersList.reduce((s, o) => s + o.discount, 0) > 0 && (
+                      <div className="flex justify-between text-emerald-700 dark:text-emerald-400 font-semibold">
+                        <span>Discount{placedOrdersList[0]?.couponCode ? ` (${placedOrdersList[0].couponCode})` : ''}</span>
+                        <span className="font-mono">-₹{placedOrdersList.reduce((s, o) => s + o.discount, 0)}</span>
                       </div>
                     )}
                   </>
                 )}
                 <div className="flex justify-between font-bold text-sm text-zinc-900 dark:text-white pt-1">
                   <span>Total Amount Due:</span>
-                  <span className="font-mono text-emerald-700">
-                    ₹{placedOrderSnapshot?.grandTotal ?? placedItems.reduce((acc, i) => acc + i.product.price * i.quantity, 0)}
+                  <span className="font-mono text-emerald-700 dark:text-emerald-400">
+                    ₹{placedOrdersList.reduce((s, o) => s + o.grandTotal, 0) || placedOrderSnapshot?.grandTotal || 0}
                   </span>
                 </div>
               </div>

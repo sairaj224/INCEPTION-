@@ -209,10 +209,14 @@ export interface ReturnRequest {
   reason: string;
   notes?: string;
   status: 'Pending Approval' | 'Approved' | 'Refunded / Replaced' | 'Rejected';
+  productId?: string;
+  productName?: string;
+  quantity?: number;
 }
 
 export interface PlacedOrder {
   orderId: string;
+  groupOrderId?: string;
   userId?: string;
   userEmail?: string;
   createdAt: string;
@@ -242,6 +246,7 @@ export interface PlacedOrder {
   cancellationReason?: string;
   cancelledBy?: 'student' | 'owner' | 'system';
   returnRequest?: ReturnRequest;
+  returnRequests?: Record<string, ReturnRequest>;
   couponCode?: string;
   estimatedDelivery?: string;
   estimatedDeliveryDate?: string;

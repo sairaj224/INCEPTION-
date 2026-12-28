@@ -43,14 +43,15 @@ interface UserProfileModalProps {
   onRequestReturn?: (
     orderId: string,
     reason: string,
-    notes?: string
+    notes?: string,
+    itemMeta?: { productId: string; productName: string; quantity: number }
   ) => Promise<{ ok: boolean; error?: string }> | void;
   onUpdateOrderAddress?: (
     orderId: string,
     addressPatch: Partial<PlacedOrder['buyer']>
   ) => Promise<{ ok: boolean; error?: string }> | void;
   onReorder?: (order: PlacedOrder) => void;
-  onOpenSupport?: (orderId?: string) => void;
+  onOpenSupport?: (orderId?: string, itemName?: string) => void;
   onOpenWatchlist?: () => void;
 }
 
@@ -193,6 +194,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   // Return/Refund Request State
   const [returnOrderId, setReturnOrderId] = useState<string | null>(null);
+  const [returnTargetItem, setReturnTargetItem] = useState<{
+    productId: string;
+    productName: string;
+    quantity: number;
+  } | null>(null);
   const [returnReason, setReturnReason] = useState<string>(
     'Defective or non-functional pin header'
   );
@@ -494,7 +500,12 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     setReturnError('');
     try {
       if (onRequestReturn) {
-        const res = await onRequestReturn(returnOrderId, returnReason, returnNotes);
+        const res = await onRequestReturn(
+          returnOrderId,
+          returnReason,
+          returnNotes,
+          returnTargetItem || undefined
+        );
         if (res && res.ok === false) {
           setReturnError(res.error || 'Saved locally, but failed to sync to store database. Please try again.');
           return;
@@ -583,12 +594,29 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     );
   };
 
-  const renderOrderCard = (ord: PlacedOrder) => {
+  const renderOrderCard = (
+    ord: PlacedOrder,
+    singleItem?: PlacedOrder['items'][number],
+    itemIndex: number = 0,
+    totalItemsInOrder: number = 1
+  ) => {
+    const isMultiItemLegacy = totalItemsInOrder > 1 && Boolean(singleItem);
+    const cardKey = isMultiItemLegacy
+      ? `${ord.orderId}-${singleItem!.productId || itemIndex}`
+      : ord.orderId;
+    const displayedItems = singleItem ? [singleItem] : ord.items;
+    const cardTotal = isMultiItemLegacy
+      ? singleItem!.price * singleItem!.quantity
+      : ord.grandTotal;
+    const activeReturnReq =
+      isMultiItemLegacy && singleItem
+        ? ord.returnRequests?.[singleItem.productId]
+        : ord.returnRequest || (singleItem ? ord.returnRequests?.[singleItem.productId] : undefined);
     const isPending = ord.status === 'Pending Confirmation';
     const canCancel = isPending || ord.status === 'Confirmed';
-    const isCancelling = cancellingOrderId === ord.orderId;
-    const isShipToOpen = shipToPopoverOrderId === ord.orderId;
-    const isTrackingOpen = !!expandedTrackingIds[ord.orderId];
+    const isCancelling = cancellingOrderId === cardKey;
+    const isShipToOpen = shipToPopoverOrderId === cardKey;
+    const isTrackingOpen = !!expandedTrackingIds[cardKey];
     const isEditingAddr = editingAddressOrderId === ord.orderId;
     const statusMap = ['Pending Confirmation', 'Confirmed', 'Dispatched', 'Completed'];
     const currentIdx = statusMap.indexOf(ord.status);
@@ -603,7 +631,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
     return (
       <div
-        key={ord.orderId}
+        key={cardKey}
         className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111520] overflow-visible shadow-sm"
       >
         {/* Amazon-style Meta Header Strip */}
@@ -620,10 +648,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
             <div>
               <div className="uppercase tracking-wider text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
-                Total
+                {isMultiItemLegacy ? 'Item Total' : 'Total'}
               </div>
               <div className="text-xs font-semibold font-mono text-zinc-900 dark:text-zinc-100 mt-0.5">
-                ₹{Number(ord.grandTotal || 0).toFixed(2)}
+                ₹{Number(cardTotal || 0).toFixed(2)}
               </div>
             </div>
 
@@ -635,7 +663,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               <button
                 type="button"
                 onClick={() =>
-                  setShipToPopoverOrderId(isShipToOpen ? null : ord.orderId)
+                  setShipToPopoverOrderId(isShipToOpen ? null : cardKey)
                 }
                 className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-0.5 cursor-pointer"
               >
@@ -699,11 +727,16 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           <div className="text-left sm:text-right">
             <div className="uppercase tracking-wider text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
               Order # <span className="font-mono text-zinc-800 dark:text-zinc-200">{ord.orderId}</span>
+              {isMultiItemLegacy && (
+                <span className="ml-1.5 text-[9px] px-1.5 py-0.5 rounded bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                  Item {itemIndex + 1} of {totalItemsInOrder}
+                </span>
+              )}
             </div>
             <div className="flex items-center sm:justify-end gap-2 mt-0.5 text-xs">
               <button
                 type="button"
-                onClick={() => toggleTrackPackage(ord.orderId)}
+                onClick={() => toggleTrackPackage(cardKey)}
                 className="text-amber-700 dark:text-amber-400 hover:underline font-medium cursor-pointer"
               >
                 {isTrackingOpen ? 'Hide order details' : 'View order details'}
@@ -728,13 +761,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             <div className="flex-1 min-w-0 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 {renderOrderHeadline(ord)}
-                {ord.returnRequest && (
+                {activeReturnReq && (
                   <span
                     className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getReturnBadgeClasses(
-                      ord.returnRequest.status
+                      activeReturnReq.status
                     )}`}
                   >
-                    Return: {ord.returnRequest.status}
+                    Return: {activeReturnReq.status}
                   </span>
                 )}
               </div>
@@ -758,23 +791,23 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </div>
               )}
 
-              {ord.returnRequest && (
+              {activeReturnReq && (
                 <div className="p-2.5 bg-zinc-50 dark:bg-[#0b0e14] border border-zinc-200 dark:border-zinc-800 rounded-lg text-[11px] space-y-0.5 text-zinc-600 dark:text-zinc-300">
                   <div className="font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
                     <RotateCcw className="w-3.5 h-3.5 text-amber-500" />
-                    <span>Return / Replacement Request — {ord.returnRequest.status}</span>
+                    <span>Return / Replacement Request — {activeReturnReq.status}</span>
                   </div>
-                  <div>Reason: {ord.returnRequest.reason}</div>
-                  {ord.returnRequest.notes && <div>Note: {ord.returnRequest.notes}</div>}
+                  <div>Reason: {activeReturnReq.reason}</div>
+                  {activeReturnReq.notes && <div>Note: {activeReturnReq.notes}</div>}
                   <div className="text-[10px] text-zinc-500">
-                    Requested {formatOrderDateTime(ord.returnRequest.requestedAt)}
+                    Requested {formatOrderDateTime(activeReturnReq.requestedAt)}
                   </div>
                 </div>
               )}
 
               {/* Item Rows */}
               <div className="space-y-3">
-                {ord.items.map((it, idx) => (
+                {displayedItems.map((it, idx) => (
                   <div key={idx} className="flex items-start gap-3">
                     {it.image ? (
                       <img
@@ -807,7 +840,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               {ord.status !== 'Cancelled' && (
                 <button
                   type="button"
-                  onClick={() => toggleTrackPackage(ord.orderId)}
+                  onClick={() => toggleTrackPackage(cardKey)}
                   className="w-full py-2 px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-xs shadow-sm transition-colors cursor-pointer text-center"
                 >
                   {isTrackingOpen ? 'Hide tracking' : 'Track package'}
@@ -824,25 +857,37 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </button>
               )}
 
-              {ord.status === 'Completed' && !ord.returnRequest && (
+              {ord.status === 'Completed' && !activeReturnReq && (
                 <button
                   type="button"
                   onClick={() => {
+                    const targetIt = singleItem || ord.items[0];
                     setReturnOrderId(ord.orderId);
+                    setReturnTargetItem(
+                      targetIt
+                        ? {
+                            productId: targetIt.productId,
+                            productName: targetIt.productName,
+                            quantity: targetIt.quantity,
+                          }
+                        : null
+                    );
                     setReturnNotes('');
                     setReturnError('');
                     setReturnSuccess(false);
                   }}
                   className="w-full py-1.5 px-4 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0b0e14] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium text-xs transition-colors cursor-pointer text-center"
                 >
-                  Return or replace items
+                  Return or replace item
                 </button>
               )}
 
               {onReorder && (ord.status === 'Completed' || ord.status === 'Cancelled') && (
                 <button
                   type="button"
-                  onClick={() => onReorder(ord)}
+                  onClick={() =>
+                    onReorder(singleItem ? { ...ord, items: [singleItem] } : ord)
+                  }
                   className="w-full py-1.5 px-4 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0b0e14] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium text-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
                 >
                   <ShoppingCart className="w-3.5 h-3.5 text-amber-500" />
@@ -853,7 +898,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               {canCancel && onCancelOrder && (
                 <button
                   type="button"
-                  onClick={() => setCancellingOrderId(isCancelling ? null : ord.orderId)}
+                  onClick={() => setCancellingOrderId(isCancelling ? null : cardKey)}
                   className="w-full py-1.5 px-4 rounded-full border border-rose-300 dark:border-rose-500/40 bg-rose-500/5 hover:bg-rose-500/15 text-rose-700 dark:text-rose-300 font-medium text-xs transition-colors cursor-pointer text-center"
                 >
                   Cancel order
@@ -863,11 +908,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               {onOpenSupport && (
                 <button
                   type="button"
-                  onClick={() => onOpenSupport(ord.orderId)}
+                  onClick={() =>
+                    onOpenSupport(ord.orderId, (singleItem || ord.items[0])?.productName)
+                  }
                   className="w-full py-1.5 px-4 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0b0e14] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
                 >
                   <HelpCircle className="w-3.5 h-3.5 text-zinc-400" />
-                  <span>Need help</span>
+                  <span>Report an issue</span>
                 </button>
               )}
             </div>
@@ -1465,7 +1512,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {filteredOrders.map(renderOrderCard)}
+                  {filteredOrders.flatMap((ord) =>
+                    ord.items && ord.items.length > 1
+                      ? ord.items.map((it, idx) => renderOrderCard(ord, it, idx, ord.items.length))
+                      : [renderOrderCard(ord, ord.items?.[0], 0, 1)]
+                  )}
                 </div>
               )}
             </div>
@@ -1912,10 +1963,15 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
               </div>
             ) : (
               <form onSubmit={handleSubmitReturn} className="space-y-3 text-xs">
-                <div className="p-2.5 bg-zinc-50 dark:bg-[#131722] border border-zinc-200 dark:border-zinc-800 rounded-xl">
+                <div className="p-2.5 bg-zinc-50 dark:bg-[#131722] border border-zinc-200 dark:border-zinc-800 rounded-xl space-y-0.5">
                   <span className="font-mono font-bold block">
                     Order ID: {returnOrderId}
                   </span>
+                  {returnTargetItem && (
+                    <span className="text-[11px] text-zinc-600 dark:text-zinc-300 block">
+                      Product: <strong>{returnTargetItem.productName}</strong> (Qty: {returnTargetItem.quantity})
+                    </span>
+                  )}
                 </div>
 
                 {returnError && (
