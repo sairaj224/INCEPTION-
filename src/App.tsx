@@ -1137,7 +1137,7 @@ export default function App() {
 
   if (isAdminTabMode) {
     return (
-      <div className={`min-h-screen w-full font-sans antialiased flex flex-col items-center justify-center p-4 transition-colors ${theme === 'dark' ? 'bg-[#08090c] text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
+      <div className={`min-h-screen w-full font-sans antialiased flex flex-col items-center justify-center transition-colors ${isAdminAuthenticated ? '' : 'p-4'} ${theme === 'dark' ? 'bg-[#08090c] text-zinc-100' : 'bg-zinc-50 text-zinc-900'}`}>
         {!adminAuthChecked ? (
           <div className="flex flex-col items-center gap-3 text-sm text-zinc-500 dark:text-zinc-400">
             <div className="w-6 h-6 border-2 border-amber-500 border-t-transparent rounded-full animate-spin" />

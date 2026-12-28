@@ -978,8 +978,8 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-0 sm:p-4 bg-black/60 dark:bg-black/75 backdrop-blur-md overflow-hidden animate-fadeIn">
-      <div className="relative w-full h-full sm:h-[92vh] sm:max-w-[1440px] bg-white dark:bg-[#0e1118] sm:border border-zinc-200 dark:border-zinc-800 sm:rounded-2xl shadow-2xl overflow-hidden text-zinc-900 dark:text-zinc-100 flex">
+    <div className="fixed inset-0 z-50 flex items-stretch justify-stretch p-0 bg-white dark:bg-[#0e1118] overflow-hidden animate-fadeIn">
+      <div className="relative w-full h-full bg-white dark:bg-[#0e1118] overflow-hidden text-zinc-900 dark:text-zinc-100 flex">
         {/* Left Navigation Sidebar (Desktop) */}
         <aside className="hidden lg:flex flex-col w-60 shrink-0 border-r border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#090b10]">
           {/* Sidebar Brand */}
