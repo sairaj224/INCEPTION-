@@ -22,7 +22,7 @@ import {
   ChevronRight,
   Info
 } from 'lucide-react';
-import { ComponentCategory, VerifiedComponent } from '../../types';
+import { ComponentCategory, VerifiedComponent, Product } from '../../types';
 import { VERIFIED_COMPONENTS } from '../../data/componentLibraryData';
 import { ComponentDetailModal } from './ComponentDetailModal';
 import { ComponentAssistantDrawer } from './ComponentAssistantDrawer';
@@ -56,7 +56,146 @@ const CATEGORIES: { id: ComponentCategory | 'ALL'; label: string }[] = [
   { id: 'Prototyping & Accessories', label: 'Prototyping & Accessories' },
 ];
 
-export const ComponentLibraryView: React.FC = () => {
+interface ComponentLibraryViewProps {
+  products?: Product[];
+}
+
+function mapProductCategoryToLearn(category: string): ComponentCategory {
+  const cat = (category || '').toLowerCase();
+  if (cat.includes('microcontroller')) return 'Microcontrollers & Dev Boards';
+  if (cat.includes('sensor')) return 'Sensors';
+  if (cat.includes('display')) return 'Displays & Output Devices';
+  if (cat.includes('power') || cat.includes('battery')) return 'Power Electronics';
+  if (cat.includes('comm') || cat.includes('wifi') || cat.includes('radio')) return 'Communication Modules';
+  if (cat.includes('actuator') || cat.includes('motor')) return 'Prototyping & Accessories';
+  return 'Basic Electronic Components';
+}
+
+function findSpecValue(specs: Record<string, string> | undefined, patterns: RegExp[]): string | undefined {
+  if (!specs) return undefined;
+  for (const [k, v] of Object.entries(specs)) {
+    if (v && patterns.some((re) => re.test(k))) return v;
+  }
+  return undefined;
+}
+
+function mergeStoreProductsIntoLearnComponents(
+  baseComponents: VerifiedComponent[],
+  storeProducts: Product[]
+): VerifiedComponent[] {
+  if (!storeProducts || storeProducts.length === 0) return baseComponents;
+  const usedProductIds = new Set<string>();
+
+  const mergedExisting = baseComponents.map((comp) => {
+    const partNorm = (comp.partNumber || '').toLowerCase();
+    const nameNorm = (comp.name || '').toLowerCase();
+    const matched = storeProducts.find((p) => {
+      const pId = (p.id || '').toLowerCase().replace(/^prod-/, '');
+      const pName = (p.name || '').toLowerCase();
+      return (
+        (pId && (partNorm.includes(pId) || comp.id.toLowerCase().includes(pId))) ||
+        (partNorm.length >= 4 && pName.includes(partNorm)) ||
+        (pName.length >= 6 && nameNorm.includes(pName))
+      );
+    });
+    if (!matched) return comp;
+    usedProductIds.add(matched.id);
+
+    const specVoltage = findSpecValue(matched.specs, [/operating voltage|voltage/i]);
+    const specCurrent = findSpecValue(matched.specs, [/operating current|current/i]);
+    const specInterface = findSpecValue(matched.specs, [/interface|wireless|communication|protocol/i]);
+    const hasProductDatasheet = Boolean(matched.datasheetUrl && !matched.hideDatasheet);
+
+    const extraPinConfigs =
+      (!comp.pinConfiguration || comp.pinConfiguration.length === 0) && matched.pinout?.length
+        ? matched.pinout.map((pinLabel, idx) => ({
+            pinNumber: String(idx + 1),
+            pinName: pinLabel,
+            pinType: 'I/O' as const,
+            pinFunction: pinLabel,
+            description: 'From product specifications',
+          }))
+        : comp.pinConfiguration;
+
+    return {
+      ...comp,
+      ...(hasProductDatasheet ? { datasheetUrl: matched.datasheetUrl! } : {}),
+      ...(specVoltage ? { operatingVoltage: specVoltage } : {}),
+      ...(specCurrent ? { operatingCurrent: specCurrent } : {}),
+      ...(specInterface ? { communicationInterfaces: specInterface } : {}),
+      ...(matched.highlights?.length ? { advantages: Array.from(new Set([...matched.highlights, ...comp.advantages])) } : {}),
+      pinConfiguration: extraPinConfigs,
+    };
+  });
+
+  // Dynamically expose new Store products with specs or datasheet in Learn without duplicating storage
+  const dynamicFromProducts: VerifiedComponent[] = [];
+  storeProducts.forEach((p) => {
+    if (usedProductIds.has(p.id)) return;
+    const hasSpecs = p.specs && Object.keys(p.specs).length > 0;
+    const hasDatasheet = Boolean(p.datasheetUrl && !p.hideDatasheet);
+    const hasHighlights = Boolean(p.highlights && p.highlights.length > 0);
+    if (!hasSpecs && !hasDatasheet && !hasHighlights) return;
+
+    const specVoltage = findSpecValue(p.specs, [/operating voltage|voltage/i]);
+    const specCurrent = findSpecValue(p.specs, [/operating current|current/i]);
+    const specInterface = findSpecValue(p.specs, [/interface|wireless|communication|protocol/i]);
+    const partCode = p.id.replace(/^prod-(custom-)?/, '').toUpperCase().slice(0, 14) || p.name.slice(0, 12).toUpperCase();
+
+    dynamicFromProducts.push({
+      id: `store-${p.id}`,
+      name: p.name,
+      partNumber: partCode,
+      manufacturer: p.subcategory || p.category,
+      category: mapProductCategoryToLearn(p.category),
+      subcategory: p.subcategory || p.category,
+      shortDescription: p.description || '',
+      beginnerExplanation: p.detailGuide?.whyDoINeedThis || p.description || '',
+      operatingPrinciple: p.detailGuide?.howDoesItWork || 'See specifications and datasheet for operating details.',
+      operatingVoltage: specVoltage || 'See Specs',
+      supplyVoltage: specVoltage || 'See Specs',
+      operatingCurrent: specCurrent || 'See Specs',
+      inputOutputCharacteristics: specInterface || 'See Specs',
+      communicationInterfaces: specInterface || 'See Specs',
+      electricalCharacteristics: p.specs || {},
+      manufacturerUrl: hasDatasheet ? p.datasheetUrl! : '',
+      packageTypes: [],
+      pinConfiguration: (p.pinout || []).map((pinLabel, idx) => ({
+        pinNumber: String(idx + 1),
+        pinName: pinLabel,
+        pinType: 'I/O',
+        pinFunction: pinLabel,
+        description: 'Pin from store product details',
+      })),
+      absoluteMaxRatings: {
+        maxVoltage: specVoltage || 'See Datasheet',
+        maxCurrent: specCurrent || 'See Datasheet',
+        operatingTemp: 'See Datasheet',
+        powerDissipation: 'See Datasheet',
+      },
+      wiringInstructions: Object.entries(p.specs || {}).map(([k, v]) => `${k}: ${v}`),
+      exampleCircuit: p.detailGuide?.howDoesItWork || p.description || '',
+      compatibleBoards: [],
+      typicalApplications: p.detailGuide?.realLifeApplications || [],
+      advantages: p.highlights && p.highlights.length > 0 ? p.highlights : Object.entries(p.specs || {}).slice(0, 6).map(([k, v]) => `${k}: ${v}`),
+      limitations: p.detailGuide?.whatIfIDontUseIt ? [p.detailGuide.whatIfIDontUseIt] : [],
+      safetyPrecautions: ['Verify supply voltage and pinout before powering on.'],
+      commonMistakes: [],
+      relatedComponentIds: [],
+      datasheetUrl: hasDatasheet ? p.datasheetUrl! : '',
+      sourceUrls: hasDatasheet
+        ? [{ label: 'Product Datasheet PDF', url: p.datasheetUrl!, sourceType: 'Manufacturer Datasheet' }]
+        : [],
+      verifiedStatus: hasDatasheet ? 'VERIFIED_MANUFACTURER_DATASHEET' : 'VERIFIED_OFFICIAL_DOCS',
+      learningLevel: 'Beginner',
+      lastVerified: 'Synced from Store',
+    });
+  });
+
+  return [...mergedExisting, ...dynamicFromProducts];
+}
+
+export const ComponentLibraryView: React.FC<ComponentLibraryViewProps> = ({ products = [] }) => {
   const [components, setComponents] = useState<VerifiedComponent[]>(VERIFIED_COMPONENTS);
   const [selectedCategory, setSelectedCategory] = useState<ComponentCategory | 'ALL'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
@@ -142,17 +281,22 @@ export const ComponentLibraryView: React.FC = () => {
   };
 
   // Extract unique manufacturers for filter dropdown
+  const effectiveComponents = useMemo(
+    () => mergeStoreProductsIntoLearnComponents(components, products),
+    [components, products]
+  );
+
   const manufacturers = useMemo(() => {
     const set = new Set<string>();
-    components.forEach((c) => {
+    effectiveComponents.forEach((c) => {
       if (c.manufacturer) set.add(c.manufacturer);
     });
     return Array.from(set).sort();
-  }, [components]);
+  }, [effectiveComponents]);
 
   // Filtered & Sorted components
   const filteredComponents = useMemo(() => {
-    return components
+    return effectiveComponents
       .filter((c) => {
         // Category
         if (selectedCategory !== 'ALL' && c.category !== selectedCategory) {
@@ -204,7 +348,7 @@ export const ComponentLibraryView: React.FC = () => {
         return 0;
       });
   }, [
-    components,
+    effectiveComponents,
     selectedCategory,
     showBookmarksOnly,
     bookmarkedIds,
@@ -218,9 +362,9 @@ export const ComponentLibraryView: React.FC = () => {
   // Recently Viewed component objects
   const recentlyViewedComponents = useMemo(() => {
     return recentlyViewedIds
-      .map((id) => components.find((c) => c.id === id))
+      .map((id) => effectiveComponents.find((c) => c.id === id))
       .filter((c): c is VerifiedComponent => !!c);
-  }, [recentlyViewedIds, components]);
+  }, [recentlyViewedIds, effectiveComponents]);
 
   const handleSaveComponent = async (newComp: VerifiedComponent) => {
     await saveComponentToFirestore(newComp);
