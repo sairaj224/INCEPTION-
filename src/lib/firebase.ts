@@ -14,7 +14,7 @@ import {
   type User
 } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
-import { Product, Project, UserProfile, PlacedOrder, OrderStatus, VerifiedComponent, AppNotification } from '../types';
+import { Product, Project, UserProfile, PlacedOrder, OrderStatus, ReturnRequest, VerifiedComponent, AppNotification } from '../types';
 
 let appInstance: any = null;
 let firestoreDb: any = null;
@@ -591,6 +591,80 @@ export async function updateOrderDeliveryEtaInFirestore(
     );
   } catch (err) {
     console.error('Error updating order delivery ETA in Firestore:', err);
+  }
+}
+
+export async function submitReturnRequestInFirestore(
+  orderId: string,
+  returnRequest: ReturnRequest
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    if (!db || !orderId) {
+      return { ok: false, error: 'Firestore is not initialized or orderId is missing.' };
+    }
+    const docRef = doc(db, ORDERS_COLLECTION, orderId);
+    await setDoc(
+      docRef,
+      stripUndefined({
+        returnRequest,
+        updatedAt: new Date().toISOString(),
+      }),
+      { merge: true }
+    );
+    return { ok: true };
+  } catch (err: any) {
+    console.error('Error submitting return request in Firestore:', err);
+    return { ok: false, error: err?.message || 'Failed to submit return request.' };
+  }
+}
+
+export async function updateReturnRequestStatusInFirestore(
+  orderId: string,
+  returnRequest: ReturnRequest,
+  ownerNotes?: string
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    if (!db || !orderId) {
+      return { ok: false, error: 'Firestore is not initialized or orderId is missing.' };
+    }
+    const docRef = doc(db, ORDERS_COLLECTION, orderId);
+    await setDoc(
+      docRef,
+      stripUndefined({
+        returnRequest,
+        ...(ownerNotes !== undefined ? { ownerNotes } : {}),
+        updatedAt: new Date().toISOString(),
+      }),
+      { merge: true }
+    );
+    return { ok: true };
+  } catch (err: any) {
+    console.error('Error updating return request in Firestore:', err);
+    return { ok: false, error: err?.message || 'Failed to update return request.' };
+  }
+}
+
+export async function updateOrderAddressInFirestore(
+  orderId: string,
+  updatedBuyer: PlacedOrder['buyer']
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    if (!db || !orderId) {
+      return { ok: false, error: 'Firestore is not initialized or orderId is missing.' };
+    }
+    const docRef = doc(db, ORDERS_COLLECTION, orderId);
+    await setDoc(
+      docRef,
+      stripUndefined({
+        buyer: updatedBuyer,
+        updatedAt: new Date().toISOString(),
+      }),
+      { merge: true }
+    );
+    return { ok: true };
+  } catch (err: any) {
+    console.error('Error updating order address in Firestore:', err);
+    return { ok: false, error: err?.message || 'Failed to update delivery address.' };
   }
 }
 

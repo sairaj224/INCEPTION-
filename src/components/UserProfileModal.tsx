@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { UserProfile, PlacedOrder } from '../types';
+import { UserProfile, PlacedOrder, SavedAddress } from '../types';
 import {
   X,
   User,
@@ -16,15 +16,16 @@ import {
   AlertTriangle,
   Heart,
   Package,
-  Clock,
   CheckCheck,
   Truck,
-  History,
-  Layers,
   RotateCcw,
   CalendarClock,
   FileText,
   ShoppingCart,
+  Search,
+  ChevronDown,
+  Plus,
+  Pencil,
 } from 'lucide-react';
 import { formatDeliveryEta, openPrintableInvoice } from '../lib/orderUtils';
 
@@ -39,12 +40,21 @@ interface UserProfileModalProps {
   setUserRole: (role: 'student' | 'owner') => void;
   onOpenAdminInventory: () => void;
   onCancelOrder?: (orderId: string, reason?: string) => void;
+  onRequestReturn?: (
+    orderId: string,
+    reason: string,
+    notes?: string
+  ) => Promise<{ ok: boolean; error?: string }> | void;
+  onUpdateOrderAddress?: (
+    orderId: string,
+    addressPatch: Partial<PlacedOrder['buyer']>
+  ) => Promise<{ ok: boolean; error?: string }> | void;
   onReorder?: (order: PlacedOrder) => void;
   onOpenSupport?: (orderId?: string) => void;
   onOpenWatchlist?: () => void;
 }
 
-type OrderViewBucket = 'current' | 'past' | 'all';
+type OrderViewTab = 'orders' | 'buy_again' | 'not_shipped' | 'past';
 
 const CURRENT_STATUSES = new Set(['Pending Confirmation', 'Confirmed', 'Dispatched']);
 const PAST_STATUSES = new Set(['Completed', 'Cancelled']);
@@ -59,12 +69,23 @@ const TRACKING_STEPS = [
 const STATUS_DESCRIPTIONS: Record<string, string> = {
   'Pending Confirmation': 'Order received. Waiting for store confirmation.',
   Confirmed: 'Verified by store and being packed for handoff.',
-  Dispatched: 'Out for delivery / ready for pickup at campus.',
+  Dispatched: 'Out for delivery / ready for pickup.',
   Completed: 'Delivered successfully. Thanks for ordering!',
   Cancelled: 'This order was cancelled.',
 };
 
-const formatOrderDate = (value?: string) => {
+const formatOrderDateLong = (value?: string) => {
+  if (!value) return '—';
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+};
+
+const formatOrderDateTime = (value?: string) => {
   if (!value) return '—';
   const parsed = new Date(value);
   if (Number.isNaN(parsed.getTime())) return value;
@@ -77,18 +98,15 @@ const formatOrderDate = (value?: string) => {
   });
 };
 
-const getStatusBadgeClasses = (status: string) => {
+const getReturnBadgeClasses = (status: string) => {
   switch (status) {
-    case 'Pending Confirmation':
-      return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
-    case 'Confirmed':
-      return 'bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30';
-    case 'Dispatched':
-      return 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30';
-    case 'Completed':
+    case 'Approved':
+    case 'Refunded / Replaced':
       return 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30';
-    default:
+    case 'Rejected':
       return 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
+    default:
+      return 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
   }
 };
 
@@ -101,6 +119,8 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   studentOrders = [],
   userRole,
   onCancelOrder,
+  onRequestReturn,
+  onUpdateOrderAddress,
   onReorder,
   onOpenSupport,
   onOpenWatchlist,
@@ -109,9 +129,26 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     initialTab === 'auth' ? 'profile' : initialTab
   );
 
-  // Order Tracking View State
-  const [orderBucket, setOrderBucket] = useState<OrderViewBucket>('current');
+  // Amazon-style Orders Dashboard State
+  const [orderTab, setOrderTab] = useState<OrderViewTab>('orders');
+  const [orderSearchInput, setOrderSearchInput] = useState<string>('');
+  const [orderSearchQuery, setOrderSearchQuery] = useState<string>('');
   const [orderStatusFilter, setOrderStatusFilter] = useState<string>('All');
+  const [shipToPopoverOrderId, setShipToPopoverOrderId] = useState<string | null>(null);
+  const [expandedTrackingIds, setExpandedTrackingIds] = useState<Record<string, boolean>>({});
+
+  // Inline Change Address State (for Pending Confirmation orders)
+  const [editingAddressOrderId, setEditingAddressOrderId] = useState<string | null>(null);
+  const [editAddrStreet, setEditAddrStreet] = useState<string>('');
+  const [editAddrCity, setEditAddrCity] = useState<string>('');
+  const [editAddrState, setEditAddrState] = useState<string>('');
+  const [editAddrPin, setEditAddrPin] = useState<string>('');
+  const [editAddrLandmark, setEditAddrLandmark] = useState<string>('');
+  const [editAddrPhone, setEditAddrPhone] = useState<string>('');
+  const [saveNewAddrLabel, setSaveNewAddrLabel] = useState<string>('');
+  const [alsoSaveToAddressBook, setAlsoSaveToAddressBook] = useState<boolean>(false);
+  const [addrSaving, setAddrSaving] = useState<boolean>(false);
+  const [addrFeedback, setAddrFeedback] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
   // Cancellation State
   const [cancellingOrderId, setCancellingOrderId] = useState<string | null>(null);
@@ -131,9 +168,9 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
   const [profileSavedToast, setProfileSavedToast] = useState<boolean>(false);
 
   // Saved Addresses State
-  const [savedAddressesList, setSavedAddressesList] = useState<
-    { id: string; label: string; address: string }[]
-  >(userProfile.savedAddresses || []);
+  const [savedAddressesList, setSavedAddressesList] = useState<SavedAddress[]>(
+    userProfile.savedAddresses || []
+  );
   const [newAddrLabel, setNewAddrLabel] = useState<string>('');
   const [newAddrText, setNewAddrText] = useState<string>('');
 
@@ -143,18 +180,26 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     'Defective or non-functional pin header'
   );
   const [returnNotes, setReturnNotes] = useState<string>('');
+  const [returnSubmitting, setReturnSubmitting] = useState<boolean>(false);
+  const [returnError, setReturnError] = useState<string>('');
   const [returnSuccess, setReturnSuccess] = useState<boolean>(false);
 
-  // Partition orders into Current vs Past vs All
-  const currentOrders = studentOrders.filter((o) => CURRENT_STATUSES.has(o.status));
+  // Partition orders
+  const notShippedOrders = studentOrders.filter((o) => CURRENT_STATUSES.has(o.status));
   const pastOrders = studentOrders.filter((o) => PAST_STATUSES.has(o.status));
+  const buyAgainOrders = studentOrders.filter((o) => o.status === 'Completed');
 
   // Sync active tab when modal opens or initialTab changes
   useEffect(() => {
     if (isOpen) {
       setActiveTab(initialTab === 'auth' ? 'profile' : initialTab);
       setOrderStatusFilter('All');
-      setOrderBucket(currentOrders.length > 0 ? 'current' : 'all');
+      setOrderTab('orders');
+      setOrderSearchInput('');
+      setOrderSearchQuery('');
+      setShipToPopoverOrderId(null);
+      setEditingAddressOrderId(null);
+      setAddrFeedback(null);
       setProfileSavedToast(false);
     }
   }, [isOpen, initialTab]);
@@ -177,10 +222,11 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
   const handleAddAddress = () => {
     if (!newAddrLabel.trim() || !newAddrText.trim()) return;
-    const newEntry = {
+    const newEntry: SavedAddress = {
       id: 'addr-' + Date.now(),
       label: newAddrLabel.trim(),
       address: newAddrText.trim(),
+      isDefault: savedAddressesList.length === 0,
     };
     const updated = [...savedAddressesList, newEntry];
     setSavedAddressesList(updated);
@@ -188,6 +234,21 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     setNewAddrText('');
     onUpdateProfile({
       ...userProfile,
+      hostelAddress: newEntry.isDefault ? newEntry.address : userProfile.hostelAddress,
+      savedAddresses: updated,
+    });
+  };
+
+  const handleSetDefaultAddress = (addr: SavedAddress) => {
+    const updated = savedAddressesList.map((a) => ({
+      ...a,
+      isDefault: a.id === addr.id,
+    }));
+    setSavedAddressesList(updated);
+    setHostelAddress(addr.address);
+    onUpdateProfile({
+      ...userProfile,
+      hostelAddress: addr.address,
       savedAddresses: updated,
     });
   };
@@ -227,35 +288,197 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     onClose();
   };
 
-  const bucketOrders =
-    orderBucket === 'current'
-      ? currentOrders
-      : orderBucket === 'past'
+  const openChangeAddressEditor = (ord: PlacedOrder) => {
+    if (editingAddressOrderId === ord.orderId) {
+      setEditingAddressOrderId(null);
+      setAddrFeedback(null);
+      return;
+    }
+    setEditingAddressOrderId(ord.orderId);
+    setEditAddrStreet(ord.buyer?.hostelAddress || '');
+    setEditAddrCity(ord.buyer?.city || '');
+    setEditAddrState(ord.buyer?.state || '');
+    setEditAddrPin(ord.buyer?.pinCode || '');
+    setEditAddrLandmark(ord.buyer?.landmark || '');
+    setEditAddrPhone(ord.buyer?.phone || '');
+    setAlsoSaveToAddressBook(false);
+    setSaveNewAddrLabel('');
+    setAddrFeedback(null);
+  };
+
+  const handleConfirmAddressChange = async (ord: PlacedOrder) => {
+    if (!editAddrStreet.trim()) {
+      setAddrFeedback({ type: 'err', text: 'Please enter a delivery address.' });
+      return;
+    }
+    if (!editAddrPhone.trim()) {
+      setAddrFeedback({ type: 'err', text: 'Please enter a contact phone number.' });
+      return;
+    }
+    setAddrSaving(true);
+    setAddrFeedback(null);
+
+    try {
+      const addressPatch: Partial<PlacedOrder['buyer']> = {
+        hostelAddress: editAddrStreet.trim(),
+        city: editAddrCity.trim(),
+        state: editAddrState.trim(),
+        pinCode: editAddrPin.trim(),
+        landmark: editAddrLandmark.trim(),
+        phone: editAddrPhone.trim(),
+      };
+
+      let saveOk = true;
+      let saveErr = '';
+      if (onUpdateOrderAddress) {
+        const res = await onUpdateOrderAddress(ord.orderId, addressPatch);
+        if (res && res.ok === false) {
+          saveOk = false;
+          saveErr = res.error || 'Could not update address in cloud database.';
+        }
+      }
+
+      if (alsoSaveToAddressBook && saveNewAddrLabel.trim()) {
+        const fullAddrText = [
+          editAddrStreet.trim(),
+          editAddrLandmark.trim(),
+          editAddrCity.trim(),
+          editAddrState.trim(),
+          editAddrPin.trim(),
+        ]
+          .filter(Boolean)
+          .join(', ');
+        const newEntry: SavedAddress = {
+          id: 'addr-' + Date.now(),
+          label: saveNewAddrLabel.trim(),
+          address: fullAddrText,
+        };
+        const updatedList = [...savedAddressesList, newEntry];
+        setSavedAddressesList(updatedList);
+        onUpdateProfile({
+          ...userProfile,
+          savedAddresses: updatedList,
+        });
+      }
+
+      if (saveOk) {
+        setAddrFeedback({ type: 'ok', text: 'Delivery address updated for this order.' });
+        setTimeout(() => {
+          setEditingAddressOrderId(null);
+          setAddrFeedback(null);
+        }, 1200);
+      } else {
+        setAddrFeedback({ type: 'err', text: saveErr });
+      }
+    } finally {
+      setAddrSaving(false);
+    }
+  };
+
+  const handleSubmitReturn = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!returnOrderId) return;
+    setReturnSubmitting(true);
+    setReturnError('');
+    try {
+      if (onRequestReturn) {
+        const res = await onRequestReturn(returnOrderId, returnReason, returnNotes);
+        if (res && res.ok === false) {
+          setReturnError(res.error || 'Saved locally, but failed to sync to store database. Please try again.');
+          return;
+        }
+      }
+      setReturnSuccess(true);
+    } catch (err: any) {
+      setReturnError(err?.message || 'Failed to submit return request.');
+    } finally {
+      setReturnSubmitting(false);
+    }
+  };
+
+  const toggleTrackPackage = (orderId: string) => {
+    setExpandedTrackingIds((prev) => ({ ...prev, [orderId]: !prev[orderId] }));
+  };
+
+  // Filtered Orders for current tab + search + status dropdown
+  const tabBaseOrders =
+    orderTab === 'not_shipped'
+      ? notShippedOrders
+      : orderTab === 'buy_again'
+      ? buyAgainOrders
+      : orderTab === 'past'
       ? pastOrders
       : studentOrders;
 
-  const filteredOrders = bucketOrders.filter(
-    (ord) => orderStatusFilter === 'All' || ord.status === orderStatusFilter
-  );
+  const normalizedQuery = orderSearchQuery.trim().toLowerCase();
+  const filteredOrders = tabBaseOrders.filter((ord) => {
+    if (orderStatusFilter !== 'All' && ord.status !== orderStatusFilter) return false;
+    if (!normalizedQuery) return true;
+    return (
+      (ord.orderId || '').toLowerCase().includes(normalizedQuery) ||
+      (ord.buyer?.name || '').toLowerCase().includes(normalizedQuery) ||
+      (ord.buyer?.hostelAddress || '').toLowerCase().includes(normalizedQuery) ||
+      ord.items.some((it) => (it.productName || '').toLowerCase().includes(normalizedQuery))
+    );
+  });
 
-  const subStatusOptions =
-    orderBucket === 'current'
-      ? ['All', 'Pending Confirmation', 'Confirmed', 'Dispatched']
-      : orderBucket === 'past'
-      ? ['All', 'Completed', 'Cancelled']
-      : ['All', 'Pending Confirmation', 'Confirmed', 'Dispatched', 'Completed', 'Cancelled'];
+  const renderOrderHeadline = (ord: PlacedOrder) => {
+    const eta = formatDeliveryEta(
+      ord.estimatedDeliveryDate,
+      ord.estimatedDeliveryTime,
+      ord.estimatedDelivery
+    );
+    if (ord.status === 'Cancelled') {
+      return (
+        <div className="text-base font-bold text-rose-600 dark:text-rose-400">
+          Cancelled
+        </div>
+      );
+    }
+    if (ord.status === 'Completed') {
+      return (
+        <div className="text-base font-bold text-emerald-700 dark:text-emerald-400">
+          {eta ? `Delivered ${eta}` : 'Delivered'}
+        </div>
+      );
+    }
+    if (eta) {
+      return (
+        <div className="text-base font-bold text-emerald-700 dark:text-emerald-400 flex items-center gap-1.5">
+          <CalendarClock className="w-4 h-4 shrink-0" />
+          <span>Arriving {eta}</span>
+        </div>
+      );
+    }
+    if (ord.status === 'Dispatched') {
+      return (
+        <div className="text-base font-bold text-emerald-700 dark:text-emerald-400">
+          Out for delivery
+        </div>
+      );
+    }
+    if (ord.status === 'Confirmed') {
+      return (
+        <div className="text-base font-bold text-blue-700 dark:text-blue-400">
+          Confirmed — Preparing dispatch
+        </div>
+      );
+    }
+    return (
+      <div className="text-base font-bold text-amber-700 dark:text-amber-400">
+        Pending Confirmation
+      </div>
+    );
+  };
 
   const renderOrderCard = (ord: PlacedOrder) => {
-    const canCancel =
-      ord.status === 'Pending Confirmation' || ord.status === 'Confirmed';
+    const isPending = ord.status === 'Pending Confirmation';
+    const canCancel = isPending || ord.status === 'Confirmed';
     const isCancelling = cancellingOrderId === ord.orderId;
-    const isActive = CURRENT_STATUSES.has(ord.status);
-    const statusMap = [
-      'Pending Confirmation',
-      'Confirmed',
-      'Dispatched',
-      'Completed',
-    ];
+    const isShipToOpen = shipToPopoverOrderId === ord.orderId;
+    const isTrackingOpen = !!expandedTrackingIds[ord.orderId];
+    const isEditingAddr = editingAddressOrderId === ord.orderId;
+    const statusMap = ['Pending Confirmation', 'Confirmed', 'Dispatched', 'Completed'];
     const currentIdx = statusMap.indexOf(ord.status);
     const progressPercent =
       ord.status === 'Pending Confirmation'
@@ -269,366 +492,609 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
     return (
       <div
         key={ord.orderId}
-        className={`p-4 rounded-2xl border space-y-3.5 transition-colors ${
-          isActive
-            ? 'bg-zinc-50 dark:bg-[#131722] border-amber-500/35 dark:border-amber-400/25 shadow-sm'
-            : 'bg-zinc-50/70 dark:bg-[#10131b] border-zinc-200 dark:border-zinc-800'
-        }`}
+        className="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#111520] overflow-visible shadow-sm"
       >
-        {/* Top Row: Order ID, Date, Status */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-3">
-          <div className="space-y-0.5">
-            <div className="flex items-center flex-wrap gap-2">
-              <span className="font-mono font-bold text-zinc-900 dark:text-white text-sm">
-                {ord.orderId}
-              </span>
-              {isActive && (
-                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-300 text-[10px] font-mono font-semibold uppercase tracking-wide">
-                  <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
-                  Live
-                </span>
-              )}
+        {/* Amazon-style Meta Header Strip */}
+        <div className="bg-zinc-100/90 dark:bg-[#171c29] border-b border-zinc-200 dark:border-zinc-800 px-4 py-3 rounded-t-xl flex flex-wrap items-start justify-between gap-x-6 gap-y-2 text-[11px] text-zinc-600 dark:text-zinc-400">
+          <div className="flex flex-wrap items-start gap-x-6 gap-y-2">
+            <div>
+              <div className="uppercase tracking-wider text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+                Order Placed
+              </div>
+              <div className="text-xs font-medium text-zinc-900 dark:text-zinc-100 mt-0.5">
+                {formatOrderDateLong(ord.createdAt)}
+              </div>
             </div>
-            <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
-              Placed on {formatOrderDate(ord.createdAt)}
+
+            <div>
+              <div className="uppercase tracking-wider text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+                Total
+              </div>
+              <div className="text-xs font-semibold font-mono text-zinc-900 dark:text-zinc-100 mt-0.5">
+                ₹{Number(ord.grandTotal || 0).toFixed(2)}
+              </div>
+            </div>
+
+            {/* SHIP TO Popover (matching Amazon screenshot) */}
+            <div className="relative">
+              <div className="uppercase tracking-wider text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+                Ship To
+              </div>
+              <button
+                type="button"
+                onClick={() =>
+                  setShipToPopoverOrderId(isShipToOpen ? null : ord.orderId)
+                }
+                className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400 hover:underline flex items-center gap-0.5 cursor-pointer"
+              >
+                <span className="truncate max-w-[160px]">
+                  {ord.buyer?.name || 'Recipient'}
+                </span>
+                <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+              </button>
+
+              {isShipToOpen && (
+                <div className="absolute left-0 top-full mt-2 z-30 w-64 bg-white dark:bg-[#0e1118] border border-zinc-300 dark:border-zinc-700 rounded-xl shadow-2xl p-3.5 text-xs text-zinc-800 dark:text-zinc-200">
+                  <div className="flex items-start justify-between gap-2 mb-1.5">
+                    <span className="font-bold text-zinc-900 dark:text-white">
+                      {ord.buyer?.name || 'Recipient'}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setShipToPopoverOrderId(null)}
+                      className="p-0.5 rounded hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 cursor-pointer"
+                      aria-label="Close address popover"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  <div className="space-y-0.5 text-[11px] leading-relaxed text-zinc-600 dark:text-zinc-300">
+                    <div>{ord.buyer?.hostelAddress || 'No address saved'}</div>
+                    {ord.buyer?.landmark && <div>Landmark: {ord.buyer.landmark}</div>}
+                    {(ord.buyer?.city || ord.buyer?.state || ord.buyer?.pinCode) && (
+                      <div>
+                        {[ord.buyer?.city, ord.buyer?.state]
+                          .filter(Boolean)
+                          .join(', ')}
+                        {ord.buyer?.pinCode ? ` - ${ord.buyer.pinCode}` : ''}
+                      </div>
+                    )}
+                    <div>India</div>
+                    {ord.buyer?.phone && (
+                      <div className="pt-1 font-medium text-zinc-800 dark:text-zinc-200">
+                        Phone: {ord.buyer.phone}
+                      </div>
+                    )}
+                  </div>
+                  {isPending && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShipToPopoverOrderId(null);
+                        openChangeAddressEditor(ord);
+                      }}
+                      className="mt-2.5 w-full px-2.5 py-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-semibold text-[11px] flex items-center justify-center gap-1 cursor-pointer"
+                    >
+                      <Pencil className="w-3 h-3" />
+                      <span>Change address</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 
-          <span
-            className={`px-2.5 py-1 rounded-full text-[11px] font-semibold border whitespace-nowrap ${getStatusBadgeClasses(
-              ord.status
-            )}`}
-          >
-            {ord.status === 'Completed' ? 'Delivered' : ord.status}
-          </span>
+          <div className="text-left sm:text-right">
+            <div className="uppercase tracking-wider text-[10px] font-semibold text-zinc-500 dark:text-zinc-400">
+              Order # <span className="font-mono text-zinc-800 dark:text-zinc-200">{ord.orderId}</span>
+            </div>
+            <div className="flex items-center sm:justify-end gap-2 mt-0.5 text-xs">
+              <button
+                type="button"
+                onClick={() => toggleTrackPackage(ord.orderId)}
+                className="text-amber-700 dark:text-amber-400 hover:underline font-medium cursor-pointer"
+              >
+                {isTrackingOpen ? 'Hide order details' : 'View order details'}
+              </button>
+              <span className="text-zinc-300 dark:text-zinc-700">|</span>
+              <button
+                type="button"
+                onClick={() => openPrintableInvoice(ord)}
+                className="text-amber-700 dark:text-amber-400 hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
+              >
+                <FileText className="w-3 h-3" />
+                <span>Invoice</span>
+              </button>
+            </div>
+          </div>
         </div>
 
-        {/* Estimated Delivery Banner (when scheduled by seller) */}
-        {ord.status !== 'Cancelled' &&
-          (ord.estimatedDeliveryDate || ord.estimatedDeliveryTime || ord.estimatedDelivery) && (
-            <div className="p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-xl flex items-start gap-2.5 text-xs">
-              <CalendarClock className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
-              <div className="space-y-0.5">
-                <div className="font-bold text-emerald-800 dark:text-emerald-300">
-                  {ord.status === 'Completed' ? 'Delivered' : 'Expected Delivery'}:{' '}
-                  {formatDeliveryEta(
-                    ord.estimatedDeliveryDate,
-                    ord.estimatedDeliveryTime,
-                    ord.estimatedDelivery
-                  )}
-                </div>
-                {ord.trackingNote && (
-                  <p className="text-[11px] text-emerald-700 dark:text-emerald-300/90">
-                    {ord.trackingNote}
-                  </p>
+        {/* Main Card Body */}
+        <div className="p-4 space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between gap-4">
+            {/* Left: Delivery Headline + Items */}
+            <div className="flex-1 min-w-0 space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                {renderOrderHeadline(ord)}
+                {ord.returnRequest && (
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border ${getReturnBadgeClasses(
+                      ord.returnRequest.status
+                    )}`}
+                  >
+                    Return: {ord.returnRequest.status}
+                  </span>
                 )}
               </div>
-            </div>
-          )}
 
-        {/* Live Tracking Timeline for Non-Cancelled Orders */}
-        {ord.status !== 'Cancelled' ? (
-          <div className="p-3.5 bg-white dark:bg-[#0b0e14] border border-zinc-200 dark:border-zinc-800 rounded-xl space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-[10px] font-mono font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
-                Order Tracking
-              </span>
-              <span className="text-[11px] text-zinc-600 dark:text-zinc-300 text-right">
-                {STATUS_DESCRIPTIONS[ord.status] || ''}
-              </span>
-            </div>
+              {ord.trackingNote && ord.status !== 'Cancelled' && (
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 -mt-1.5">
+                  {ord.trackingNote}
+                </p>
+              )}
 
-            <div className="relative flex items-center justify-between">
-              {/* Connecting line */}
-              <div className="absolute top-3.5 left-5 right-5 h-0.5 bg-zinc-200 dark:bg-zinc-800">
-                <div
-                  className="h-full bg-amber-500 dark:bg-amber-400 transition-all duration-500"
-                  style={{ width: progressPercent }}
-                />
-              </div>
+              {ord.status === 'Cancelled' && ord.cancellationReason && (
+                <div className="p-2.5 bg-rose-500/10 border border-rose-500/25 rounded-lg text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2">
+                  <Ban className="w-4 h-4 shrink-0 mt-0.5" />
+                  <span>
+                    Reason
+                    {ord.cancelledBy
+                      ? ` (${ord.cancelledBy === 'student' ? 'by you' : 'by store'})`
+                      : ''}
+                    : {ord.cancellationReason}
+                  </span>
+                </div>
+              )}
 
-              {TRACKING_STEPS.map((stStep, sIdx) => {
-                const stepPassed = currentIdx >= sIdx;
-                const isCurrent = currentIdx === sIdx;
-                const StepIcon = stStep.icon;
-                return (
-                  <div
-                    key={stStep.label}
-                    className="relative z-10 flex flex-col items-center"
-                  >
-                    <div
-                      className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition-all ${
-                        isCurrent
-                          ? 'bg-amber-400 text-zinc-950 border-amber-400 ring-4 ring-amber-400/20'
-                          : stepPassed
-                          ? 'bg-emerald-500 text-white border-emerald-500'
-                          : 'bg-white dark:bg-zinc-900 text-zinc-400 dark:text-zinc-500 border-zinc-300 dark:border-zinc-700'
-                      }`}
-                    >
-                      <StepIcon className="w-3.5 h-3.5" />
-                    </div>
-                    <span
-                      className={`mt-1.5 text-[10px] whitespace-nowrap ${
-                        isCurrent
-                          ? 'text-amber-700 dark:text-amber-300 font-bold'
-                          : stepPassed
-                          ? 'text-zinc-800 dark:text-zinc-200 font-semibold'
-                          : 'text-zinc-400 dark:text-zinc-500'
-                      }`}
-                    >
-                      {stStep.label}
-                    </span>
+              {ord.returnRequest && (
+                <div className="p-2.5 bg-zinc-50 dark:bg-[#0b0e14] border border-zinc-200 dark:border-zinc-800 rounded-lg text-[11px] space-y-0.5 text-zinc-600 dark:text-zinc-300">
+                  <div className="font-semibold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                    <RotateCcw className="w-3.5 h-3.5 text-amber-500" />
+                    <span>Return / Replacement Request — {ord.returnRequest.status}</span>
                   </div>
-                );
-              })}
-            </div>
+                  <div>Reason: {ord.returnRequest.reason}</div>
+                  {ord.returnRequest.notes && <div>Note: {ord.returnRequest.notes}</div>}
+                  <div className="text-[10px] text-zinc-500">
+                    Requested {formatOrderDateTime(ord.returnRequest.requestedAt)}
+                  </div>
+                </div>
+              )}
 
-            {ord.statusHistory && ord.statusHistory.length > 0 && (
-              <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-1 text-[10px]">
-                {ord.statusHistory.map((ev, hIdx) => (
-                  <div key={hIdx} className="flex items-center justify-between gap-2 text-zinc-500 dark:text-zinc-400">
-                    <span className="font-semibold text-zinc-700 dark:text-zinc-300">
-                      {ev.status === 'Completed' ? 'Delivered' : ev.status}
-                      {ev.note ? ` — ${ev.note}` : ''}
-                    </span>
-                    <span className="font-mono shrink-0">{formatOrderDate(ev.timestamp)}</span>
+              {/* Item Rows */}
+              <div className="space-y-3">
+                {ord.items.map((it, idx) => (
+                  <div key={idx} className="flex items-start gap-3">
+                    {it.image ? (
+                      <img
+                        src={it.image}
+                        alt={it.productName}
+                        className="w-16 h-16 object-cover rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white shrink-0"
+                        referrerPolicy="no-referrer"
+                      />
+                    ) : (
+                      <div className="w-16 h-16 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-zinc-100 dark:bg-zinc-900 flex items-center justify-center shrink-0">
+                        <Package className="w-6 h-6 text-zinc-400" />
+                      </div>
+                    )}
+                    <div className="min-w-0 space-y-1">
+                      <div className="text-xs sm:text-sm font-semibold text-zinc-900 dark:text-zinc-100 leading-snug">
+                        {it.productName}
+                      </div>
+                      <div className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        Qty: {it.quantity} • ₹{it.price} each
+                        {ord.paymentMethod ? ` • ${ord.paymentMethod}` : ''}
+                      </div>
+                    </div>
                   </div>
                 ))}
               </div>
-            )}
-          </div>
-        ) : (
-          <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl text-rose-700 dark:text-rose-300 text-[11px] flex items-start gap-2">
-            <Ban className="w-4 h-4 shrink-0 mt-0.5" />
-            <div>
-              <span className="font-semibold block">Order Cancelled</span>
-              {ord.cancellationReason && (
-                <span>
-                  Reason
-                  {ord.cancelledBy
-                    ? ` (${ord.cancelledBy === 'student' ? 'by you' : 'by store'})`
-                    : ''}
-                  : {ord.cancellationReason}
-                </span>
+            </div>
+
+            {/* Right: Amazon-style Stacked Action Buttons */}
+            <div className="flex flex-col gap-2 sm:w-52 shrink-0">
+              {ord.status !== 'Cancelled' && (
+                <button
+                  type="button"
+                  onClick={() => toggleTrackPackage(ord.orderId)}
+                  className="w-full py-2 px-4 rounded-full bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold text-xs shadow-sm transition-colors cursor-pointer text-center"
+                >
+                  {isTrackingOpen ? 'Hide tracking' : 'Track package'}
+                </button>
+              )}
+
+              {isPending && (
+                <button
+                  type="button"
+                  onClick={() => openChangeAddressEditor(ord)}
+                  className="w-full py-1.5 px-4 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0b0e14] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium text-xs transition-colors cursor-pointer text-center"
+                >
+                  {isEditingAddr ? 'Close address editor' : 'Change address'}
+                </button>
+              )}
+
+              {ord.status === 'Completed' && !ord.returnRequest && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setReturnOrderId(ord.orderId);
+                    setReturnNotes('');
+                    setReturnError('');
+                    setReturnSuccess(false);
+                  }}
+                  className="w-full py-1.5 px-4 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0b0e14] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium text-xs transition-colors cursor-pointer text-center"
+                >
+                  Return or replace items
+                </button>
+              )}
+
+              {onReorder && (ord.status === 'Completed' || ord.status === 'Cancelled') && (
+                <button
+                  type="button"
+                  onClick={() => onReorder(ord)}
+                  className="w-full py-1.5 px-4 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0b0e14] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-900 dark:text-zinc-100 font-medium text-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+                >
+                  <ShoppingCart className="w-3.5 h-3.5 text-amber-500" />
+                  <span>Buy it again</span>
+                </button>
+              )}
+
+              {canCancel && onCancelOrder && (
+                <button
+                  type="button"
+                  onClick={() => setCancellingOrderId(isCancelling ? null : ord.orderId)}
+                  className="w-full py-1.5 px-4 rounded-full border border-rose-300 dark:border-rose-500/40 bg-rose-500/5 hover:bg-rose-500/15 text-rose-700 dark:text-rose-300 font-medium text-xs transition-colors cursor-pointer text-center"
+                >
+                  Cancel order
+                </button>
+              )}
+
+              {onOpenSupport && (
+                <button
+                  type="button"
+                  onClick={() => onOpenSupport(ord.orderId)}
+                  className="w-full py-1.5 px-4 rounded-full border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0b0e14] hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-xs transition-colors cursor-pointer inline-flex items-center justify-center gap-1.5"
+                >
+                  <HelpCircle className="w-3.5 h-3.5 text-zinc-400" />
+                  <span>Need help</span>
+                </button>
               )}
             </div>
           </div>
-        )}
 
-        {/* Items Breakdown */}
-        <div className="bg-white dark:bg-[#0b0e14] border border-zinc-200 dark:border-zinc-800 rounded-xl p-3 space-y-2">
-          <div className="text-[10px] font-mono font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
-            Items ({ord.items.length})
-          </div>
-          <div className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-            {ord.items.map((it, idx) => (
-              <div
-                key={idx}
-                className="py-2 flex items-center justify-between gap-3 text-zinc-800 dark:text-zinc-200 text-xs"
-              >
-                <div className="flex items-center space-x-2.5 min-w-0">
-                  {it.image && (
-                    <img
-                      src={it.image}
-                      alt={it.productName}
-                      className="w-9 h-9 object-cover rounded-lg border border-zinc-200 dark:border-zinc-700 flex-shrink-0"
-                      referrerPolicy="no-referrer"
-                    />
-                  )}
-                  <div className="min-w-0">
-                    <span className="font-semibold block truncate">
-                      {it.productName}
-                    </span>
-                    <span className="text-zinc-500 dark:text-zinc-400 text-[11px]">
-                      Qty: {it.quantity} × ₹{it.price}
-                    </span>
-                  </div>
-                </div>
-                <span className="font-mono font-bold text-zinc-900 dark:text-white shrink-0">
-                  ₹{it.price * it.quantity}
+          {/* Inline Track Package Panel */}
+          {isTrackingOpen && ord.status !== 'Cancelled' && (
+            <div className="p-4 bg-zinc-50 dark:bg-[#0b0e14] border border-zinc-200 dark:border-zinc-800 rounded-xl space-y-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-mono font-bold text-zinc-500 dark:text-zinc-400 uppercase tracking-wider">
+                  Package Tracking
+                </span>
+                <span className="text-[11px] text-zinc-600 dark:text-zinc-300">
+                  {STATUS_DESCRIPTIONS[ord.status] || ''}
                 </span>
               </div>
-            ))}
-          </div>
-        </div>
 
-        {/* Delivery & Cost Summary */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
-          <div className="p-2.5 bg-white dark:bg-[#0b0e14] border border-zinc-200 dark:border-zinc-800 rounded-xl space-y-0.5 text-zinc-600 dark:text-zinc-400">
-            <div className="font-semibold text-zinc-800 dark:text-zinc-200 flex items-center gap-1">
-              <MapPin className="w-3.5 h-3.5 text-amber-500" />
-              <span>Delivery Details</span>
-            </div>
-            <div className="truncate">
-              {ord.buyer?.hostelAddress || '—'}
-              {ord.buyer?.city ? `, ${ord.buyer.city}` : ''}
-              {ord.buyer?.pinCode ? ` - ${ord.buyer.pinCode}` : ''}
-            </div>
-            {ord.buyer?.phone && <div>Phone: {ord.buyer.phone}</div>}
-          </div>
+              <div className="relative flex items-center justify-between">
+                <div className="absolute top-3.5 left-5 right-5 h-0.5 bg-zinc-200 dark:bg-zinc-800">
+                  <div
+                    className="h-full bg-amber-500 dark:bg-amber-400 transition-all duration-500"
+                    style={{ width: progressPercent }}
+                  />
+                </div>
 
-          <div className="p-2.5 bg-white dark:bg-[#0b0e14] border border-zinc-200 dark:border-zinc-800 rounded-xl flex flex-col justify-between gap-1">
-            <div className="flex justify-between text-zinc-500 dark:text-zinc-400">
-              <span>Payment</span>
-              <span className="font-medium text-zinc-800 dark:text-zinc-200">
-                {ord.paymentMethod}
-              </span>
-            </div>
-            {ord.discount > 0 && (
-              <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
-                <span>Discount{ord.couponCode ? ` (${ord.couponCode})` : ''}</span>
-                <span className="font-mono font-semibold">-₹{ord.discount}</span>
+                {TRACKING_STEPS.map((stStep, sIdx) => {
+                  const stepPassed = currentIdx >= sIdx;
+                  const isCurrent = currentIdx === sIdx;
+                  const StepIcon = stStep.icon;
+                  return (
+                    <div
+                      key={stStep.label}
+                      className="relative z-10 flex flex-col items-center"
+                    >
+                      <div
+                        className={`w-7 h-7 rounded-full flex items-center justify-center border-2 transition-all ${
+                          isCurrent
+                            ? 'bg-amber-400 text-zinc-950 border-amber-400 ring-4 ring-amber-400/20'
+                            : stepPassed
+                            ? 'bg-emerald-500 text-white border-emerald-500'
+                            : 'bg-white dark:bg-zinc-900 text-zinc-400 dark:text-zinc-500 border-zinc-300 dark:border-zinc-700'
+                        }`}
+                      >
+                        <StepIcon className="w-3.5 h-3.5" />
+                      </div>
+                      <span
+                        className={`mt-1.5 text-[10px] whitespace-nowrap ${
+                          isCurrent
+                            ? 'text-amber-700 dark:text-amber-300 font-bold'
+                            : stepPassed
+                            ? 'text-zinc-800 dark:text-zinc-200 font-semibold'
+                            : 'text-zinc-400 dark:text-zinc-500'
+                        }`}
+                      >
+                        {stStep.label}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
-            )}
-            <div className="flex justify-between items-center font-bold text-zinc-900 dark:text-white pt-1 border-t border-zinc-100 dark:border-zinc-800">
-              <span>Total</span>
-              <span className="font-mono text-amber-600 dark:text-amber-400 text-sm">
-                ₹{ord.grandTotal}
-              </span>
+
+              {ord.statusHistory && ord.statusHistory.length > 0 && (
+                <div className="pt-2.5 border-t border-zinc-200 dark:border-zinc-800 space-y-1 text-[11px]">
+                  {ord.statusHistory.map((ev, hIdx) => (
+                    <div
+                      key={hIdx}
+                      className="flex items-center justify-between gap-2 text-zinc-500 dark:text-zinc-400"
+                    >
+                      <span className="font-medium text-zinc-700 dark:text-zinc-300">
+                        {ev.status === 'Completed' ? 'Delivered' : ev.status}
+                        {ev.note ? ` — ${ev.note}` : ''}
+                      </span>
+                      <span className="font-mono shrink-0 text-[10px]">
+                        {formatOrderDateTime(ev.timestamp)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {ord.ownerNotes && (
+                <div className="p-2.5 bg-amber-500/10 border border-amber-500/25 rounded-lg text-amber-800 dark:text-amber-200 text-[11px]">
+                  <strong>Store Note:</strong> {ord.ownerNotes}
+                </div>
+              )}
             </div>
-          </div>
-        </div>
-
-        {/* Store Owner Note */}
-        {ord.ownerNotes && (
-          <div className="p-2.5 bg-amber-500/10 border border-amber-500/25 rounded-xl text-amber-800 dark:text-amber-200 text-[11px]">
-            <strong>Store Note:</strong> {ord.ownerNotes}
-          </div>
-        )}
-
-        {/* Order Actions */}
-        <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            {onOpenSupport && (
-              <button
-                type="button"
-                onClick={() => onOpenSupport(ord.orderId)}
-                className="px-3 py-1.5 bg-zinc-200/80 hover:bg-zinc-300/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
-              >
-                <HelpCircle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
-                <span>Need Help</span>
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => openPrintableInvoice(ord)}
-              className="px-3 py-1.5 bg-zinc-200/80 hover:bg-zinc-300/80 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
-            >
-              <FileText className="w-3.5 h-3.5 text-zinc-500 dark:text-zinc-400" />
-              <span>Invoice</span>
-            </button>
-            {onReorder && (ord.status === 'Completed' || ord.status === 'Cancelled') && (
-              <button
-                type="button"
-                onClick={() => onReorder(ord)}
-                className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-semibold rounded-lg text-xs flex items-center space-x-1.5 transition-colors cursor-pointer"
-              >
-                <ShoppingCart className="w-3.5 h-3.5" />
-                <span>Buy Again</span>
-              </button>
-            )}
-          </div>
-
-          {ord.status === 'Completed' && (
-            <button
-              type="button"
-              onClick={() => {
-                setReturnOrderId(ord.orderId);
-                setReturnSuccess(false);
-              }}
-              className="px-3 py-1.5 bg-amber-500/10 hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 font-semibold border border-amber-500/30 rounded-lg text-xs flex items-center space-x-1.5 transition-colors cursor-pointer ml-auto"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Request Return / Replacement</span>
-            </button>
           )}
 
-          {canCancel && onCancelOrder && (
-            <button
-              type="button"
-              onClick={() =>
-                setCancellingOrderId(isCancelling ? null : ord.orderId)
-              }
-              className="px-3 py-1.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 font-semibold border border-rose-500/30 rounded-lg text-xs flex items-center space-x-1.5 transition-colors cursor-pointer ml-auto"
-            >
-              <Ban className="w-3.5 h-3.5" />
-              <span>Cancel Order</span>
-            </button>
-          )}
-        </div>
+          {/* Inline Change Address Panel (Pending Confirmation only) */}
+          {isEditingAddr && isPending && (
+            <div className="p-4 bg-amber-500/5 border border-amber-500/35 rounded-xl space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <div className="font-bold text-zinc-900 dark:text-white flex items-center gap-1.5">
+                  <MapPin className="w-4 h-4 text-amber-500" />
+                  <span>Change Delivery Address (Order #{ord.orderId})</span>
+                </div>
+                <span className="text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                  Available while Pending Confirmation
+                </span>
+              </div>
 
-        {/* Inline Cancellation Form */}
-        {isCancelling && (
-          <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl space-y-3 text-xs">
-            <div className="font-semibold text-rose-800 dark:text-rose-200 flex items-center space-x-1.5">
-              <AlertTriangle className="w-4 h-4 text-rose-500" />
-              <span>Cancel order {ord.orderId}?</span>
+              {savedAddressesList.length > 0 && (
+                <div className="space-y-1.5">
+                  <div className="text-[11px] font-semibold text-zinc-600 dark:text-zinc-400">
+                    Quick select from saved addresses:
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {savedAddressesList.map((sa) => (
+                      <button
+                        key={sa.id}
+                        type="button"
+                        onClick={() => {
+                          setEditAddrStreet(sa.address);
+                          setEditAddrCity('');
+                          setEditAddrState('');
+                          setEditAddrPin('');
+                          setEditAddrLandmark('');
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#090b10] hover:border-amber-500 text-left text-[11px] cursor-pointer transition-colors"
+                      >
+                        <span className="font-semibold text-zinc-900 dark:text-white block">
+                          {sa.label}
+                        </span>
+                        <span className="text-zinc-500 dark:text-zinc-400 line-clamp-1 max-w-[200px]">
+                          {sa.address}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    Delivery Address *
+                  </label>
+                  <input
+                    type="text"
+                    value={editAddrStreet}
+                    onChange={(e) => setEditAddrStreet(e.target.value)}
+                    placeholder="Enter the address"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    Landmark
+                  </label>
+                  <input
+                    type="text"
+                    value={editAddrLandmark}
+                    onChange={(e) => setEditAddrLandmark(e.target.value)}
+                    placeholder="Optional landmark"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    Contact Phone *
+                  </label>
+                  <input
+                    type="tel"
+                    value={editAddrPhone}
+                    onChange={(e) => setEditAddrPhone(e.target.value)}
+                    placeholder="Enter phone number"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                    City
+                  </label>
+                  <input
+                    type="text"
+                    value={editAddrCity}
+                    onChange={(e) => setEditAddrCity(e.target.value)}
+                    placeholder="City"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                      State
+                    </label>
+                    <input
+                      type="text"
+                      value={editAddrState}
+                      onChange={(e) => setEditAddrState(e.target.value)}
+                      placeholder="State"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 mb-1">
+                      PIN Code
+                    </label>
+                    <input
+                      type="text"
+                      value={editAddrPin}
+                      onChange={(e) => setEditAddrPin(e.target.value)}
+                      placeholder="PIN"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              {/* Optional save to address book */}
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <label className="inline-flex items-center gap-1.5 text-[11px] text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={alsoSaveToAddressBook}
+                    onChange={(e) => setAlsoSaveToAddressBook(e.target.checked)}
+                    className="rounded border-zinc-400"
+                  />
+                  <span>Also save to My Addresses</span>
+                </label>
+                {alsoSaveToAddressBook && (
+                  <input
+                    type="text"
+                    value={saveNewAddrLabel}
+                    onChange={(e) => setSaveNewAddrLabel(e.target.value)}
+                    placeholder="Label (e.g. Home, Lab)"
+                    className="px-2.5 py-1 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-[11px] text-zinc-900 dark:text-zinc-100"
+                  />
+                )}
+              </div>
+
+              {addrFeedback && (
+                <div
+                  className={`p-2 rounded-lg text-[11px] font-medium ${
+                    addrFeedback.type === 'ok'
+                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                      : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
+                  }`}
+                >
+                  {addrFeedback.text}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setEditingAddressOrderId(null);
+                    setAddrFeedback(null);
+                  }}
+                  className="px-3 py-1.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={addrSaving}
+                  onClick={() => handleConfirmAddressChange(ord)}
+                  className="px-4 py-1.5 bg-amber-400 hover:bg-amber-300 text-zinc-950 font-semibold rounded-lg text-xs cursor-pointer disabled:opacity-60"
+                >
+                  {addrSaving ? 'Updating...' : 'Update Address'}
+                </button>
+              </div>
             </div>
+          )}
 
-            <select
-              value={selectedCancelReason}
-              onChange={(e) => setSelectedCancelReason(e.target.value)}
-              className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
-            >
-              <option value="Ordered wrong component / duplicate">
-                Ordered wrong component / duplicate
-              </option>
-              <option value="Project scope or requirements changed">
-                Project scope or requirements changed
-              </option>
-              <option value="Found component locally">
-                Found component locally
-              </option>
-              <option value="Delivery time too long">
-                Delivery time too long
-              </option>
-              <option value="Other">Other reason...</option>
-            </select>
+          {/* Inline Cancellation Form */}
+          {isCancelling && (
+            <div className="p-3 bg-rose-500/10 border border-rose-500/25 rounded-xl space-y-3 text-xs">
+              <div className="font-semibold text-rose-800 dark:text-rose-200 flex items-center space-x-1.5">
+                <AlertTriangle className="w-4 h-4 text-rose-500" />
+                <span>Cancel order {ord.orderId}?</span>
+              </div>
 
-            {selectedCancelReason === 'Other' && (
-              <input
-                type="text"
-                placeholder="Type your cancellation reason..."
-                value={customCancelReason}
-                onChange={(e) => setCustomCancelReason(e.target.value)}
+              <select
+                value={selectedCancelReason}
+                onChange={(e) => setSelectedCancelReason(e.target.value)}
                 className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
-              />
-            )}
+              >
+                <option value="Ordered wrong component / duplicate">
+                  Ordered wrong component / duplicate
+                </option>
+                <option value="Project scope or requirements changed">
+                  Project scope or requirements changed
+                </option>
+                <option value="Found component locally">
+                  Found component locally
+                </option>
+                <option value="Delivery time too long">
+                  Delivery time too long
+                </option>
+                <option value="Other">Other reason...</option>
+              </select>
 
-            <div className="flex justify-end space-x-2">
-              <button
-                type="button"
-                onClick={() => setCancellingOrderId(null)}
-                className="px-3 py-1.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs cursor-pointer"
-              >
-                Keep Order
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const finalReason =
-                    selectedCancelReason === 'Other'
-                      ? customCancelReason || 'Other reason'
-                      : selectedCancelReason;
-                  if (onCancelOrder) {
-                    onCancelOrder(ord.orderId, finalReason);
-                  }
-                  setCancellingOrderId(null);
-                }}
-                className="px-4 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-lg text-xs cursor-pointer"
-              >
-                Confirm Cancellation
-              </button>
+              {selectedCancelReason === 'Other' && (
+                <input
+                  type="text"
+                  placeholder="Type your cancellation reason..."
+                  value={customCancelReason}
+                  onChange={(e) => setCustomCancelReason(e.target.value)}
+                  className="w-full px-3 py-2 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-zinc-900 dark:text-zinc-100"
+                />
+              )}
+
+              <div className="flex justify-end space-x-2">
+                <button
+                  type="button"
+                  onClick={() => setCancellingOrderId(null)}
+                  className="px-3 py-1.5 bg-zinc-200 dark:bg-zinc-800 text-zinc-800 dark:text-zinc-200 font-semibold rounded-lg text-xs cursor-pointer"
+                >
+                  Keep Order
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const finalReason =
+                      selectedCancelReason === 'Other'
+                        ? customCancelReason || 'Other reason'
+                        : selectedCancelReason;
+                    if (onCancelOrder) {
+                      onCancelOrder(ord.orderId, finalReason);
+                    }
+                    setCancellingOrderId(null);
+                  }}
+                  className="px-4 py-1.5 bg-rose-600 hover:bg-rose-500 text-white font-semibold rounded-lg text-xs cursor-pointer"
+                >
+                  Confirm Cancellation
+                </button>
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     );
   };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/65 backdrop-blur-sm overflow-hidden">
-      <div className="relative w-full max-w-3xl max-h-[90vh] bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden my-auto text-zinc-900 dark:text-zinc-100 flex flex-col">
+      <div className="relative w-full max-w-4xl max-h-[92vh] bg-white dark:bg-[#0e1118] border border-zinc-200 dark:border-zinc-800 rounded-2xl shadow-2xl overflow-hidden my-auto text-zinc-900 dark:text-zinc-100 flex flex-col">
         {/* Modal Header */}
         <div className="flex-shrink-0 flex items-center justify-between p-4 sm:p-5 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-[#111520]">
           <div className="flex items-center space-x-3 min-w-0">
@@ -672,7 +1138,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
           </button>
         </div>
 
-        {/* Tab Navigation */}
+        {/* Top Account Navigation */}
         <div className="flex-shrink-0 flex border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-[#0b0e14] px-4 sm:px-6 pt-2 space-x-1 sm:space-x-2 text-xs font-semibold overflow-x-auto">
           <button
             onClick={() => setActiveTab('orders')}
@@ -683,10 +1149,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
             }`}
           >
             <Package className="w-4 h-4" />
-            <span>Orders & Tracking</span>
-            {currentOrders.length > 0 && (
+            <span>Your Orders</span>
+            {notShippedOrders.length > 0 && (
               <span className="px-1.5 py-0.5 rounded-full bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[10px] font-mono font-bold tabular-nums">
-                {currentOrders.length}
+                {notShippedOrders.length}
               </span>
             )}
           </button>
@@ -699,8 +1165,13 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 : 'border-transparent text-zinc-500 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
-            <User className="w-4 h-4" />
+            <MapPin className="w-4 h-4" />
             <span>Profile & Addresses</span>
+            {savedAddressesList.length > 0 && (
+              <span className="px-1.5 py-0.5 rounded-full bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-[10px] font-mono font-bold tabular-nums">
+                {savedAddressesList.length}
+              </span>
+            )}
           </button>
 
           {onOpenWatchlist && (
@@ -719,154 +1190,149 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
 
         {/* Scrollable Body */}
         <div className="p-4 sm:p-6 overflow-y-auto flex-1 min-h-0 space-y-5 text-xs">
-          {/* ORDERS & TRACKING TAB */}
+          {/* AMAZON-STYLE YOUR ORDERS TAB */}
           {activeTab === 'orders' && (
             <div className="space-y-4">
-              {/* Summary Tiles (Current / Past / All) */}
-              <div className="grid grid-cols-3 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOrderBucket('current');
-                    setOrderStatusFilter('All');
-                  }}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    orderBucket === 'current'
-                      ? 'bg-amber-500/15 border-amber-500/50 text-zinc-900 dark:text-white'
-                      : 'bg-zinc-50 dark:bg-[#131722] border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-amber-600 dark:text-amber-400 mb-1">
-                    <Clock className="w-4 h-4" />
-                    <span className="font-mono text-base font-bold tabular-nums">
-                      {currentOrders.length}
+              {/* Breadcrumb + Heading + Search Row */}
+              <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
+                <div>
+                  <div className="text-[11px] text-zinc-500 dark:text-zinc-400 mb-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('profile')}
+                      className="text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                    >
+                      Your Account
+                    </button>
+                    <span className="mx-1">›</span>
+                    <span className="font-medium text-zinc-700 dark:text-zinc-200">
+                      Your Orders
                     </span>
                   </div>
-                  <div className="font-semibold text-[11px] sm:text-xs">
-                    Current Orders
-                  </div>
-                  <div className="text-[10px] text-zinc-500 dark:text-zinc-400 hidden sm:block">
-                    Active & in progress
-                  </div>
-                </button>
+                  <h3 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-white tracking-tight">
+                    Your Orders
+                  </h3>
+                </div>
 
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOrderBucket('past');
-                    setOrderStatusFilter('All');
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    setOrderSearchQuery(orderSearchInput);
                   }}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    orderBucket === 'past'
-                      ? 'bg-emerald-500/15 border-emerald-500/50 text-zinc-900 dark:text-white'
-                      : 'bg-zinc-50 dark:bg-[#131722] border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
-                  }`}
+                  className="flex items-center gap-2 w-full md:w-auto"
                 >
-                  <div className="flex items-center justify-between text-emerald-600 dark:text-emerald-400 mb-1">
-                    <History className="w-4 h-4" />
-                    <span className="font-mono text-base font-bold tabular-nums">
-                      {pastOrders.length}
-                    </span>
+                  <div className="relative flex-1 md:w-64">
+                    <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                    <input
+                      type="text"
+                      value={orderSearchInput}
+                      onChange={(e) => {
+                        setOrderSearchInput(e.target.value);
+                        if (!e.target.value.trim()) setOrderSearchQuery('');
+                      }}
+                      placeholder="Search all orders"
+                      className="w-full pl-8 pr-3 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-amber-500"
+                    />
                   </div>
-                  <div className="font-semibold text-[11px] sm:text-xs">
-                    Past Orders
-                  </div>
-                  <div className="text-[10px] text-zinc-500 dark:text-zinc-400 hidden sm:block">
-                    Delivered & cancelled
-                  </div>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    setOrderBucket('all');
-                    setOrderStatusFilter('All');
-                  }}
-                  className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
-                    orderBucket === 'all'
-                      ? 'bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-950 border-transparent'
-                      : 'bg-zinc-50 dark:bg-[#131722] border-zinc-200 dark:border-zinc-800 hover:border-zinc-300 dark:hover:border-zinc-700'
-                  }`}
-                >
-                  <div
-                    className={`flex items-center justify-between mb-1 ${
-                      orderBucket === 'all'
-                        ? 'text-amber-400 dark:text-amber-600'
-                        : 'text-zinc-500 dark:text-zinc-400'
-                    }`}
+                  <button
+                    type="submit"
+                    className="px-3.5 py-1.5 rounded-full bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-semibold text-xs whitespace-nowrap cursor-pointer"
                   >
-                    <Layers className="w-4 h-4" />
-                    <span className="font-mono text-base font-bold tabular-nums">
-                      {studentOrders.length}
-                    </span>
-                  </div>
-                  <div className="font-semibold text-[11px] sm:text-xs">
-                    All Orders
-                  </div>
-                  <div
-                    className={`text-[10px] hidden sm:block ${
-                      orderBucket === 'all'
-                        ? 'text-zinc-300 dark:text-zinc-600'
-                        : 'text-zinc-500 dark:text-zinc-400'
-                    }`}
-                  >
-                    Full order history
-                  </div>
-                </button>
+                    Search Orders
+                  </button>
+                </form>
               </div>
 
-              {/* Sub-status Filter Chips */}
-              {bucketOrders.length > 0 && (
-                <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-                  {subStatusOptions.map((st) => (
+              {/* Amazon-style Underline Tabs */}
+              <div className="flex items-center gap-5 border-b border-zinc-200 dark:border-zinc-800 overflow-x-auto text-xs">
+                {[
+                  { id: 'orders', label: 'Orders', count: studentOrders.length },
+                  { id: 'buy_again', label: 'Buy Again', count: buyAgainOrders.length },
+                  { id: 'not_shipped', label: 'Not Yet Shipped', count: notShippedOrders.length },
+                  { id: 'past', label: 'Past Orders', count: pastOrders.length },
+                ].map((t) => {
+                  const isActive = orderTab === t.id;
+                  return (
                     <button
-                      key={st}
+                      key={t.id}
                       type="button"
-                      onClick={() => setOrderStatusFilter(st)}
-                      className={`px-2.5 py-1 rounded-lg font-medium text-[11px] border transition-colors whitespace-nowrap cursor-pointer ${
-                        orderStatusFilter === st
-                          ? 'bg-zinc-900 text-white dark:bg-amber-400 dark:text-zinc-950 border-transparent'
-                          : 'bg-white dark:bg-[#131722] text-zinc-600 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                      onClick={() => {
+                        setOrderTab(t.id as OrderViewTab);
+                        setOrderStatusFilter('All');
+                      }}
+                      className={`pb-2.5 border-b-2 whitespace-nowrap transition-colors cursor-pointer ${
+                        isActive
+                          ? 'border-amber-500 text-zinc-900 dark:text-white font-bold'
+                          : 'border-transparent text-amber-700 dark:text-amber-400/90 hover:text-zinc-900 dark:hover:text-white font-medium'
                       }`}
                     >
-                      {st === 'All'
-                        ? `All (${bucketOrders.length})`
-                        : st === 'Completed'
-                        ? 'Delivered'
-                        : st}
+                      {t.label}
+                      {t.count > 0 && (
+                        <span className="ml-1 text-[10px] font-mono text-zinc-500 dark:text-zinc-400">
+                          ({t.count})
+                        </span>
+                      )}
                     </button>
-                  ))}
-                </div>
-              )}
+                  );
+                })}
+              </div>
 
-              {/* Orders List / Empty States */}
+              {/* Count + Status Filter Line */}
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-700 dark:text-zinc-300">
+                <div>
+                  <span className="font-bold text-zinc-900 dark:text-white">
+                    {filteredOrders.length}{' '}
+                    {filteredOrders.length === 1 ? 'order' : 'orders'}
+                  </span>{' '}
+                  {normalizedQuery ? `matching "${orderSearchQuery}"` : 'placed'}
+                </div>
+
+                {tabBaseOrders.length > 0 && (
+                  <select
+                    value={orderStatusFilter}
+                    onChange={(e) => setOrderStatusFilter(e.target.value)}
+                    className="px-2.5 py-1 bg-zinc-100 dark:bg-[#171c29] border border-zinc-300 dark:border-zinc-700 rounded-lg text-[11px] font-medium text-zinc-800 dark:text-zinc-200 cursor-pointer"
+                  >
+                    <option value="All">All statuses</option>
+                    <option value="Pending Confirmation">Pending Confirmation</option>
+                    <option value="Confirmed">Confirmed</option>
+                    <option value="Dispatched">Dispatched</option>
+                    <option value="Completed">Delivered</option>
+                    <option value="Cancelled">Cancelled</option>
+                  </select>
+                )}
+              </div>
+
+              {/* Orders List */}
               {filteredOrders.length === 0 ? (
                 <div className="text-center py-12 px-4 space-y-2.5 bg-zinc-50 dark:bg-[#131722] border border-zinc-200 dark:border-zinc-800 rounded-2xl">
                   <Package className="w-9 h-9 text-zinc-400 mx-auto" />
                   <p className="text-zinc-800 dark:text-zinc-200 font-semibold text-sm">
-                    {orderBucket === 'current'
-                      ? 'No active orders right now'
-                      : orderBucket === 'past'
+                    {normalizedQuery
+                      ? 'No orders match your search'
+                      : orderTab === 'not_shipped'
+                      ? 'All caught up — no pending orders'
+                      : orderTab === 'buy_again'
+                      ? 'No delivered orders to reorder yet'
+                      : orderTab === 'past'
                       ? 'No past orders yet'
-                      : 'No orders found'}
+                      : 'No orders placed yet'}
                   </p>
                   <p className="text-zinc-500 dark:text-zinc-400 text-xs max-w-sm mx-auto">
-                    {orderBucket === 'current' && pastOrders.length > 0
-                      ? `You have ${pastOrders.length} past order${
-                          pastOrders.length > 1 ? 's' : ''
-                        } in your history.`
-                      : 'Orders you place in the store will appear here with live status tracking.'}
+                    {normalizedQuery
+                      ? 'Try searching with a different order ID or component name.'
+                      : 'Orders you place in the store will appear here with live tracking, invoices, address edits, and returns.'}
                   </p>
-                  {orderBucket === 'current' && pastOrders.length > 0 && (
+                  {normalizedQuery && (
                     <button
                       type="button"
                       onClick={() => {
-                        setOrderBucket('past');
-                        setOrderStatusFilter('All');
+                        setOrderSearchInput('');
+                        setOrderSearchQuery('');
                       }}
-                      className="mt-2 px-4 py-2 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-semibold text-xs rounded-lg transition-colors cursor-pointer"
+                      className="mt-2 px-4 py-1.5 bg-zinc-900 dark:bg-amber-400 text-white dark:text-zinc-950 font-semibold text-xs rounded-full cursor-pointer"
                     >
-                      View Past Orders
+                      Clear search
                     </button>
                   )}
                 </div>
@@ -1026,24 +1492,46 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                     {savedAddressesList.map((addr) => (
                       <div
                         key={addr.id}
-                        className="p-3 bg-zinc-50 dark:bg-[#131722] border border-zinc-200 dark:border-zinc-800 rounded-xl flex items-start justify-between gap-2"
+                        className={`p-3 rounded-xl border flex flex-col justify-between gap-2 ${
+                          addr.isDefault
+                            ? 'bg-amber-500/5 border-amber-500/40'
+                            : 'bg-zinc-50 dark:bg-[#131722] border-zinc-200 dark:border-zinc-800'
+                        }`}
                       >
-                        <div className="space-y-0.5 min-w-0">
-                          <span className="font-semibold text-zinc-900 dark:text-white block text-xs truncate">
-                            {addr.label}
-                          </span>
-                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 line-clamp-2">
-                            {addr.address}
-                          </p>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="space-y-0.5 min-w-0">
+                            <div className="flex items-center gap-1.5">
+                              <span className="font-semibold text-zinc-900 dark:text-white text-xs truncate">
+                                {addr.label}
+                              </span>
+                              {addr.isDefault && (
+                                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-700 dark:text-amber-300 text-[9px] font-bold uppercase">
+                                  Default
+                                </span>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-zinc-500 dark:text-zinc-400 break-words">
+                              {addr.address}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAddress(addr.id)}
+                            className="p-1 text-zinc-400 hover:text-rose-500 text-xs font-bold cursor-pointer shrink-0"
+                            aria-label="Remove address"
+                          >
+                            ✕
+                          </button>
                         </div>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveAddress(addr.id)}
-                          className="p-1 text-zinc-400 hover:text-rose-500 text-xs font-bold cursor-pointer"
-                          aria-label="Remove address"
-                        >
-                          ✕
-                        </button>
+                        {!addr.isDefault && (
+                          <button
+                            type="button"
+                            onClick={() => handleSetDefaultAddress(addr)}
+                            className="self-start text-[10px] font-semibold text-amber-700 dark:text-amber-400 hover:underline cursor-pointer"
+                          >
+                            Set as default address
+                          </button>
+                        )}
                       </div>
                     ))}
                   </div>
@@ -1056,14 +1544,14 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <input
                       type="text"
-                      placeholder="Label (e.g. Home, Lab, Hostel)"
+                      placeholder="Label (e.g. Home, Lab, Office)"
                       value={newAddrLabel}
                       onChange={(e) => setNewAddrLabel(e.target.value)}
                       className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
                     />
                     <input
                       type="text"
-                      placeholder="Full address"
+                      placeholder="Enter the address"
                       value={newAddrText}
                       onChange={(e) => setNewAddrText(e.target.value)}
                       className="px-2.5 py-1.5 bg-white dark:bg-[#090b10] border border-zinc-300 dark:border-zinc-700 rounded-lg text-xs text-zinc-900 dark:text-zinc-100"
@@ -1072,9 +1560,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAddAddress}
-                    className="px-3 py-1.5 bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-semibold rounded-lg text-xs transition-colors cursor-pointer"
+                    className="px-3 py-1.5 bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 font-semibold rounded-lg text-xs transition-colors inline-flex items-center gap-1 cursor-pointer"
                   >
-                    + Add Address
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Add Address</span>
                   </button>
                 </div>
               </div>
@@ -1126,7 +1615,7 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 <CheckCircle2 className="w-8 h-8 mx-auto" />
                 <h4 className="font-bold text-sm">Return Request Submitted</h4>
                 <p className="text-xs">
-                  Our store team has received your request for {returnOrderId} and will contact you shortly.
+                  Your request for <span className="font-mono font-semibold">{returnOrderId}</span> has been sent to the Store Admin dashboard. You will receive a notification once it is reviewed.
                 </p>
                 <button
                   onClick={() => setReturnOrderId(null)}
@@ -1136,18 +1625,18 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                 </button>
               </div>
             ) : (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  setReturnSuccess(true);
-                }}
-                className="space-y-3 text-xs"
-              >
+              <form onSubmit={handleSubmitReturn} className="space-y-3 text-xs">
                 <div className="p-2.5 bg-zinc-50 dark:bg-[#131722] border border-zinc-200 dark:border-zinc-800 rounded-xl">
                   <span className="font-mono font-bold block">
                     Order ID: {returnOrderId}
                   </span>
                 </div>
+
+                {returnError && (
+                  <div className="p-2.5 bg-rose-500/10 border border-rose-500/30 rounded-lg text-rose-700 dark:text-rose-300 text-[11px]">
+                    {returnError}
+                  </div>
+                )}
 
                 <div>
                   <label className="font-semibold text-zinc-700 dark:text-zinc-300 block mb-1">
@@ -1196,9 +1685,10 @@ export const UserProfileModal: React.FC<UserProfileModalProps> = ({
                   </button>
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-zinc-900 dark:bg-amber-400 text-white dark:text-zinc-950 font-semibold rounded-lg cursor-pointer"
+                    disabled={returnSubmitting}
+                    className="px-4 py-2 bg-zinc-900 dark:bg-amber-400 text-white dark:text-zinc-950 font-semibold rounded-lg cursor-pointer disabled:opacity-60"
                   >
-                    Submit Request
+                    {returnSubmitting ? 'Submitting...' : 'Submit Request'}
                   </button>
                 </div>
               </form>

@@ -80,8 +80,12 @@ service cloud.firestore {
       );
       allow update: if isAdmin() || (
         isOwnerByEmail(resource.data) &&
-        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancellationReason', 'cancelledBy', 'updatedAt', 'returnRequest']) &&
-        (request.resource.data.status == resource.data.status || request.resource.data.status == 'Cancelled')
+        request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'cancellationReason', 'cancelledBy', 'updatedAt', 'returnRequest', 'buyer']) &&
+        (request.resource.data.status == resource.data.status || request.resource.data.status == 'Cancelled') &&
+        (!('buyer' in request.resource.data.diff(resource.data).affectedKeys()) || (
+          resource.data.status == 'Pending Confirmation' &&
+          request.resource.data.buyer.email.lower() == resource.data.buyer.email.lower()
+        ))
       );
       allow delete: if isAdmin();
     }

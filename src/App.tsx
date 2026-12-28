@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Sun, Moon } from 'lucide-react';
 import { MOCK_PRODUCTS, MOCK_PROJECTS, MOCK_COMMUNITY_POSTS } from './data/mockData';
-import { Project, Product, CartItem, AIRecommendation, CommunityPost, UserProfile, PlacedOrder, OrderStatus, AppNotification } from './types';
+import { Project, Product, CartItem, AIRecommendation, CommunityPost, UserProfile, PlacedOrder, OrderStatus, ReturnRequest, AppNotification } from './types';
 import { Header } from './components/Header';
 import { ProjectCard } from './components/ProjectCard';
 import { ProjectDetailView } from './components/ProjectDetailView';
@@ -52,6 +52,9 @@ import {
   saveOrderToFirestore,
   updateOrderStatusInFirestore,
   updateOrderDeliveryEtaInFirestore,
+  submitReturnRequestInFirestore,
+  updateReturnRequestStatusInFirestore,
+  updateOrderAddressInFirestore,
   cancelOrderInFirestore,
   deleteOrderFromFirestore,
   subscribeToAdminAuth,
@@ -1201,6 +1204,100 @@ export default function App() {
     handleAddBomToCart(itemsToAdd);
   };
 
+  const handleRequestReturn = async (
+    orderId: string,
+    reason: string,
+    notes?: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const targetOrder = orders.find((o) => o.orderId === orderId);
+    if (!targetOrder) {
+      return { ok: false, error: 'Order not found.' };
+    }
+    const nowIso = new Date().toISOString();
+    const newReturn: ReturnRequest = {
+      requestedAt: nowIso,
+      reason: reason.trim() || 'Return / Replacement requested',
+      ...(notes && notes.trim() ? { notes: notes.trim() } : {}),
+      status: 'Pending Approval',
+    };
+    const result = await submitReturnRequestInFirestore(orderId, newReturn);
+    const updated = orders.map((o) =>
+      o.orderId === orderId
+        ? { ...o, returnRequest: newReturn, updatedAt: nowIso }
+        : o
+    );
+    updateAndPersistOrders(updated);
+    return result;
+  };
+
+  const handleUpdateReturnStatus = async (
+    orderId: string,
+    status: ReturnRequest['status'],
+    notes?: string
+  ) => {
+    const targetOrder = orders.find((o) => o.orderId === orderId);
+    if (!targetOrder || !targetOrder.returnRequest) return;
+    const nowIso = new Date().toISOString();
+    const updatedReturn: ReturnRequest = {
+      ...targetOrder.returnRequest,
+      status,
+      ...(notes !== undefined ? { notes } : {}),
+    };
+    const ownerNote = `[Return Request: ${status}]${notes ? ` ${notes}` : ''}`;
+    const updated = orders.map((o) =>
+      o.orderId === orderId
+        ? {
+            ...o,
+            returnRequest: updatedReturn,
+            ownerNotes: ownerNote,
+            updatedAt: nowIso,
+          }
+        : o
+    );
+    updateAndPersistOrders(updated);
+    await updateReturnRequestStatusInFirestore(orderId, updatedReturn, ownerNote);
+
+    const buyerEmail = (targetOrder.buyer?.email || targetOrder.userEmail || '').trim().toLowerCase();
+    if (buyerEmail) {
+      sendNotificationToFirestore({
+        title: `Return Update #${orderId}: ${status}`,
+        message: notes
+          ? `Your return/replacement request is now "${status}". Note: ${notes}`
+          : `Your return/replacement request status has been updated to "${status}".`,
+        type: 'order',
+        targetEmail: buyerEmail,
+        orderId,
+        sentBy: 'Store Admin',
+      });
+    }
+  };
+
+  const handleUpdateOrderAddress = async (
+    orderId: string,
+    addressPatch: Partial<PlacedOrder['buyer']>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const targetOrder = orders.find((o) => o.orderId === orderId);
+    if (!targetOrder) {
+      return { ok: false, error: 'Order not found.' };
+    }
+    if (targetOrder.status !== 'Pending Confirmation') {
+      return { ok: false, error: 'Address can only be changed while order is Pending Confirmation.' };
+    }
+    const updatedBuyer: PlacedOrder['buyer'] = {
+      ...targetOrder.buyer,
+      ...addressPatch,
+      email: targetOrder.buyer.email, // Keep buyer email immutable for ownership rules
+    };
+    const result = await updateOrderAddressInFirestore(orderId, updatedBuyer);
+    const updated = orders.map((o) =>
+      o.orderId === orderId
+        ? { ...o, buyer: updatedBuyer, updatedAt: new Date().toISOString() }
+        : o
+    );
+    updateAndPersistOrders(updated);
+    return result;
+  };
+
   const handleDeleteOrder = (orderId: string) => {
     deletedOrderIdsRef.current.add(orderId);
     const updated = orders.filter((o) => o.orderId !== orderId);
@@ -1453,6 +1550,7 @@ export default function App() {
             registeredUsers={allRegisteredUsers}
             onUpdateOrderStatus={handleUpdateOrderStatus}
             onUpdateOrderDeliveryEta={handleUpdateOrderDeliveryEta}
+            onUpdateReturnStatus={handleUpdateReturnStatus}
             onDeleteOrder={handleDeleteOrder}
             onAdminLogout={handleAdminLogout}
             projects={projects}
@@ -1934,6 +2032,7 @@ export default function App() {
         registeredUsers={allRegisteredUsers}
         onUpdateOrderStatus={handleUpdateOrderStatus}
         onUpdateOrderDeliveryEta={handleUpdateOrderDeliveryEta}
+        onUpdateReturnStatus={handleUpdateReturnStatus}
         onDeleteOrder={handleDeleteOrder}
         onAdminLogout={handleAdminLogout}
         projects={projects}
@@ -1960,6 +2059,8 @@ export default function App() {
           handleOpenAdminDashboard();
         }}
         onCancelOrder={handleCancelOrder}
+        onRequestReturn={handleRequestReturn}
+        onUpdateOrderAddress={handleUpdateOrderAddress}
         onReorder={handleReorderItems}
         onOpenSupport={handleOpenSupport}
         onOpenWatchlist={() => setIsWatchlistOpen(true)}

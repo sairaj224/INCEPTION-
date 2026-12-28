@@ -82,6 +82,7 @@ interface AdminInventoryModalProps {
   registeredUsers?: UserProfile[];
   onUpdateOrderStatus: (orderId: string, newStatus: OrderStatus, notes?: string) => void;
   onUpdateOrderDeliveryEta?: (orderId: string, date: string, time: string, note?: string) => void;
+  onUpdateReturnStatus?: (orderId: string, status: ReturnRequest['status'], notes?: string) => void;
   onDeleteOrder: (orderId: string) => void;
   onAdminLogout?: () => void;
   projects?: Project[];
@@ -243,6 +244,7 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
   registeredUsers = [],
   onUpdateOrderStatus,
   onUpdateOrderDeliveryEta,
+  onUpdateReturnStatus,
   onDeleteOrder,
   onAdminLogout,
   projects = [],
@@ -587,6 +589,9 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
   // Return Requests list
   const returnOrdersList = orders.filter((o) => o.returnRequest);
+  const pendingReturnsCount = returnOrdersList.filter(
+    (o) => o.returnRequest?.status === 'Pending Approval'
+  ).length;
 
   // Helpers to convert spec rows <-> Record<string, string>
   const specRowsToRecord = (rows: { key: string; value: string }[]): Record<string, string> => {
@@ -897,18 +902,16 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
     const targetOrder = orders.find((o) => o.orderId === orderId);
     if (!targetOrder || !targetOrder.returnRequest) return;
 
-    const updatedReturn: ReturnRequest = {
-      ...targetOrder.returnRequest,
-      status: newReturnStatus,
-      notes: notes !== undefined ? notes : targetOrder.returnRequest.notes,
-    };
-
-    // If approved / refunded, update main order status if needed
-    onUpdateOrderStatus(
-      orderId,
-      newReturnStatus === 'Approved' || newReturnStatus === 'Refunded / Replaced' ? 'Cancelled' : targetOrder.status,
-      `[Return Request: ${newReturnStatus}] ${notes || ''}`
-    );
+    const finalNotes = notes !== undefined ? notes : targetOrder.returnRequest.notes;
+    if (onUpdateReturnStatus) {
+      onUpdateReturnStatus(orderId, newReturnStatus, finalNotes);
+    } else {
+      onUpdateOrderStatus(
+        orderId,
+        targetOrder.status,
+        `[Return Request: ${newReturnStatus}] ${finalNotes || ''}`
+      );
+    }
 
     // Save notes
     setReturnNoteId(null);
@@ -988,7 +991,8 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           id: 'returns',
           label: 'Returns & Refunds',
           icon: RotateCcw,
-          badge: returnOrdersList.length > 0 ? returnOrdersList.length : undefined,
+          count: returnOrdersList.length,
+          badge: pendingReturnsCount > 0 ? pendingReturnsCount : undefined,
           badgeTone: 'rose',
         },
       ],
@@ -3084,9 +3088,22 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
           {/* ==================== TAB 7: RETURNS & REFUNDS MANAGEMENT ==================== */}
           {activeTab === 'returns' && (
             <div className="space-y-4">
-              <div className="bg-zinc-50 dark:bg-[#121620] p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800">
-                <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Component Return & Replacement Requests</h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400">Review student return tickets for defective sensors or incorrect items.</p>
+              <div className="bg-zinc-50 dark:bg-[#121620] p-4 rounded-2xl border border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-white">Component Return & Replacement Requests</h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400">Review buyer return tickets for defective sensors or incorrect items. Decisions persist to Firestore and notify the buyer.</p>
+                </div>
+                {onRefreshOrders && (
+                  <button
+                    type="button"
+                    onClick={onRefreshOrders}
+                    disabled={isRefreshingOrders}
+                    className="px-3 py-1.5 bg-zinc-200 hover:bg-zinc-300 dark:bg-zinc-800 dark:hover:bg-zinc-700 text-zinc-900 dark:text-zinc-100 rounded-lg text-xs font-semibold flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+                  >
+                    <RefreshCw className={`w-3.5 h-3.5 ${isRefreshingOrders ? 'animate-spin' : ''}`} />
+                    <span>Refresh</span>
+                  </button>
+                )}
               </div>
 
               {returnOrdersList.length === 0 ? (
@@ -3097,13 +3114,22 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
                 <div className="space-y-4">
                   {returnOrdersList.map((ord) => {
                     const req = ord.returnRequest!;
+                    const reqDateLabel = req.requestedAt && !Number.isNaN(new Date(req.requestedAt).getTime())
+                      ? new Date(req.requestedAt).toLocaleString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : req.requestedAt;
 
                     return (
                       <div key={ord.orderId} className="bg-zinc-50 dark:bg-[#121620] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 space-y-3">
                         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-2">
                           <div className="text-xs">
                             <span className="font-mono font-bold text-amber-600 dark:text-amber-400">Order #{ord.orderId}</span>
-                            <span className="text-zinc-500 dark:text-zinc-400"> • Buyer: {ord.buyer.name} ({ord.buyer.phone})</span>
+                            <span className="text-zinc-500 dark:text-zinc-400"> • Buyer: {ord.buyer.name} ({ord.buyer.phone}{ord.buyer.email ? ` • ${ord.buyer.email}` : ''})</span>
                           </div>
 
                           <span
@@ -3121,25 +3147,28 @@ export const AdminInventoryModal: React.FC<AdminInventoryModalProps> = ({
 
                         <div className="text-xs text-zinc-600 dark:text-zinc-300 space-y-1">
                           <p><strong>Reason stated:</strong> "{req.reason}"</p>
-                          <p className="text-zinc-500 dark:text-zinc-400">Requested date: {req.requestedAt}</p>
+                          {req.notes && (
+                            <p><strong>Details / Note:</strong> {req.notes}</p>
+                          )}
+                          <p className="text-zinc-500 dark:text-zinc-400">Requested: {reqDateLabel} • Order Total: ₹{ord.grandTotal}</p>
                         </div>
 
-                        <div className="flex items-center space-x-2 pt-2 text-xs">
+                        <div className="flex flex-wrap items-center gap-2 pt-2 text-xs">
                           <button
                             onClick={() => handleUpdateReturnStatus(ord.orderId, 'Approved', 'Return approved by store owner.')}
-                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg"
+                            className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg cursor-pointer"
                           >
                             Approve Return
                           </button>
                           <button
-                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Refunded / Replaced', 'Replacement item dispatched.')}
-                            className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold rounded-lg"
+                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Refunded / Replaced', 'Replacement item dispatched / refund issued.')}
+                            className="px-3 py-1.5 bg-zinc-900 hover:bg-zinc-800 dark:bg-amber-400 dark:hover:bg-amber-300 text-white dark:text-zinc-950 font-bold rounded-lg cursor-pointer"
                           >
                             Mark Refunded / Replaced
                           </button>
                           <button
-                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Rejected', 'Reason invalid.')}
-                            className="px-3 py-1.5 bg-rose-600/20 text-rose-700 dark:text-rose-300 hover:bg-rose-600/30 font-bold rounded-lg"
+                            onClick={() => handleUpdateReturnStatus(ord.orderId, 'Rejected', 'Return request could not be approved.')}
+                            className="px-3 py-1.5 bg-rose-600/20 text-rose-700 dark:text-rose-300 hover:bg-rose-600/30 font-bold rounded-lg cursor-pointer"
                           >
                             Reject Request
                           </button>
