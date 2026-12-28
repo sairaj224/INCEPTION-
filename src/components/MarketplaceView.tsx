@@ -138,7 +138,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       {/* Search, Sort & Filter Strip */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <div className="relative flex-1 sm:max-w-sm">
+          <div className="relative flex-1 min-w-0">
             <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-3 top-2.5" />
             <input
               type="text"
